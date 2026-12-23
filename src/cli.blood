@@ -2,7 +2,7 @@
 namespace bp
 
 /// The backpressure release this is a port of, marked as a build of its own.
-pub const VERSION: str = "0.3.0-blood"
+pub const VERSION: str = "0.3.0-blood.1"
 
 /// Whether this is a published build, which can compare itself with other releases and update
 /// itself. build.yml turns it on for the archives of a release.
