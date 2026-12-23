@@ -64,6 +64,13 @@ jobs:
 
       - uses: $/.github/actions/setup-blood
 
+      # Lets `bp self` compare this build with other releases and replace it.
+      - name: Mark as a release
+        if: inputs.version != ''
+        run: |
+          perl -pi -e 's/^pub const RELEASED: bool = \Kfalse$/true/' src/cli.blood
+          grep '^pub const RELEASED: bool = true$' src/cli.blood
+
       # By default Blood builds for recent processors, and lets newer versions of glibc load the
       # program faster in a way older ones reject.
       - name: Build for Linux

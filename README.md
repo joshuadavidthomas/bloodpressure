@@ -68,7 +68,7 @@ Fixed here:
 
 Different here:
 
-- `bp self update` refuses to run, because it would replace bloodpressure with backpressure. `bp self check` can't compare versions, because `bp --version` says `0.3.0-blood`.
+- `bp self check` and `bp self update` use bloodpressure's releases. Their versions are the backpressure release they match and `-blood`, such as `0.3.0-blood`, then `0.3.0-blood.1` for a later release that matches the same one.
 - There's no build for Windows or Intel Macs.
 
 <details>
@@ -92,6 +92,7 @@ Both programs are named `bp` and share language packs, configuration, and a cach
 - **Copy-paste detection.** `bp duplicates` finds code blocks repeated across files, ignoring comments and whitespace, and can also match copies that only renamed variables or changed literal values. `bp diff` flags the duplicates a change introduces, including code copied from files the change did not touch.
 - **Any Tree-sitter language.** Official [language packs](#language-packs) cover mainstream and niche languages alike, and a pack for a new language is a manifest plus a `.scm` query over its Tree-sitter grammar.
 - **Advice, not a gate.** `bp` exits `0` whenever analysis succeeds. The numbers tell you which functions to read, not what to change.
+- **Updates when you ask.** `bp self update` replaces a prebuilt `bp` with the latest release and brings your language packs along. `bp` never checks for updates on its own.
 - **Built for agents.** `bp --help` carries the triage workflow, metric definitions, and refactoring moves, and a companion skill tells agents to use it.
 
 Here is `bp report` on [Ward 6](examples/ward), six small files that were smaller when they were admitted:
@@ -171,7 +172,7 @@ curl -fsSL "https://github.com/joshuadavidthomas/bloodpressure/releases/latest/d
 
 It needs macOS 15 or newer, or Linux with glibc 2.34 or newer, such as Ubuntu 22.04 or Debian 12. On macOS, an archive downloaded in a browser is quarantined; run `xattr -d com.apple.quarantine bp` on the extracted binary.
 
-To update, run the same command again, then `bp lang update`.
+To update a prebuilt binary later, run `bp self update`: it installs the latest release and updates your language packs to match. `bp self check` only reports whether a newer release exists. `0.3.0-blood` can't update itself, so run the command above again instead, then `bp lang update`.
 
 Or build it with Blood 0.0.19 and Clang 16 or newer. Blood is pre-alpha and changes often, so other versions may not work. [Its README](https://github.com/anomalyco/blood#readme) explains how to install it:
 

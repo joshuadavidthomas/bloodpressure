@@ -8,6 +8,7 @@ Port of the Rust CLI [backpressure](https://github.com/joshuadavidthomas/backpre
 - `rm -f bp; blood build bp.main -o ./bp`: a failed build leaves the old `bp` in place, so remove it first. A fresh clone needs `blood pkg fetch` before anything else.
 - `python3 tools/golden.py` after building. `--bless` rewrites the golden files with the port's own output, so use it only for an exception listed in README.md; `--bp PATH` runs another build, such as backpressure's.
 - `just check` builds and runs all of the above. `just cog` regenerates the README's samples and tables, and `just cog --check` verifies them. `just bench` measures the README's speed table against backpressure's release.
+- `tools/selfupdate.sh` checks that `bp self update` installs the latest release from GitHub. Run it after changing `src/selfupdate.blood` or `src/download.blood`.
 - `blood guide list` names the language guides. Blood is pre-alpha: look syntax and std names up there or with `blood show` and `blood map`.
 
 Done means `just check` and `just cog --check` pass. For a change to scanning, scoring, duplicates, or diffs, also compare `--json` output with backpressure's on a few real repositories, since the golden samples are small.

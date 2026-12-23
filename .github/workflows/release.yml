@@ -69,8 +69,10 @@ jobs:
           path: ${{ env.DIST }}
 
       # Every other test installs packs from this checkout. This one downloads a pack, as users do.
+      # `self check` finds the release before this one, and fails unless this is a newer release.
       - name: Smoke-test the linux-amd64 archive
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           SMOKE: ${{ runner.temp }}/smoke
         run: |
           set -euo pipefail
@@ -79,6 +81,7 @@ jobs:
           export BP_LANGS_DIR="$SMOKE/langs" BP_CACHE_DIR="$SMOKE/cache"
           "$SMOKE/bp" lang add rust
           "$SMOKE/bp" report examples/ward/growth.rs
+          "$SMOKE/bp" self check
 
       # `gh` uploads the archives to a draft and publishes it only once all of them are there.
       - name: Publish the GitHub release

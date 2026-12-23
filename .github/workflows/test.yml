@@ -46,3 +46,8 @@ jobs:
 
       - name: Check the README's samples and tables
         run: just cog --check
+
+      - name: Update an old build to the latest release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: tools/selfupdate.sh
