@@ -1,0 +1,151 @@
+/// `bp lang`: managing language packs.
+namespace bp
+
+pub fn run_lang(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    try {
+        match m.path[1] {
+            "add" => {
+                let sources: Vec<PackSource> = [PackSource.Catalog { name: name.clone() } for name in with_required(m.texts("NAME"))]
+                for dir in m.texts("path") { sources.push(PackSource.Path { dir: dir.clone() }) }
+                for url in m.texts("git") { sources.push(PackSource.Git { url: url.clone() }) }
+                Output { text: outcomes_text(install_packs(packs_dir()?, sources, m.given("reinstall"))?, "Installed") }
+            }
+            "update" => {
+                let updated = update_packs(packs_dir()?, m.texts("NAME"), m.given("reinstall"))?
+                Output { text: if updated.is_empty() { "No language packs installed.\n" } else { outcomes_text(updated, "Updated") } }
+            }
+            "remove" => return remove_packs(m.texts("NAME"))?
+            "init" => {
+                let dir = m.text("DIR") ?? "."
+                let name = m.text("name") ?? name_from_dir(dir)?
+                Output { text: "Initialized language pack `$name` at ${init_pack(dir, name)?}\n" }
+            }
+            "cache" => {
+                let prune = m.path[2] == "prune"
+                let root = cache_dir()?
+                let removed = clean_cache(root, prune)?
+                Output { text: "${if prune { "Pruned" } else { "Cleaned" }} $removed cache ${plural(removed, "entry", "entries")} in $root\n" }
+            }
+            _ => {
+                let page = Page { color: m.color().on() }
+                if m.given("active") {
+                    page.active_languages(load_config(".", m.text("config"))?.registry)
+                } else {
+                    let packs = inspect_packs(packs_dir()?)?
+                    if m.given("available") { page.official_packs(packs) } else { page.installed_packs(packs) }
+                }
+                Output { text: page.text }
+            }
+        }
+    } catch { Error { message } => fail Failure { message } }
+}
+
+/// Prints each removal as it happens, so that what was removed shows even when a later one fails.
+priv fn remove_packs(names: Vec<str>) -> Output needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { Error } {
+    let root = packs_dir()?
+    for name in names {
+        let dir = remove_pack(root, name)?
+        try { let _ = std.sys.Stdio.write_out_or_broken_pipe("Removed pack `$name` ($dir)\n")? } catch {
+            std.sys.IoError { kind, .. } => fail Error { message: "failed to write output: ${io_text(kind)}" }
+        }
+    }
+    Output { text: "" }
+}
+
+/// `names` and the packs they embed.
+priv fn with_required(names: Vec<str>) -> Vec<str> {
+    let catalog = Catalog.load()
+    let out: Vec<str> = []
+    for name in names { push_new(mut out, name) }
+    let at = 0u64
+    while at < out.len() {
+        let required: Vec<str> = if catalog.find(out[at]) is .Some(pack) { pack.required.clone() } else { [] }
+        for name in required { push_new(mut out, name) }
+        at += 1
+    }
+    out
+}
+
+priv fn name_from_dir(dir: str) -> str fails { Error } {
+    let path = dir.clone()
+    while path.len() > 1 && (path.ends_with("/") || path.ends_with("/.")) { path = path[0..path.len() - 1].clone() }
+    let name: view str = file_name(path)
+    if name is "" | "." | ".." { fail bad_pack_name(dir, "could not derive a pack name from directory path") }
+    pack_name(name.to_owned())?
+}
+
+priv fn outcomes_text(packs: Vec<InstalledPack>, verb: str) -> str {
+    let out = ""
+    for pack in packs {
+        let what = "`${pack.name}` v${pack.version} (${std.text.join(pack.languages, ", ")})"
+        match pack.action {
+            .UpToDate => out.push("Pack $what is already up to date\n")
+            .Installed => out.push("$verb pack $what -> ${pack.dest}\n")
+            .Reinstalled { why } => out.push("$verb pack $what -> ${pack.dest} ($why)\n")
+        }
+    }
+    out
+}
+
+priv fn Page.active_languages(mut p: Page, r: Registry) {
+    if r.languages.is_empty() {
+        p.put("No languages installed. Run `bp lang list --available` or `bp lang add <name>`.\n")
+        return
+    }
+    let table = p.sheet()
+    table.dim("  language\torigin\tdisplay\textensions\n")
+    for lang in r.languages {
+        table.put("  ")
+        table.cyan(lang.slug)
+        table.put("\t${if lang.origin is .Pack { "pack" } else { "config" }}\t${lang.display}\t${dotted(lang.extensions)}\n")
+    }
+    p.table(table)
+}
+
+priv fn Page.installed_packs(mut p: Page, packs: Vec<PackEntry>) {
+    if packs.is_empty() {
+        p.put("No language packs installed. Run `bp lang list --available` or `bp lang add <name>`.\n")
+        return
+    }
+    let table = p.sheet()
+    table.dim("  pack\tversion\textensions\tsource\n")
+    for pack in packs {
+        table.put("  ")
+        table.cyan(pack.name)
+        if pack.problem is .Some(_) {
+            table.put("\tcorrupt\t-\t${pack.path}\n")
+            continue
+        }
+        let source = if pack.source is .Some(from) { "$from" } else { "local" }
+        if pack.catalog_ref is .Some(at) { source.push("@$at") }
+        table.put("\t${pack.version}\t${dotted(pack.extensions)}\t$source\n")
+    }
+    p.table(table)
+    for pack in packs {
+        let .Some(why) = pack.problem else { continue }
+        let name = pack.name.clone()
+        p.put("warning: pack `$name` is broken ($why); run `bp lang add --reinstall $name` or `bp lang remove $name`\n")
+    }
+}
+
+priv fn Page.official_packs(mut p: Page, installed: Vec<PackEntry>) {
+    let table = p.sheet()
+    table.dim("  pack\tstatus\textensions\tdescription\n")
+    for pack in Catalog.load().packs {
+        let status = "available"
+        if installed.find_index({ entry => entry.name == pack.name }) is .Some(at) {
+            status = if installed[at].problem is .None { "installed" } else { "corrupt" }
+        }
+        table.put("  ")
+        table.cyan(pack.name)
+        table.put("\t$status\t${dotted(pack.extensions)}\t${pack.description}\n")
+    }
+    p.table(table)
+}
+
+test "packs bring the ones they embed" {
+    let names = with_required(["svelte", "svelte"])
+    assert names[0] == "svelte" && names.contains("javascript") && names.contains("typescript")
+}

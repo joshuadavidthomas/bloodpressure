@@ -1,0 +1,364 @@
+$ bp explain m.ex
+body_if  m.ex:9-13
+  cog 4 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role  source
+  10    +1        +1   1         with  with {:ok, a} <- f() do
+  11    +2 (1+1)  +1   2 (peak)  if    if a > 0, do: 1, else: 2
+  11    +1        -    2         else  if a > 0, do: 1, else: 2
+
+chained  m.ex:15-21
+  cog 2 · cyc 4 · nest 1 · npath 2 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role  source
+  16    +1   +1   1 (peak)  with  with {:ok, a} <- f(), {:ok, b} <- g(a) do
+  16    -    +1   1         arm   with {:ok, a} <- f(), {:ok, b} <- g(a) do
+  18    +1   -    1         else  else
+  19    -    +1   1         arm   {:error, e} -> e
+
+wildcard  m.ex:23-31
+  cog 2 · cyc 4 · nest 1 · npath 4 · exits 1 · lines 9
+
+  line  cog  cyc  depth     role  source
+  24    +1   +1   1 (peak)  with  with {:ok, a} <- f() do
+  26    +1   -    1         else  else
+  27    -    +1   1         arm   {:error, e} -> e
+  28    -    +1   1         arm   :timeout -> 0
+
+keyword_else  m.ex:37-39
+  cog 2 · cyc 4 · nest 1 · npath 3 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  38    +1   +1   1 (peak)  if    with {:ok, a} <- f(), {:ok, b} <- g(a), do: a + b, else: ({:error, e} -> e; _ -> 0)
+  38    -    +1   1         arm   with {:ok, a} <- f(), {:ok, b} <- g(a), do: a + b, else: ({:error, e} -> e; _ -> 0)
+  38    +1   -    1         else  with {:ok, a} <- f(), {:ok, b} <- g(a), do: a + b, else: ({:error, e} -> e; _ -> 0)
+  38    -    +1   1         arm   with {:ok, a} <- f(), {:ok, b} <- g(a), do: a + b, else: ({:error, e} -> e; _ -> 0)
+
+bare  m.ex:3-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  with  with {:ok, a} <- f() do
+
+keyword  m.ex:33-35
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  34    +1   +1   1 (peak)  if    with {:ok, a} <- f(), do: a
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 1,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 6,
+        "lines": 40,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 4,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "body_if",
+      "worst_file": "m.ex",
+      "worst_line": 9
+    },
+    "cyclomatic": {
+      "total": 19,
+      "avg": 3.1666666666666665,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "chained",
+      "worst_file": "m.ex",
+      "worst_line": 15
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.1666666666666667,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "body_if",
+      "worst_file": "m.ex",
+      "worst_line": 9
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "wildcard",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "m.ex",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 32,
+      "avg": 5.333333333333333,
+      "p50": "5",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "wildcard",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    }
+  },
+  "functions": [
+    {
+      "name": "body_if",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 9,
+      "end_line": 13,
+      "lines": 5,
+      "cognitive": 4,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "chained",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 15,
+      "end_line": 21,
+      "lines": 7,
+      "cognitive": 2,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "wildcard",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 23,
+      "end_line": 31,
+      "lines": 9,
+      "cognitive": 2,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "keyword_else",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 37,
+      "end_line": 39,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 3,
+      "end_line": 7,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "keyword",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 33,
+      "end_line": 35,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 1,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 6,
+        "lines": 40,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 4,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "body_if",
+      "worst_file": "m.ex",
+      "worst_line": 9
+    },
+    "cyclomatic": {
+      "total": 19,
+      "avg": 3.1666666666666665,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "chained",
+      "worst_file": "m.ex",
+      "worst_line": 15
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.1666666666666667,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "body_if",
+      "worst_file": "m.ex",
+      "worst_line": 9
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "wildcard",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "m.ex",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 32,
+      "avg": 5.333333333333333,
+      "p50": "5",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "wildcard",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    }
+  },
+  "files": [
+    {
+      "path": "m.ex",
+      "language": "elixir",
+      "functions": 6,
+      "lines": 40,
+      "code_lines": 34,
+      "comment_lines": 0,
+      "blank_lines": 6,
+      "total_cognitive": 12,
+      "max_cognitive": 4,
+      "max_cyclomatic": 4,
+      "max_nesting": 2,
+      "max_npath": "4",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  4x  15 tokens  5 lines  (Elixir)
+      |   end
+      | end
+      | def body_if do
+      | ...
+      m.ex:6-10  (bare)
+      m.ex:12-16  (body_if)
+      m.ex:20-24  (chained)
+      m.ex:30-34  (wildcard)
+
+  2x  15 tokens  4 lines  (Elixir)
+      | end
+      | def chained do
+      |   with {:ok, a} <- f(), {:ok, b} <- g(a) do
+      m.ex:13-16  (body_if)
+      m.ex:35-38  (keyword)
+
+  2x  15 tokens  3 lines  (Elixir)
+      | def bare do
+      |   with {:ok, a} <- f() do
+      |     a
+      m.ex:3-5  (bare)
+      m.ex:9-11  (body_if)
+[exit 0]

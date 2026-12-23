@@ -1,0 +1,49 @@
+{
+  "machine": "18-core Apple M5 Pro",
+  "runs": 15,
+  "backpressure": "0.3.0",
+  "rows": [
+    {
+      "repository": "backpressure",
+      "url": "https://github.com/joshuadavidthomas/backpressure",
+      "commit": "2ff7c1fcd8cb07373876836628b494e6b2454675",
+      "files": 69,
+      "backpressure": {
+        "ms": 27.7,
+        "mb": 52.0
+      },
+      "bloodpressure": {
+        "ms": 21.3,
+        "mb": 70.0
+      }
+    },
+    {
+      "repository": "django-language-server",
+      "url": "https://github.com/joshuadavidthomas/django-language-server",
+      "commit": "294da32fcce62c2e515c5c955c9687543ad6c93f",
+      "files": 749,
+      "backpressure": {
+        "ms": 112.5,
+        "mb": 101.5
+      },
+      "bloodpressure": {
+        "ms": 79.2,
+        "mb": 161.5
+      }
+    },
+    {
+      "repository": "uv",
+      "url": "https://github.com/astral-sh/uv",
+      "commit": "357985fe7704e882ea1a31a32a441336222b53dc",
+      "files": 918,
+      "backpressure": {
+        "ms": 239.8,
+        "mb": 209.1
+      },
+      "bloodpressure": {
+        "ms": 165.6,
+        "mb": 320.9
+      }
+    }
+  ]
+}

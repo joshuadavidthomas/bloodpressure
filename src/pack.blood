@@ -1,0 +1,324 @@
+/// Language packs: their manifests and install receipts, and the directory they live in.
+namespace bp
+
+pub const PACK_MANIFEST: str = "pack.toml"
+/// Written last when a pack is installed.
+pub const PACK_RECEIPT: str = "installed.toml"
+/// The newest manifest format this bp reads. It covers the manifest's layout and the query
+/// captures, so raise it only for a change an older bp would misread.
+pub const PACK_FORMAT: u64 = 3
+pub const RECEIPT_SCHEMA: u64 = 1
+
+/// Where a pack's grammar comes from.
+pub enum GrammarSource {
+    /// A path to a shared library.
+    Prebuilt { path: str },
+    /// A git repository to compile, with its sources in `path`.
+    Build { repo: str, rev: str, path: str },
+}
+
+/// One `[languages.<slug>]` table of a manifest.
+pub struct PackLanguage {
+    slug: str
+    display: str
+    extensions: Vec<str>
+    aliases: Vec<str>
+    query: str
+    symbol: str
+    grammar: GrammarSource
+}
+
+/// A pack's `pack.toml`.
+pub struct Manifest {
+    name: str
+    display: Option<str>
+    version: str
+    description: str
+    /// Packs this one embeds, and works better with.
+    required: Vec<str>
+    /// Sorted by slug.
+    languages: Vec<PackLanguage>
+}
+
+/// Lowercases a pack name and checks that it is safe as a directory name.
+pub fn pack_name(name: str) -> str fails { Error } {
+    let lower: str = name.ascii_lower_str()
+    if lower.is_empty() { fail bad_pack_name(lower, "must not be empty") }
+    if lower.starts_with("-") { fail bad_pack_name(lower, "must not start with `-`") }
+    for i in 0..lower.len() {
+        let b = lower.byte(i)
+        if !std.text.is_ascii_alnum(b) && b != '-' && b != '_' {
+            fail bad_pack_name(lower, "must contain only ASCII letters, digits, `-`, or `_`")
+        }
+    }
+    lower
+}
+
+pub fn bad_pack_name(name: str, why: str) -> Error {
+    Error { message: "invalid language pack name `$name` ($why): use ASCII letters, digits, `-`, or `_`" }
+}
+
+/// Reads a manifest's text; `path` names it in errors.
+pub fn parse_manifest(text: str, path: str) -> Manifest fails { Error } {
+    let root = parse_toml(text, path)?
+    let pack = root.table("pack")? ?? fail root.missing("pack")
+    let name = pack_name(pack.need_text("name")?)?
+    let version = pack.need_text("version")?
+    let format = pack.whole("format")? ?? fail pack.missing("format")
+    let required: Vec<str> = []
+    for other in pack.texts("requires")? ?? [] { required.push(pack_name(other)?) }
+    let languages: Vec<PackLanguage> = []
+    for (slug, table) in root.languages()? { languages.push(parse_pack_language(slug.clone(), table)?) }
+    if format == 0 { fail Error { message: "pack `$name` manifest $path is invalid: `format` must be 1 or higher" } }
+    if format > PACK_FORMAT {
+        fail Error {
+            message: "pack `$name` ($path) uses pack format $format, but this version of bp supports formats 1 to $PACK_FORMAT; upgrade bp"
+        }
+    }
+    if languages.is_empty() {
+        fail Error { message: "pack `$name` manifest $path is invalid: pack must declare at least one [languages.<slug>] entry" }
+    }
+    for lang in languages { if lang.extensions.is_empty() { fail missing_extensions(lang.slug, path) } }
+    Manifest {
+        name, version, required, languages
+        display: pack.text("display")?
+        description: pack.text("description")? ?? ""
+    }
+}
+
+pub fn missing_extensions(slug: str, config: str) -> Error {
+    Error { message: "language `$slug` in $config must specify at least one file extension" }
+}
+
+priv fn parse_pack_language(move slug: str, table: TomlTable) -> PackLanguage fails { Error } {
+    let grammar: GrammarSource = if table.table_or_text("grammar")? is .Some(build) {
+        GrammarSource.Build { repo: build.need_text("repo")?, rev: build.need_text("rev")?, path: build.text("path")? ?? "src" }
+    } else {
+        GrammarSource.Prebuilt { path: table.need_text("grammar")? }
+    }
+    PackLanguage {
+        display: table.text("name")? ?? default_display(slug)
+        extensions: table.texts("extensions")? ?? []
+        aliases: table.texts("aliases")? ?? []
+        query: table.need_text("query")?
+        symbol: table.text("symbol")? ?? default_symbol(slug)
+        grammar
+        slug
+    }
+}
+
+/// The table at `key`, or `.None` when it is absent or text.
+priv fn TomlTable.table_or_text(t: TomlTable, key: str) -> Option<TomlTable> fails { Error } {
+    if t.is_text(key) { .None } else { t.table(key)? }
+}
+
+pub fn load_manifest(path: str) -> Manifest needs { std.sys.Fs } fails { Error } { parse_manifest(read_text(path)?, path)? }
+
+// Receipts -------------------------------------------------------------------------------------
+
+/// Where an installed pack came from, so `bp lang update` goes back to it.
+@derive(Eq)
+pub enum PackSource { Catalog { name: str }, Path { dir: str }, Git { url: str } }
+
+impl std.Show for PackSource {
+    fn show(x: Self, mut s: str) {
+        match x {
+            .Catalog { name } => s.push("catalog:$name")
+            .Path { dir } => s.push("path:$dir")
+            .Git { url } => s.push("git:$url")
+        }
+    }
+}
+
+priv fn parse_pack_source(text: str) -> PackSource fails { Error } {
+    if text.starts_with("catalog:") {
+        let name = text[8..text.len()].clone()
+        return PackSource.Catalog { name: pack_name(name)? }
+    }
+    if text.starts_with("path:") { return PackSource.Path { dir: text[5..text.len()].clone() } }
+    if text.starts_with("git:") { return PackSource.Git { url: text[4..text.len()].clone() } }
+    fail Error { message: "unrecognized pack source `$text`: expected `catalog:`, `path:`, or `git:`" }
+}
+
+/// What a receipt says about one language.
+pub struct InstalledLanguage {
+    slug: str
+    /// The compiled grammar's path inside the pack.
+    library: str
+    repo: str = ""
+    rev: str = ""
+    query_sha256: str = ""
+    abi: u64 = 0
+}
+
+/// A pack's `installed.toml`.
+pub struct Receipt {
+    schema: u64 = RECEIPT_SCHEMA
+    source: PackSource
+    version: str
+    /// The release or commit an official pack was fetched at, when it is known.
+    catalog_ref: Option<str>
+    /// The platform the grammars are compiled for.
+    target: str
+    abi: u64
+    /// Sorted by slug.
+    languages: Vec<InstalledLanguage>
+}
+
+pub fn load_receipt(path: str) -> Receipt needs { std.sys.Fs } fails { Error } {
+    let root = parse_toml(read_text(path)?, path)?
+    let schema = root.whole("schema_version")? ?? 0
+    if schema > RECEIPT_SCHEMA {
+        fail Error {
+            message: "receipt $path uses schema v$schema, but this version of bp only supports up to v$RECEIPT_SCHEMA; upgrade bp"
+        }
+    }
+    let languages: Vec<InstalledLanguage> = []
+    for (slug, table) in root.languages()? {
+        languages.push(InstalledLanguage {
+            slug: slug.clone()
+            library: table.need_text("library")?
+            repo: table.text("grammar_repo")? ?? ""
+            rev: table.text("grammar_rev")? ?? ""
+            query_sha256: table.text("query_sha256")? ?? ""
+            abi: table.whole("abi_version")? ?? 0
+        })
+    }
+    // Receipts from before the schema was numbered list only the libraries.
+    if languages.is_empty() && root.table("libraries")? is .Some(libraries) {
+        for slug in libraries.keys() { languages.push(InstalledLanguage { slug: slug.ascii_lower_str(), library: libraries.need_text(slug)? }) }
+    }
+    Receipt {
+        schema, languages
+        source: parse_pack_source(root.need_text("source")?)?
+        version: root.text("pack_version")? ?? ""
+        catalog_ref: root.text("catalog_ref")?
+        target: root.text("target")? ?? ""
+        abi: root.whole("abi_version")? ?? 0
+    }
+}
+
+pub fn Receipt.to_toml(r: Receipt) -> str {
+    let out = "schema_version = ${r.schema}\n"
+    out.push("source = ${toml_quoted("${r.source}")}\n")
+    out.push("pack_version = ${toml_quoted(r.version)}\n")
+    out.push("target = ${toml_quoted(r.target)}\n")
+    out.push("abi_version = ${r.abi}\n")
+    if r.catalog_ref is .Some(at) { out.push("catalog_ref = ${toml_quoted(at)}\n") }
+    for lang in r.languages {
+        out.push("\n[languages.${lang.slug}]\n")
+        out.push("library = ${toml_quoted(lang.library)}\n")
+        out.push("grammar_repo = ${toml_quoted(lang.repo)}\n")
+        out.push("grammar_rev = ${toml_quoted(lang.rev)}\n")
+        out.push("query_sha256 = ${toml_quoted(lang.query_sha256)}\n")
+        out.push("abi_version = ${lang.abi}\n")
+    }
+    out
+}
+
+// Installed packs ------------------------------------------------------------------------------
+
+/// An XDG directory variable, ignored when it is relative, as the XDG spec asks.
+pub fn xdg_dir(name: str) -> Option<str> needs { std.sys.Env } {
+    let .Some(dir) = std.sys.Env.var_non_empty(name) else { return .None }
+    if dir.starts_with("/") { .Some(dir) } else { .None }
+}
+
+/// The directory packs are installed in: `BP_LANGS_DIR`, or under `XDG_DATA_HOME` or `HOME`.
+pub fn packs_dir() -> str needs { std.sys.Env } fails { Error } {
+    if std.sys.Env.var_non_empty("BP_LANGS_DIR") is .Some(dir) { return dir }
+    if xdg_dir("XDG_DATA_HOME") is .Some(dir) { return join(dir, "backpressure/langs") }
+    if std.sys.Env.var_non_empty("HOME") is .Some(dir) { return join(dir, ".local/share/backpressure/langs") }
+    fail Error { message: "could not determine language packs directory (set BP_LANGS_DIR or XDG_DATA_HOME/HOME)" }
+}
+
+/// The directory bp caches in: `BP_CACHE_DIR`, or under `XDG_CACHE_HOME` or `HOME`.
+pub fn cache_dir() -> str needs { std.sys.Env } fails { Error } {
+    if std.sys.Env.var_non_empty("BP_CACHE_DIR") is .Some(dir) { return dir }
+    if xdg_dir("XDG_CACHE_HOME") is .Some(dir) { return join(dir, "backpressure") }
+    if std.sys.Env.var_non_empty("HOME") is .Some(dir) { return join(dir, ".cache/backpressure") }
+    fail no_cache_dir()
+}
+
+pub fn no_cache_dir() -> Error { Error { message: "could not determine cache directory (set BP_CACHE_DIR or XDG_CACHE_HOME/HOME)" } }
+
+/// A path written in a manifest or config file in `base`: `~/` is the home directory.
+pub fn resolve_path(base: str, raw: str) -> str needs { std.sys.Env } {
+    if raw.starts_with("~/") && std.sys.Env.var("HOME") is .Some(home) {
+        let rest = raw[2..raw.len()].clone()
+        return join(home, rest)
+    }
+    join(base, raw)
+}
+
+pub fn host_is_mac() -> bool { std.os.target_os() == 1 }
+
+/// The shared library name of a language's grammar on this platform.
+pub fn library_name(slug: str) -> str {
+    let ident = c_ident(slug)
+    if host_is_mac() { "libtree_sitter_$ident.dylib" } else { "libtree_sitter_$ident.so" }
+}
+
+/// Every pack's directory in `root`, leaving out hidden ones that bp works in.
+pub fn pack_dirs(root: str) -> Vec<str> needs { std.sys.Fs } fails { Error } {
+    if !is_dir(root) { return [] }
+    let out: Vec<str> = []
+    for entry in try { std.sys.Fs.list(root)? } catch { e => fail fs_error(root, e) } {
+        let dir = join(root, entry.name)
+        if !entry.name.starts_with(".") && is_dir(dir) { out.push(dir) }
+    }
+    out.sort()
+    out
+}
+
+/// Registers every installed pack. A broken one gets a warning and the rest still load.
+pub fn load_packs(mut r: Registry, root: str) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { Error } {
+    for dir in pack_dirs(root)? {
+        try { load_pack(mut r, dir)? } catch {
+            Error { message } => {
+                let name = file_name(dir)
+                std.sys.Stdio.eprintln(
+                    "warning: skipping broken language pack `$name` ($message); run `bp lang add --reinstall $name` or `bp lang remove $name`"
+                )
+            }
+        }
+    }
+}
+
+/// Registers the languages of the pack in `dir`, without loading their grammars yet.
+pub fn load_pack(mut r: Registry, dir: str) needs { std.sys.Fs, std.sys.Env } fails { Error } {
+    let manifest = load_manifest(join(dir, PACK_MANIFEST))?
+    let receipt_path = join(dir, PACK_RECEIPT)
+    let receipt: Option<Receipt> = if is_file(receipt_path) { .Some(load_receipt(receipt_path)?) } else { .None }
+    for lang in manifest.languages {
+        let library = library_path(dir, lang, receipt)
+        r.register(Language {
+            slug: lang.slug.clone()
+            display: lang.display.clone()
+            origin: .Pack
+            extensions: lang.extensions.clone()
+            aliases: lang.aliases.clone()
+            loading: .Waiting { library, symbol: lang.symbol.clone(), query: resolve_path(dir, lang.query) }
+        })
+    }
+}
+
+priv fn library_path(dir: str, lang: PackLanguage, receipt: Option<Receipt>) -> str needs { std.sys.Env } {
+    if receipt is .Some(r) {
+        for installed in r.languages { if installed.slug == lang.slug { return resolve_path(dir, installed.library) } }
+    }
+    match lang.grammar {
+        .Prebuilt { path } => resolve_path(dir, path)
+        .Build { .. } => join(join(dir, "lib"), library_name(lang.slug))
+    }
+}
+
+test "receipts read back what they wrote" {
+    let receipt = Receipt {
+        source: .Git { url: "https://example.com/a\"b" }, version: "1.0", catalog_ref: .None, target: "macos-aarch64", abi: 15
+        languages: [InstalledLanguage { slug: "c", library: "lib/c.so", repo: "r", rev: "v", query_sha256: "00", abi: 14 }]
+    }
+    let table = parse_toml(receipt.to_toml(), "installed.toml")?
+    assert table.need_text("source")? == "git:https://example.com/a\"b"
+    assert table.languages()?[0].1.need_text("grammar_rev")? == "v"
+}

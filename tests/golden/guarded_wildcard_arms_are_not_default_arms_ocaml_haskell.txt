@@ -1,0 +1,394 @@
+$ bp explain G.hs
+guarded  G.hs:2-5
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role  source
+  2     +1   -    1 (peak)  case  guarded n = case n of
+  3     -    +1   1         arm   0 -> 0
+  4     -    +1   1         arm   _ | n > 0 -> 1
+
+plain  G.hs:7-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  7     +1   -    1 (peak)  case  plain n = case n of
+  8     -    +1   1         arm   0 -> 0
+[exit 0]
+
+$ bp explain g.ml
+guarded  g.ml:2-5
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role   source
+  2     +1   -    1 (peak)  match  let guarded n = match n with
+  3     -    +1   1         arm    | 0 -> 0
+  4     -    +1   1         arm    | _ when n > 0 -> 1
+
+plain  g.ml:7-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role   source
+  7     +1   -    1 (peak)  match  let plain n = match n with
+  8     -    +1   1         arm    | 0 -> 0
+[exit 0]
+
+$ bp explain gf.ml
+guarded  gf.ml:2-5
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role    source
+  2     +1   -    1 (peak)  switch  let guarded = function
+  3     -    +1   1         arm     | 0 -> 0
+  4     -    +1   1         arm     | _ when true -> 1
+
+plain  gf.ml:7-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role    source
+  7     +1   -    1 (peak)  switch  let plain = function
+  8     -    +1   1         arm     | 0 -> 0
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 27,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "haskell",
+        "display_name": "Haskell",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ocaml",
+        "display_name": "OCaml",
+        "files": 2,
+        "functions": 4,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 21,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "guarded",
+      "file": "G.hs",
+      "language": "haskell",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "G.hs",
+      "language": "haskell",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "g.ml",
+      "language": "ocaml",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "g.ml",
+      "language": "ocaml",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "gf.ml",
+      "language": "ocaml",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "gf.ml",
+      "language": "ocaml",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 27,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "haskell",
+        "display_name": "Haskell",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ocaml",
+        "display_name": "OCaml",
+        "files": 2,
+        "functions": 4,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 21,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "guarded",
+      "worst_file": "G.hs",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "G.hs",
+      "language": "haskell",
+      "functions": 2,
+      "lines": 9,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "g.ml",
+      "language": "ocaml",
+      "functions": 2,
+      "lines": 9,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "gf.ml",
+      "language": "ocaml",
+      "functions": 2,
+      "lines": 9,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 3,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

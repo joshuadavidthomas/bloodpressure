@@ -1,0 +1,238 @@
+$ bp explain g.php
+f  g.php:2-8
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if ($x) {
+  4     +1   -    1         goto    goto done;
+  7     -    -    0         return  return 1;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 8,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 7,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "g.php",
+      "language": "php",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 8,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 7,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "f",
+      "worst_file": "g.php",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "g.php",
+      "language": "php",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 2,
+      "max_cognitive": 2,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

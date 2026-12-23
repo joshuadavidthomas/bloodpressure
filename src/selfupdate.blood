@@ -1,0 +1,462 @@
+/// `bp self`: compares this `bp` with GitHub's latest release, and replaces it with that.
+///
+/// The rules are backpressure's own: only an exact `vX.Y.Z` release counts, only such a build can
+/// replace itself, the archive must match the SHA-256 digest GitHub reports for it, and only the
+/// `bp` at the archive's root is installed.
+namespace bp
+
+const REPOSITORY: str = "joshuadavidthomas/backpressure"
+priv const LATEST_URL: str = "https://api.github.com/repos/$REPOSITORY/releases/latest"
+priv const EXECUTABLE: str = "bp"
+priv const MAX_METADATA: u64 = 2097152
+priv const MAX_ARCHIVE: u64 = 268435456
+priv const MAX_BINARY: u64 = 268435456
+priv const MAX_EXPANDED: u64 = 536870912
+priv const MAX_REDIRECTS: u64 = 10
+
+@derive(Copy, Eq, Ord)
+priv struct Version { major: u64, minor: u64, patch: u64 }
+
+impl std.Show for Version {
+    fn show(x: Self, mut s: str) { s.push("${x.major}.${x.minor}.${x.patch}") }
+}
+
+/// The version in a tag that is exactly `vX.Y.Z`.
+priv fn parse_tag(tag: str) -> Option<Version> {
+    if !tag.starts_with("v") { return .None }
+    let parts: Vec<u64> = []
+    let numbers = tag[1..tag.len()].clone()
+    for part in numbers.split(".") {
+        if part.starts_with("+") || part.len() > 1 && part.starts_with("0") { return .None }
+        parts.push(try { whole(part)? } catch { Refused { .. } => return .None })
+    }
+    if parts.len() == 3 { .Some(Version { major: parts[0], minor: parts[1], patch: parts[2] }) } else { .None }
+}
+
+/// This build's version, unless it is a build of its own.
+priv fn this_version() -> Option<Version> { parse_tag("v$VERSION") }
+
+priv struct Asset { name: str, url: str, size: i64, digest: str }
+
+priv struct Release { tag: str, version: Version, page: str, assets: Vec<Asset> }
+
+/// Reads what GitHub says about a release, which must be a stable one.
+priv fn read_release(json: [u8]) -> Release fails { Error } {
+    let draft = false
+    let early = false
+    let release = try {
+        let doc = std.json.Cursor.new(json)
+        draft = doc.bool_or("draft", false)?
+        early = doc.bool_or("prerelease", false)?
+        let assets: Vec<Asset> = []
+        if doc.opt_field("assets")? is .Some(list) {
+            while list.next_elem()? is .Some(asset) {
+                assets.push(Asset {
+                    name: asset.field("name")?.as_str()?, url: asset.field("browser_download_url")?.as_str()?
+                    size: asset.field("size")?.as_i64()?, digest: asset.str_or("digest", "")?
+                })
+            }
+        }
+        Release { tag: doc.field("tag_name")?.as_str()?, version: Version { major: 0, minor: 0, patch: 0 }, page: doc.field("html_url")?.as_str()?, assets }
+    } catch { e => fail Error { message: "could not read the release metadata from GitHub: ${e.format_in(json)}" } }
+    if draft { fail not_stable(release.tag, "is a draft") }
+    if early { fail not_stable(release.tag, "is a pre-release") }
+    release.version = parse_tag(release.tag) ?? fail not_stable(release.tag, "is not tagged vX.Y.Z")
+    check_url(release.page)?
+    release
+}
+
+priv fn not_stable(tag: str, why: str) -> Error {
+    Error { message: "the latest release, $tag, $why; only an exact stable vX.Y.Z release can be installed" }
+}
+
+priv fn this_asset_name() -> str {
+    let arch = if std.os.host_cpu() == std.os.CpuArch.Aarch64 { "arm64" } else { "amd64" }
+    "bp_${if host_is_mac() { "darwin" } else { "linux" }}_$arch.tar.gz"
+}
+
+/// The release's one archive called `name`, if what GitHub says about it is sound.
+priv fn Release.asset(r: Release, name: str) -> Asset fails { Error } {
+    let found: Vec<Asset> = [asset.clone() for asset in r.assets if asset.name == name]
+    if found.is_empty() { fail Error { message: "release ${r.tag} has no $name" } }
+    if found.len() > 1 { fail Error { message: "release ${r.tag} has no $name (it lists the asset more than once)" } }
+    let asset = found[0].clone()
+    if asset.size <= 0 || asset.size.to_u64() > MAX_ARCHIVE { fail Error { message: "asset $name has an invalid size: ${asset.size}" } }
+    check_url(asset.url)?
+    if !is_digest(asset.digest) { fail Error { message: "asset $name has an invalid digest: ${asset.digest}" } }
+    asset
+}
+
+/// Whether `text` is `sha256:` and 64 lower-case hexadecimal digits.
+priv fn is_digest(text: str) -> bool { text.starts_with("sha256:") && text.len() == 71 && std.enc.is_lower_hex(text[7..71]) }
+
+priv fn latest_release() -> Release needs { std.sys.Env, std.sys.Process } fails { Error } {
+    let headers: Vec<str> = ["Accept: application/vnd.github+json", "X-GitHub-Api-Version: 2026-03-10", USER_AGENT]
+    for name in ["GITHUB_TOKEN", "GH_TOKEN"] {
+        let token: str = (std.sys.Env.var(name) ?? "").trim().clone()
+        if !token.is_empty() && is_printable(token) {
+            headers.push("Authorization: Bearer $token")
+            break
+        }
+    }
+    let reply = fetch_url(LATEST_URL, headers, MAX_METADATA)?
+    if reply.status == 404 { fail Error { message: "no stable release of bp has been published yet" } }
+    if reply.status != 200 { fail refusal(reply) }
+    if reply.body.len() > MAX_METADATA { fail request_error(LATEST_URL, "the response is too large") }
+    read_release(reply.body)?
+}
+
+priv const USER_AGENT: str = "User-Agent: bp/$VERSION"
+
+/// Whether `text` can stand in a header.
+priv fn is_printable(text: str) -> bool {
+    for b in std.bytes.of_str(text) { if b < ' ' || b > '~' { return false } }
+    true
+}
+
+/// Why GitHub's API refused: often because it was asked too much.
+priv fn refusal(r: Reply) -> Error {
+    let wait = r.header("retry-after")
+    if !(r.status == 403 || r.status == 429) || !(wait is .Some(_) || r.header("x-ratelimit-remaining") is .Some("0")) {
+        return status_error(LATEST_URL, r.status)
+    }
+    let reset = match wait {
+        .Some(text) => try { " (resets in ${duration_text(whole(text)?)})" } catch { Refused { .. } => " (resets at $text)" }
+        .None => try { " (resets at ${utc_text(whole(r.header("x-ratelimit-reset") ?? "")?)})" } catch { Refused { .. } => "" }
+    }
+    Error { message: "GitHub API rate limit exceeded$reset; set GITHUB_TOKEN or GH_TOKEN to raise the limit" }
+}
+
+priv fn duration_text(seconds: u64) -> str {
+    let parts: Vec<str> = []
+    for (value, unit) in [(seconds / 3600, "h"), (seconds % 3600 / 60, "m"), (seconds % 60, "s")] {
+        if value > 0 { parts.push("$value$unit") }
+    }
+    if parts.is_empty() { "0s" } else { std.text.join(parts, " ") }
+}
+
+/// The end of the year 9999, after which a date has no usual spelling.
+priv const LAST_SECOND: u64 = 253402300799
+
+priv fn utc_text(seconds: u64) -> str {
+    if seconds > LAST_SECOND { return "unix timestamp $seconds" }
+    let date = std.time.civil_from_days((seconds / 86400).to_i64())
+    let time = seconds % 86400
+    "${date.year}-${two(date.month.to_u64())}-${two(date.day.to_u64())} ${two(time / 3600)}:${two(time % 3600 / 60)}:${two(time % 60)} UTC"
+}
+
+priv fn two(n: u64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+/// Downloads `asset`, following redirects only to hosts that releases come from, and checks it.
+priv fn download(asset: Asset) -> Vec<u8> needs { std.sys.Process } fails { Error } {
+    let url = asset.url.clone()
+    for _ in 0..MAX_REDIRECTS + 1 {
+        let reply = fetch_url(url, [USER_AGENT], asset.size.to_u64())?
+        if reply.status >= 300 && reply.status < 400 {
+            url = reply.header("location") ?? fail status_error(url, reply.status)
+            continue
+        }
+        if reply.status < 200 || reply.status >= 300 { fail status_error(url, reply.status) }
+        check_archive(asset, reply.body)?
+        return reply.body
+    }
+    fail Error { message: "too many redirects downloading ${asset.url}" }
+}
+
+priv fn check_archive(asset: Asset, bytes: [u8]) fails { Error } {
+    if bytes.len != asset.size.to_u64() {
+        fail Error { message: "the downloaded ${asset.name} is ${bytes.len} bytes; GitHub reports ${asset.size}" }
+    }
+    if "sha256:${sha256_hex(bytes)}" != asset.digest {
+        fail Error { message: "the downloaded ${asset.name} does not match the SHA-256 digest GitHub reports for it" }
+    }
+}
+
+/// The `bp` at the root of a `.tar.gz`. Reads all of the archive, so that one with a second `bp`,
+/// or that ends early, is refused.
+priv fn unpack(asset: str, archive: [u8]) -> Vec<u8> fails { Error } {
+    let binary = std.bytes.Bytes.new()
+    let found = false
+    let inside = false
+    let unzip = std.compress.gzip.Decoder.with_options(std.compress.gzip.Options { max_out: MAX_EXPANDED })
+    let tar_reader = tar.Reader.new()
+    let at = 0u64
+    let plain: Vec<u8> = []
+    loop {
+        plain.clear()
+        let end = std.num.min(at + CHUNK, archive.len)
+        let done = at == archive.len
+        try {
+            if done { let _ = unzip.finish(mut plain)? } else { let _ = unzip.push_bounded(archive[at..end], 0, mut plain)? }
+        } catch { e => fail bad_archive(asset, if e is .OutputTooLarge { "it expands to more than $MAX_EXPANDED bytes" } else { "$e" }) }
+        at = end
+        tar_reader.push(plain)
+        if done { tar_reader.finish() }
+        loop {
+            let step = try { tar_reader.next()? } catch { e => fail bad_archive(asset, "$e") }
+            match step {
+                .Entry { header } => {
+                    inside = file_name(header.path) == EXECUTABLE
+                    if inside {
+                        if member_problem(header, found) is .Some(why) { fail bad_archive(asset, why) }
+                        found = true
+                    }
+                }
+                .Data { at: from, len } => if inside { binary.push_bytes(tar_reader.buffer()[from..from + len]) }
+                .EntryEnd => {}
+                .NeedMore | .End => break
+            }
+        }
+        if done { break }
+    }
+    try { tar_reader.expect_end()? } catch { e => fail bad_archive(asset, "$e") }
+    if !found { fail bad_archive(asset, "it has no $EXECUTABLE at its root") }
+    binary.into_vec()
+}
+
+priv const CHUNK: u64 = 65536
+
+/// Why the entry `h`, which has our executable's name, can't be it.
+priv fn member_problem(h: tar.Header, found: bool) -> Option<str> {
+    if h.path != EXECUTABLE { return .Some("${h.path} is not at the archive's root") }
+    if !(h.kind is .Regular) { return .Some("$EXECUTABLE is not a regular file") }
+    if found { return .Some("it contains $EXECUTABLE more than once") }
+    if h.size == 0 { return .Some("$EXECUTABLE is empty") }
+    if h.size > MAX_BINARY { return .Some("$EXECUTABLE is larger than $MAX_BINARY bytes") }
+    .None
+}
+
+priv fn bad_archive(asset: str, why: str) -> Error { Error { message: "invalid archive $asset: $why" } }
+
+/// Replaces `target` with the `bp` from `asset`. Until the last step `target` stays as it was.
+/// Returns what went wrong after that step, if anything did.
+priv fn replace(target: str, asset: Asset) -> Option<Error> needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let dir: str = (parent(target) ?? "/").to_owned()
+    let before = file_digest(target)?
+    let mode = try { std.sys.Fs.stat(target)?.mode.to_u32() & 0o7777 } catch { e => fail io_failure("read", target, e) }
+    // Before the download, to find out early that this directory can't be written to.
+    let staged = try { std.sys.AtomicFile.create(target, mode)? } catch { e => fail write_failure("create a temporary file in", dir, e) }
+    let problem: Option<Error> = try {
+        let binary = unpack(asset.name, download(asset)?)?
+        try {
+            staged.write_all(binary)?
+            // The mode asked for at first was subject to the umask.
+            let again = std.sys.Fs.open_os(staged.temp_path(), .Read)?
+            defer std.sys.Fs.close_quiet(move again)
+            std.sys.set_file_mode(again, mode)?
+        } catch { e => fail io_failure("write", target, e) }
+        if file_digest(target)? != before { fail Error { message: "$target changed while the update was downloading; nothing was replaced" } }
+        Option<Error>.None
+    } catch { e => Option.Some(e) }
+    if problem is .Some(e) {
+        std.sys.AtomicFile.abort(move staged)
+        fail e
+    }
+    try {
+        std.sys.AtomicFile.commit_durable_staged(move staged, .Stable)?
+        .None
+    } catch {
+        std.sys.AtomicCommitError.SyncDir { error } => .Some(io_failure("sync", dir, error))
+        std.sys.AtomicCommitError.Sync { error } => fail io_failure("write", target, error)
+        std.sys.AtomicCommitError.Close { error } => fail io_failure("write", target, error)
+        std.sys.AtomicCommitError.Rename { error } => fail write_failure("replace", target, error)
+    }
+}
+
+priv fn file_digest(path: str) -> str needs { std.sys.Fs } fails { Error } {
+    try { sha256_hex(std.sys.Fs.read(path)?) } catch { e => fail io_failure("read", path, e) }
+}
+
+priv fn io_failure(action: str, path: str, e: std.sys.IoError) -> Error { Error { message: "$action $path: ${io_text(e.kind)}" } }
+
+/// Like `io_failure`, but explains that `bp` can't replace itself where it may not write.
+priv fn write_failure(action: str, path: str, e: std.sys.IoError) -> Error {
+    let read_only = match e.kind {
+        .Denied => true
+        .Other { code } => code == std.os.EROFS
+        _ => false
+    }
+    if !read_only { return io_failure(action, path, e) }
+    Error { message: "can't write to $path: ${io_text(e.kind)}; if a package manager installed bp, update it with that, then run `bp lang update`" }
+}
+
+/// Where the running `bp` is, with links resolved.
+priv fn this_executable() -> str needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    try { std.sys.Fs.resolve(std.sys.Process.self_path()?)? } catch {
+        e => fail Error { message: "could not locate the running bp executable: ${io_text(e.kind)}" }
+    }
+}
+
+pub fn run_self(m: Matches) -> Output needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Failure } {
+    if m.path[1] == "check" {
+        return try { self_check()? } catch { Error { message } => fail Failure { message, code: 3 } }
+    }
+    try { self_update()? } catch { Error { message } => fail Failure { message } }
+}
+
+/// Exits with 0 when this `bp` is up to date, 1 when it isn't, and 2 when there is no telling.
+priv fn self_check() -> Output needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Error } {
+    let manager = try { find_manager(this_executable()?) } catch { Error { .. } => Option<Manager>.None }
+    let release = latest_release()?
+    // One that updates itself also needs something to update to.
+    if manager is .None { let _ = release.asset(this_asset_name())? }
+    let latest = release.version
+    let .Some(current) = this_version() else {
+        return Output {
+            text: "The latest release is bp $latest. This bp ($LONG_VERSION) is not a stable release build, so it can't be compared.\n", code: 2
+        }
+    }
+    if current >= latest { return Output { text: "bp $current is up to date (latest release: $latest).\n" } }
+    let news = "bp $latest is available (this is $current)"
+    let advice = match manager {
+        .Some(m) => "${m.advice(news)}."
+        .None => "$news: run `bp self update`."
+    }
+    Output { text: "$advice\nRelease notes: ${release.page}\n", code: 1 }
+}
+
+priv fn self_update() -> Output needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Error } {
+    let target = this_executable()?
+    if find_manager(target) is .Some(m) { return managed_update(target, m)? }
+    let current = this_version() ?? fail Error {
+        message: "this bp ($LONG_VERSION) is not a stable release build, so it can't replace itself; install a release from https://github.com/$REPOSITORY/releases"
+    }
+    let name = file_name(target)
+    if name != EXECUTABLE {
+        fail Error { message: "the running executable is named $name, not $EXECUTABLE; rename it or install a release by hand" }
+    }
+    let release = latest_release()?
+    let asset = release.asset(this_asset_name())?
+    if current >= release.version { return up_to_date(current) }
+    let trouble = replace(target, asset)?
+    // The new bp prints next, so this can't wait.
+    try { let _ = std.sys.Stdio.write_out_or_broken_pipe("Updated bp $current -> ${release.version} at $target\n")? } catch { std.sys.IoError { .. } => () }
+    if trouble is .Some(e) {
+        std.sys.Stdio.eprintln("error: ${e.message}\nThe new bp is installed; run `bp lang update` to update your language packs.")
+        return Output { text: "", code: 1 }
+    }
+    update_packs_with(target, release.version)
+}
+
+priv fn up_to_date(current: Version) -> Output { Output { text: "bp $current is already the latest release.\n" } }
+
+/// Says how to update a `bp` that another tool manages, unless it is the latest already.
+priv fn managed_update(target: str, m: Manager) -> Output needs { std.sys.Env, std.sys.Process } fails { Error } {
+    let advice = m.advice("bp at $target is managed by ${m.name}")
+    if m.packager { fail Error { message: advice } }
+    let latest = try { latest_release()?.version } catch {
+        Error { message } => fail Error { message: "could not check for a newer release: $message\n$advice" }
+    }
+    if this_version() is .Some(current) && current >= latest { return up_to_date(current) }
+    fail Error { message: "the latest release is bp $latest; $advice" }
+}
+
+/// Has the new `bp` update the packs, since it knows which ones go with it.
+priv fn update_packs_with(target: str, version: Version) -> Output needs { std.sys.Stdio, std.sys.Process } {
+    let cmd = std.sys.command(target)
+    cmd.args = ["lang", "update"]
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    let problem = try {
+        if std.sys.Process.run_status(cmd)?.status is .Code { code: 0 } { return Output { text: "" } }
+        "failed; run it again."
+    } catch { std.sys.IoError { kind, .. } => "could not start: ${io_text(kind)}" }
+    std.sys.Stdio.eprintln("error: bp $version is installed, but `bp lang update` $problem")
+    Output { text: "", code: 1 }
+}
+
+priv fn release_json(tag: str, extra: str) -> Vec<u8> {
+    std.bytes.of_str("{\"tag_name\":\"$tag\",\"html_url\":\"https://github.com/$REPOSITORY/releases/tag/$tag\",\"author\":{\"id\":1}$extra}")
+}
+
+priv fn asset_json(name: str, size: i64, digest: str) -> str {
+    "{\"name\":\"$name\",\"browser_download_url\":\"https://github.com/$REPOSITORY/x\",\"size\":$size,\"digest\":$digest}"
+}
+
+test "versions are exact and in order" {
+    for bad in ["1.2.3", "v1.2", "v1.2.3.4", "v1.2.3-rc1", "v01.2.3", "v1.2.+3", "v1..3", "v", "v1.2.99999999999999999999"] { assert parse_tag(bad) is .None }
+    let .Some(old) = parse_tag("v1.9.0") else { fail Error { message: "refused" } }
+    let .Some(new) = parse_tag("v1.10.0") else { fail Error { message: "refused" } }
+    assert old < new
+    assert "$new" == "1.10.0"
+}
+
+test "accepts only a sound stable release" {
+    let digest = "\"sha256:${std.text.repeat("ab", 32)}\""
+    let good = asset_json("bp.tar.gz", 5, digest)
+    let release = read_release(release_json("v1.2.3", ",\"assets\":[$good,${asset_json("two", 5, digest)},${asset_json("two", 5, digest)}]"))?
+    assert "${release.version}" == "1.2.3"
+    assert release.asset("bp.tar.gz")?.size == 5
+    assert refused_asset(release, "two").ends_with("has no two (it lists the asset more than once)")
+    assert refused_asset(release, "none") == "release v1.2.3 has no none"
+    for (size, value, why) in [(0i64, digest.clone(), "size: 0"), (MAX_ARCHIVE.to_i64() + 1, digest.clone(), "size: 268435457"), (5, "null", "digest: "), (5, "\"sha256:AB\"", "digest: sha256:AB")] {
+        let r = read_release(release_json("v1.2.3", ",\"assets\":[${asset_json("a", size, value)}]"))?
+        assert refused_asset(r, "a") == "asset a has an invalid $why"
+    }
+    assert refused_release(release_json("v1.2.3", ",\"draft\":true")).starts_with("the latest release, v1.2.3, is a draft;")
+    assert refused_release(release_json("v1.2.3", ",\"prerelease\":true")).starts_with("the latest release, v1.2.3, is a pre-release;")
+    assert refused_release(release_json("nightly", "")).starts_with("the latest release, nightly, is not tagged vX.Y.Z;")
+    assert refused_release(std.bytes.of_str("{}")).starts_with("could not read the release metadata from GitHub: ")
+}
+
+priv fn refused_release(json: Vec<u8>) -> str {
+    try {
+        let _ = read_release(json)?
+        ""
+    } catch { Error { message } => message }
+}
+
+priv fn refused_asset(r: Release, name: str) -> str {
+    try {
+        let _ = r.asset(name)?
+        ""
+    } catch { Error { message } => message }
+}
+
+priv fn limited(headers: Vec<(str, str)>) -> str { refusal(Reply { status: 403, headers: headers.clone(), body: [] }).message }
+
+test "says when a rate limit resets" {
+    assert limited([("retry-after", "3700")]).contains(" (resets in 1h 1m 40s); set GITHUB_TOKEN")
+    assert limited([("retry-after", "Wed, 21 Oct 2015 07:28:00 GMT")]).contains(" (resets at Wed, 21 Oct 2015 07:28:00 GMT);")
+    assert limited([("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "951782400")]).contains(" (resets at 2000-02-29 00:00:00 UTC);")
+    assert limited([("x-ratelimit-remaining", "0")]).starts_with("GitHub API rate limit exceeded; ")
+    assert limited([("x-ratelimit-remaining", "7")]).ends_with("failed: HTTP 403")
+}
+
+/// A `.tar.gz` of these files.
+priv fn packed(files: Vec<(str, str)>) -> Vec<u8> fails { tar.Error } {
+    let out: Vec<u8> = []
+    let w = tar.Writer.new()
+    for (name, text) in files { w.write_entry(tar.Header.file(name, text.len()), std.bytes.of_str(text), mut out)? }
+    w.finish(mut out)?
+    std.compress.gzip.compress(out)
+}
+
+test "unpacks only the bp at the root of a whole archive" {
+    let good = packed([("README.md", "read"), ("bp", "binary"), ("LICENSE", "")])?
+    assert unpack("a", good)? == std.bytes.of_str("binary")
+    assert refused_archive(packed([("README.md", "read")])?) == "invalid archive a: it has no bp at its root"
+    assert refused_archive(packed([("bin/bp", "binary")])?) == "invalid archive a: bin/bp is not at the archive's root"
+    assert refused_archive(packed([("bp", "")])?) == "invalid archive a: bp is empty"
+    assert refused_archive(packed([("bp", "one"), ("bp", "two")])?) == "invalid archive a: it contains bp more than once"
+    for cut in [0u64, 9, good.len() / 2, good.len() - 1] { assert refused_archive(good[0..cut].to_vec()).starts_with("invalid archive a: ") }
+}
+
+priv fn refused_archive(bytes: Vec<u8>) -> str {
+    try {
+        let _ = unpack("a", bytes)?
+        ""
+    } catch { Error { message } => message }
+}
+
+test "checks a download against what GitHub reports" {
+    let asset = Asset { name: "a", url: "", size: 3, digest: "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" }
+    check_archive(asset, b"abc")?
+    for (bytes, why) in [("abd", "does not match the SHA-256 digest"), ("abcd", "is 4 bytes; GitHub reports 3")] {
+        let message = try {
+            check_archive(asset, std.bytes.of_str(bytes))?
+            ""
+        } catch { Error { message } => message }
+        assert message.contains(why)
+    }
+}

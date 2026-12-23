@@ -1,0 +1,146 @@
+/// Running git in the user's repository.
+namespace bp
+
+priv fn git_error(command: str, detail: str) -> Error { Error { message: "git command `$command` failed: $detail" } }
+
+pub fn git_io_error(e: std.sys.IoError) -> Error { Error { message: "failed to run git: ${io_text(e.kind)}" } }
+
+/// More than git ever prints here; Blood's own limit is 128 MiB.
+priv const MAX_OUTPUT: u64 = 1099511627776
+
+/// Runs `git -C dir args...` and returns what it printed.
+pub fn git(dir: str, args: Vec<str>) -> Vec<u8> needs { std.sys.Process } fails { Error } {
+    let cmd = std.sys.command("git")
+    cmd.args = ["-C", if dir.is_empty() { "." } else { dir.clone() }]
+    for arg in args { cmd.args.push(arg.clone()) }
+    let out = try { std.sys.run_bytes(cmd, MAX_OUTPUT)? } catch { e => fail git_io_error(e) }
+    if out.spawn is .Some(e) { fail git_io_error(e) }
+    if !(out.status is .Code { code: 0 }) {
+        fail git_error("git ${std.text.join(args, " ")}", std.text.from_utf8_lossy(out.stderr).trim())
+    }
+    out.stdout
+}
+
+pub fn git_text(dir: str, args: Vec<str>) -> str needs { std.sys.Process } fails { Error } { std.text.from_utf8_lossy(git(dir, args)?) }
+
+/// `path` with links resolved, or as it is when nothing is there.
+pub fn canonical(path: str) -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.resolve(path)? } catch { std.sys.IoError { .. } => path.clone() }
+}
+
+/// A repository's root directory, and the paths to look at below it: none for all of it.
+pub struct Repo { root: str, canonical_root: str, paths: Vec<str> }
+
+/// The repository that `paths` are in.
+pub fn find_repo(paths: Vec<str>) -> Repo needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let probe: str = if paths.is_empty() { "." } else { paths[0].clone() }
+    let dir: str = if is_file(probe) { (parent(probe) ?? ".").to_owned() } else { probe }
+    let root: str = git_text(dir, ["rev-parse", "--show-toplevel"])?.trim().clone()
+    let repo = Repo { canonical_root: canonical(root), root, paths: [] }
+    for path in paths {
+        let .Some(rel) = repo.relative(path) else { continue }
+        if rel.is_empty() {
+            repo.paths = []
+            break
+        }
+        repo.paths.push(rel)
+    }
+    repo
+}
+
+/// Where `path` is below the repository's root: empty for the root itself.
+pub fn Repo.relative(repo: Repo, path: str) -> Option<str> needs { std.sys.Fs } {
+    let at = canonical(path)
+    if strip_dir(at, repo.canonical_root) is .Some(rel) { return .Some(rel.to_owned()) }
+    if strip_dir(at, repo.root) is .Some(rel) { return .Some(rel.to_owned()) }
+    .None
+}
+
+/// The UTF-8 entries of a NUL-separated list, without empty ones.
+pub fn split_nul(bytes: [u8]) -> Vec<str> {
+    let out: Vec<str> = []
+    let from = 0u64
+    for i in 0..bytes.len + 1 {
+        if i < bytes.len && bytes[i] != 0 { continue }
+        if i > from && utf8(bytes[from..i]) is .Some(text) { out.push(text) }
+        from = i + 1
+    }
+    out
+}
+
+/// Reads files as they are at `rev`, with one `git cat-file`. Gives `.None` for a path that has
+/// no file there, such as a submodule.
+pub fn Repo.files_at(repo: Repo, rev: str, paths: Vec<str>) -> Vec<Option<Vec<u8>>> needs { std.sys.Process } fails { Error } {
+    let out: Vec<Option<Vec<u8>>> = Vec.with_capacity(paths.len())
+    let names = ""
+    let batched = 0u64
+    for path in paths {
+        if one_line(path) {
+            names.push("$rev:$path\n")
+            batched += 1
+        }
+    }
+    let answers = if batched == 0 { [] } else { cat_files(repo.root, names)? }
+    let at = 0u64
+    for path in paths {
+        if one_line(path) { out.push(read_answer(answers, mut at)?) } else { out.push(.Some(git(repo.root, ["show", "$rev:$path"])?)) }
+    }
+    out
+}
+
+/// Whether `git cat-file --batch`, which reads a name from each line, can be asked for `path`.
+priv fn one_line(path: str) -> bool { !path.contains("\n") && !path.contains("\r") }
+
+priv const CAT_FILE: str = "git cat-file --batch"
+
+priv fn cat_files(root: str, names: str) -> Vec<u8> needs { std.sys.Process } fails { Error } {
+    let cmd = std.sys.command("git")
+    cmd.args = ["-C", root.clone(), "cat-file", "--batch"]
+    let out = std.bytes.Bytes.new()
+    let complaint = std.bytes.Bytes.new()
+    let child = try { std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())? } catch { e => fail git_io_error(e) }
+    let trouble: Option<std.sys.IoError> = try {
+        child.write_all(names)?
+        child.close_stdin()
+        while child.read_stdout_some(mut out)? > 0 {}
+        while child.read_stderr_some(mut complaint)? > 0 {}
+        Option<std.sys.IoError>.None
+    } catch { e => Option.Some(e) }
+    let status = try { child.close_exit()? } catch { e => fail git_io_error(e) }
+    if !(status is .Code { code: 0 }) { fail git_error(CAT_FILE, complaint.into_str_lossy().trim()) }
+    if trouble is .Some(e) { fail git_io_error(e) }
+    out.into_vec()
+}
+
+/// Reads one answer of `git cat-file --batch`: a line with the object's kind and size, then the
+/// object and a newline.
+priv fn read_answer(bytes: [u8], mut at: u64) -> Option<Vec<u8>> fails { Error } {
+    let end = at
+    while end < bytes.len && bytes[end] != '\n' { end += 1 }
+    if end >= bytes.len { fail git_error(CAT_FILE, "unexpected EOF from git cat-file --batch") }
+    let header = std.text.from_utf8_lossy(bytes[at..end])
+    at = end + 1
+    if header.ends_with(" missing") || header.ends_with(" ambiguous") { return .None }
+    let parts: Vec<str> = [part.clone() for part in header.split(" ")]
+    if parts.len() < 3 { fail git_error(CAT_FILE, "unexpected batch header: $header") }
+    let size = try { whole(parts[2])? } catch { Refused { why } => fail Error { message: "invalid object size `${parts[2]}` in `git cat-file --batch` header: $why" } }
+    if bytes.len - at < size + 1 { fail git_error(CAT_FILE, "unexpected EOF from git cat-file --batch") }
+    let from = at
+    at += size + 1
+    if parts[1] == "blob" { .Some(bytes[from..from + size].to_vec()) } else { .None }
+}
+
+test "cat-file answers are read one after another" {
+    let bytes: [u8] = "aaa blob 3\nx\ny\nHEAD:gone missing\nbbb tree 2\nzz\nccc blob 0\n\n"
+    let at = 0u64
+    assert read_answer(bytes, mut at)? is .Some(first) && std.text.from_utf8_lossy(first) == "x\ny"
+    assert read_answer(bytes, mut at)? is .None
+    assert read_answer(bytes, mut at)? is .None
+    assert read_answer(bytes, mut at)? is .Some(last) && last.is_empty()
+    assert at == bytes.len
+}
+
+test "NUL-separated lists" {
+    assert split_nul("a\0b c\0\0d") == ["a", "b c", "d"]
+    assert split_nul("").is_empty()
+}

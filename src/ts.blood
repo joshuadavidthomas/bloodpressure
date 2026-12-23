@@ -1,0 +1,226 @@
+/// Tree-sitter: loading grammars, compiling queries, and parsing into flat arrays.
+///
+/// The work happens in `native/bp_ts.c`. A parsed tree comes back as one column per node property,
+/// in preorder, so a node is a `u32` index into the columns of its `Tree`.
+namespace bp.ts
+
+pub shareable extern service Native {
+    fn grammar_open(path: [u8], symbol: [u8], mut err: [u8], mut status: [u32]) -> u64 = "bp_ts_grammar_open";
+    fn abi(language: u64) -> u32 = "bp_ts_abi";
+    fn abi_min() -> u32 = "bp_ts_abi_min";
+    fn abi_max() -> u32 = "bp_ts_abi_max";
+    fn symbol_count(language: u64) -> u32 = "bp_ts_symbol_count";
+    fn symbol_name(language: u64, symbol: u32, mut out: [u8]) -> u32 = "bp_ts_symbol_name";
+    fn query_new(language: u64, source: [u8], mut error: [u32]) -> u64 = "bp_ts_query_new";
+    fn query_delete(query: u64) = "bp_ts_query_delete";
+    fn query_pattern_count(query: u64) -> u32 = "bp_ts_query_pattern_count";
+    fn query_capture_count(query: u64) -> u32 = "bp_ts_query_capture_count";
+    fn query_string_count(query: u64) -> u32 = "bp_ts_query_string_count";
+    fn query_pattern_start(query: u64, pattern: u32) -> u32 = "bp_ts_query_pattern_start";
+    fn query_capture_name(query: u64, id: u32, mut out: [u8]) -> u32 = "bp_ts_query_capture_name";
+    fn query_string(query: u64, id: u32, mut out: [u8]) -> u32 = "bp_ts_query_string";
+    fn query_predicates(query: u64, pattern: u32, mut out: [u32]) -> u32 = "bp_ts_query_predicates";
+    fn parse(language: u64, query: u64, source: [u8], range: [u32], mut counts: [u32]) -> u64 = "bp_ts_parse";
+    fn doc_column(doc: u64, column: u32, mut out: [u32]) = "bp_ts_doc_column";
+    fn doc_matches(doc: u64, mut out: [u32]) = "bp_ts_doc_matches";
+}
+
+/// A grammar loaded from a shared library, which stays loaded until bp exits.
+@derive(Copy, Eq)
+pub struct Grammar { priv handle: u64 }
+
+/// Why a grammar did not load, with the system loader's message.
+pub enum GrammarError {
+    Library { detail: str },
+    Symbol { detail: str },
+}
+
+/// Opens `path` and calls `symbol`, the function that returns its language.
+pub fn Grammar.open(path: str, symbol: str) -> Grammar needs { Native } fails { GrammarError } {
+    let err: Vec<u8> = std.Vec.filled(2048, 0u8)
+    let status: [u32; 2] = [0, 0]
+    let handle = Native.grammar_open(path, symbol, mut err, mut status)
+    if status[0] == 0 { return Grammar { handle } }
+    let len = std.num.min(status[1].to_u64(), err.len())
+    let detail = std.text.from_utf8_lossy(err.view_of()[0..len])
+    if status[0] == 1 { fail .Library { detail } }
+    fail .Symbol { detail }
+}
+
+pub fn Grammar.abi(g: Grammar) -> u32 needs { Native } { Native.abi(g.handle) }
+
+/// The oldest and newest grammar ABI versions the vendored Tree-sitter reads.
+pub fn abi_range() -> (u32, u32) needs { Native } { (Native.abi_min(), Native.abi_max()) }
+
+/// Every node kind's name, by kind id.
+pub fn Grammar.symbol_names(g: Grammar) -> Vec<str> needs { Native } {
+    let out: Vec<str> = []
+    for id in 0u32..Native.symbol_count(g.handle) {
+        out.push(read_text { mut buf => Native.symbol_name(g.handle, id, mut buf) })
+    }
+    out
+}
+
+/// Reads a C string through `read`, which fills a buffer and returns the text's full length.
+priv fn read_text(read: (mut [u8]) -> u32) -> str {
+    let buf: Vec<u8> = std.Vec.filled(128, 0u8)
+    let len = read(mut buf).to_u64()
+    if len > buf.len() {
+        buf = std.Vec.filled(len, 0u8)
+        read(mut buf)
+    }
+    std.text.from_utf8_lossy(buf.view_of()[0..len])
+}
+
+/// A compiled query, as the C runtime holds it.
+@derive(Copy, Eq)
+pub struct Query { priv handle: u64 }
+
+/// Where and why Tree-sitter refused a query; `kind` is its `TSQueryError`.
+@derive(Copy)
+pub struct QueryRefused { offset: u32, kind: u32 }
+
+/// One step of a pattern's predicates, such as `#eq? @name "text"`.
+pub enum PredicateStep {
+    Done,
+    Capture(u32),
+    Text(str),
+}
+
+pub fn Query.new(g: Grammar, source: str) -> Query needs { Native } fails { QueryRefused } {
+    let error: [u32; 2] = [0, 0]
+    let handle = Native.query_new(g.handle, source, mut error)
+    if handle == 0 { fail QueryRefused { offset: error[0], kind: error[1] } }
+    Query { handle }
+}
+
+pub fn Query.delete(q: Query) needs { Native } { Native.query_delete(q.handle) }
+
+pub fn Query.pattern_count(q: Query) -> u32 needs { Native } { Native.query_pattern_count(q.handle) }
+
+/// The byte offset in the query source where `pattern` starts.
+pub fn Query.pattern_start(q: Query, pattern: u32) -> u32 needs { Native } {
+    Native.query_pattern_start(q.handle, pattern)
+}
+
+pub fn Query.capture_names(q: Query) -> Vec<str> needs { Native } {
+    let out: Vec<str> = []
+    for id in 0u32..Native.query_capture_count(q.handle) {
+        out.push(read_text { mut buf => Native.query_capture_name(q.handle, id, mut buf) })
+    }
+    out
+}
+
+pub fn Query.predicates(q: Query, pattern: u32) -> Vec<PredicateStep> needs { Native } {
+    let none: [u32; 0] = []
+    let count = Native.query_predicates(q.handle, pattern, mut none).to_u64()
+    let raw: Vec<u32> = std.Vec.filled(count * 2, 0u32)
+    Native.query_predicates(q.handle, pattern, mut raw)
+    let out: Vec<PredicateStep> = []
+    for i in 0..count {
+        let value = raw[i * 2 + 1]
+        let kind = raw[i * 2]
+        out.push(if kind == 0 {
+            PredicateStep.Done
+        } else if kind == 1 {
+            PredicateStep.Capture(value)
+        } else {
+            PredicateStep.Text(read_text { mut buf => Native.query_string(q.handle, value, mut buf) })
+        })
+    }
+    out
+}
+
+/// Part of a source file: byte offsets, and the rows and byte columns they fall on.
+@derive(Copy, Eq)
+pub struct Range {
+    start: u32
+    end: u32
+    start_row: u32
+    start_col: u32
+    end_row: u32
+    end_col: u32
+}
+
+/// Why parsing gave no tree.
+@derive(Copy, Eq)
+pub enum ParseRefused { Grammar, Range, Failed }
+
+/// A parsed file: every node in preorder, one column per property.
+///
+/// A node's first child is the next index, and its next sibling is at `next`, where its subtree
+/// ends. Node 0 is the root.
+pub struct Tree {
+    pub start: Vec<u32>
+    pub end: Vec<u32>
+    pub start_row: Vec<u32>
+    pub start_col: Vec<u32>
+    pub end_row: Vec<u32>
+    pub end_col: Vec<u32>
+    pub next: Vec<u32>
+    pub parent: Vec<u32>
+    /// The kind id in the low 16 bits, then the `named`, `extra`, `missing`, and `operator` flags.
+    pub kind: Vec<u32>
+    /// Every query match: its pattern, its capture count, then (capture, node) pairs.
+    pub matches: Vec<u32>
+}
+
+/// Marks a captured node the tree walk never reached.
+pub const NO_NODE: u32 = 4294967295
+
+/// Parses `source`, or only `range` of it, and runs `query` over the tree.
+pub fn parse(g: Grammar, query: Query, source: [u8], range: Option<Range>) -> Tree needs { Native } fails { ParseRefused } {
+    let counts: [u32; 2] = [0, 0]
+    let bounds: Vec<u32> = []
+    if range is .Some(r) { bounds = [r.start, r.end, r.start_row, r.start_col, r.end_row, r.end_col] }
+    let doc = Native.parse(g.handle, query.handle, source, bounds, mut counts)
+    if doc == 0 {
+        if counts[0] == 1 { fail .Grammar }
+        if counts[0] == 2 { fail .Range }
+        fail .Failed
+    }
+    // The C side keeps this tree's arrays only until this thread parses again.
+    let nodes = counts[0].to_u64()
+    let matches: Vec<u32> = std.Vec.filled(counts[1].to_u64(), 0u32)
+    Native.doc_matches(doc, mut matches)
+    Tree {
+        start: column(doc, 0, nodes)
+        end: column(doc, 1, nodes)
+        start_row: column(doc, 2, nodes)
+        start_col: column(doc, 3, nodes)
+        end_row: column(doc, 4, nodes)
+        end_col: column(doc, 5, nodes)
+        next: column(doc, 6, nodes)
+        parent: column(doc, 7, nodes)
+        kind: column(doc, 8, nodes)
+        matches
+    }
+}
+
+priv fn column(doc: u64, index: u32, nodes: u64) -> Vec<u32> needs { Native } {
+    let out: Vec<u32> = std.Vec.filled(nodes, 0u32)
+    Native.doc_column(doc, index, mut out)
+    out
+}
+
+pub fn Tree.len(t: Tree) -> u64 { t.start.len() }
+@inline pub fn Tree.kind_id(t: Tree, n: u32) -> u32 { t.kind[n.to_u64()] & 65535 }
+@inline pub fn Tree.is_named(t: Tree, n: u32) -> bool { t.kind[n.to_u64()] & 65536 != 0 }
+@inline pub fn Tree.is_extra(t: Tree, n: u32) -> bool { t.kind[n.to_u64()] & 131072 != 0 }
+@inline pub fn Tree.is_missing(t: Tree, n: u32) -> bool { t.kind[n.to_u64()] & 262144 != 0 }
+/// Whether the node is its parent's `operator` field.
+@inline pub fn Tree.is_operator(t: Tree, n: u32) -> bool { t.kind[n.to_u64()] & 524288 != 0 }
+@inline pub fn Tree.start_byte(t: Tree, n: u32) -> u32 { t.start[n.to_u64()] }
+@inline pub fn Tree.end_byte(t: Tree, n: u32) -> u32 { t.end[n.to_u64()] }
+/// The index just past the node's subtree: its next sibling, if it has one.
+@inline pub fn Tree.after(t: Tree, n: u32) -> u32 { t.next[n.to_u64()] }
+
+/// The source bytes the node covers.
+pub fn Tree.text(t: Tree, n: u32, source: [u8]) -> [u8] from { source } {
+    source[t.start[n.to_u64()].to_u64()..t.end[n.to_u64()].to_u64()]
+}
+
+pub fn Tree.range(t: Tree, n: u32) -> Range {
+    let i = n.to_u64()
+    Range { start: t.start[i], end: t.end[i], start_row: t.start_row[i], start_col: t.start_col[i], end_row: t.end_row[i], end_col: t.end_col[i] }
+}

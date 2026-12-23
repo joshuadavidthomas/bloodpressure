@@ -1,0 +1,259 @@
+$ bp explain filter.rs
+beta  filter.rs:6-12
+  cog 5 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 7
+
+  line  cog       cyc  depth     role  source
+  7     +1        +1   1         if    if x {
+  8     +2 (1+1)  +1   2 (peak)  if    if y { 2 } else { 1 }
+  8     +1        -    2         else  if y { 2 } else { 1 }
+  9     +1        -    1         else  } else {
+
+alpha  filter.rs:2-4
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    if x { 1 } else { 0 }
+  3     +1   -    1         else  if x { 1 } else { 0 }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 12,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 7,
+      "avg": 3.5,
+      "p50": "2",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "alpha",
+      "worst_file": "filter.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "3",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    }
+  },
+  "functions": [
+    {
+      "name": "beta",
+      "file": "filter.rs",
+      "language": "rust",
+      "line": 6,
+      "end_line": 12,
+      "lines": 7,
+      "cognitive": 5,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "alpha",
+      "file": "filter.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 12,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 7,
+      "avg": 3.5,
+      "p50": "2",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "alpha",
+      "worst_file": "filter.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "3",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "beta",
+      "worst_file": "filter.rs",
+      "worst_line": 6
+    }
+  },
+  "files": [
+    {
+      "path": "filter.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 12,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 7,
+      "max_cognitive": 5,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

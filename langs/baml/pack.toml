@@ -1,0 +1,16 @@
+[pack]
+name = "baml"
+version = "0.1.0"
+format = 1
+description = "BAML complexity metrics"
+
+[languages.baml]
+name = "BAML"
+extensions = ["baml"]
+aliases = []
+query = "baml.scm"
+symbol = "tree_sitter_baml"
+
+[languages.baml.grammar]
+repo = "https://github.com/BoundaryML/baml-treesitter"
+rev = "7386a6ad09aa973e407f47df7bc719ff795405a3"

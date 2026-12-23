@@ -1,0 +1,47 @@
+namespace bp
+
+/// Why a command stopped: the text `bp` prints after `error: `.
+@derive(Eq)
+pub struct Error { pub message: str }
+
+impl std.Show for Error {
+    fn show(x: Self, mut s: str) { s.push(x.message) }
+}
+
+/// Describes a failed system call as Rust's `std::io::Error` does, so `bp` keeps its messages.
+pub fn io_text(kind: std.sys.IoKind) -> str {
+    let code: i32 = match kind {
+        .NotFound => std.os.ENOENT
+        .Denied => std.os.EACCES
+        .Exists => std.os.EEXIST
+        .NotDir => std.os.ENOTDIR
+        .IsDir => std.os.EISDIR
+        .Invalid => std.os.EINVAL
+        .NotEmpty => std.os.ENOTEMPTY
+        .TimedOut => std.os.ETIMEDOUT
+        .BrokenPipe => std.os.EPIPE
+        .WouldBlock => std.os.EAGAIN
+        .UnexpectedEof => return "failed to fill whole buffer"
+        .Other { code } => code
+    }
+    "${kind.message()} (os error $code)"
+}
+
+/// What a text read reports for bytes that aren't UTF-8.
+pub const NOT_UTF8: str = "stream did not contain valid UTF-8"
+
+pub fn fs_error(path: str, e: std.sys.IoError) -> Error {
+    Error { message: "filesystem error at $path: ${io_text(e.kind)}" }
+}
+
+pub fn read_error(path: str, e: std.sys.IoError) -> Error {
+    Error { message: "failed to read $path: ${io_text(e.kind)}" }
+}
+
+/// Reads the text file at `path`, or fails with the `failed to read` message.
+pub fn read_text(path: str) -> str needs { std.sys.Fs } fails { Error } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail Error { message: "failed to read $path: ${io_text(kind)}" }
+        std.Malformed { .. } => fail Error { message: "failed to read $path: $NOT_UTF8" }
+    }
+}

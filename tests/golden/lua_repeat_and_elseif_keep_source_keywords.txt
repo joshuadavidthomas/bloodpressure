@@ -1,0 +1,300 @@
+$ bp explain a.lua
+f  a.lua:1-10
+  cog 3 · cyc 4 · nest 1 · npath 6 · exits 3 · lines 10
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  repeat  repeat
+  5     +1   +1   1 (peak)  if      if x then
+  6     -    -    1         return  return 1
+  7     +1   +1   1 (peak)  elseif  elseif x == 2 then
+  8     -    -    1         return  return 2
+[exit 0]
+
+$ bp explain a.luau
+f  a.luau:1-10
+  cog 3 · cyc 4 · nest 1 · npath 6 · exits 3 · lines 10
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  repeat  repeat
+  5     +1   +1   1 (peak)  if      if x then
+  6     -    -    1         return  return 1
+  7     +1   +1   1 (peak)  elseif  elseif x == 2 then
+  8     -    -    1         return  return 2
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "lua",
+        "display_name": "Lua",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "luau",
+        "display_name": "Luau",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 20,
+      "avg": 10.0,
+      "p50": "10",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "a.lua",
+      "language": "lua",
+      "line": 1,
+      "end_line": 10,
+      "lines": 10,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "6",
+      "exits": 3
+    },
+    {
+      "name": "f",
+      "file": "a.luau",
+      "language": "luau",
+      "line": 1,
+      "end_line": 10,
+      "lines": 10,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "6",
+      "exits": 3
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "lua",
+        "display_name": "Lua",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "luau",
+        "display_name": "Luau",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 20,
+      "avg": 10.0,
+      "p50": "10",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "f",
+      "worst_file": "a.lua",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "a.lua",
+      "language": "lua",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 4,
+      "max_nesting": 1,
+      "max_npath": "6",
+      "max_exits": 3
+    },
+    {
+      "path": "a.luau",
+      "language": "luau",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 4,
+      "max_nesting": 1,
+      "max_npath": "6",
+      "max_exits": 3
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

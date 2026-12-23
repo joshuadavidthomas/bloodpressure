@@ -1,0 +1,255 @@
+$ bp explain pipe.rs
+imperative  pipe.rs:2-8
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  if    if items.len() > 0 { sum += 1; }
+  5     +1   +1   1 (peak)  if    if items.len() > 1 { sum += 2; }
+  6     +1   +1   1 (peak)  if    if items.len() > 2 { sum += 4; }
+
+functional  pipe.rs:10-12
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 12,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 2.5,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.5,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "3",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "imperative",
+      "file": "pipe.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "functional",
+      "file": "pipe.rs",
+      "language": "rust",
+      "line": 10,
+      "end_line": 12,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 12,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 2.5,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.5,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "3",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "imperative",
+      "worst_file": "pipe.rs",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "pipe.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 12,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 4,
+      "max_nesting": 1,
+      "max_npath": "8",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

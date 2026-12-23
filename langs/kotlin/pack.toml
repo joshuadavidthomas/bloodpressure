@@ -1,0 +1,16 @@
+[pack]
+name = "kotlin"
+version = "0.1.0"
+format = 1
+description = "Kotlin complexity metrics"
+
+[languages.kotlin]
+name = "Kotlin"
+extensions = ["kt", "kts"]
+aliases = ["kt"]
+query = "kotlin.scm"
+symbol = "tree_sitter_kotlin"
+
+[languages.kotlin.grammar]
+repo = "https://github.com/tree-sitter-grammars/tree-sitter-kotlin"
+rev = "v1.1.0"

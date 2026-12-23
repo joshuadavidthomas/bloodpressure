@@ -1,0 +1,563 @@
+/// What `bp report` prints, as text and as JSON.
+namespace bp
+
+/// What `--by` lists.
+@derive(Copy, Eq)
+pub enum View { Overview, Dirs, Files, Functions, Ranges }
+
+/// Lowest values for the functions that `--by` lists or counts.
+@derive(Copy)
+pub struct Filters {
+    cognitive: u64 = 0
+    cyclomatic: u64 = 0
+    nesting: u64 = 0
+    exits: u64 = 0
+    lines: u64 = 0
+    /// Whether any was given, so files without functions are left out.
+    any_given: bool = false
+}
+
+pub fn Filters.pass(f: Filters, m: Metrics) -> bool {
+    m.cognitive >= f.cognitive && m.cyclomatic >= f.cyclomatic && m.nesting >= f.nesting && m.exits >= f.exits && m.lines >= f.lines
+}
+
+@derive(Copy)
+pub struct ReportOptions {
+    view: View = .Overview
+    sort: MetricKind = .Cognitive
+    top: Option<u64> = .None
+    depth: u64 = 2
+    filters: Filters = Filters {}
+}
+
+/// Cuts `rows` to the `top` first and returns how many there were.
+pub fn cut_rows<T>(mut rows: Vec<T>, top: Option<u64>) -> u64 {
+    let total = rows.len()
+    if top is .Some(limit) && limit < total { rows.truncate(limit) }
+    total
+}
+
+/// Says how many rows there are when some were left out.
+pub fn Page.cut(mut p: Page, shown: u64, total: u64, noun: str) {
+    if shown < total { p.dim("\nShowing ${count(shown)} of ${count(total)} $noun. --all shows every one.\n") }
+}
+
+/// Writes `cells` with tabs between them.
+pub fn Page.cells(mut p: Page, cells: [str]) {
+    for i in 0..cells.len {
+        if i > 0 { p.put("\t") }
+        p.put(cells[i])
+    }
+}
+
+/// Writes a command's output with `body`, then how to install packs that some files need, or
+/// only that when no file could be read. `files` says which files the command looked at.
+pub fn Page.with_pack_hints(mut p: Page, analyzed: u64, skipped: Vec<SkippedPack>, files: str, body: (mut Page) -> ()) {
+    if skipped.is_empty() || analyzed > 0 { body(mut p) }
+    if skipped.is_empty() { return }
+    let names = std.text.join([pack.name.clone() for pack in skipped], " ")
+    if analyzed == 0 {
+        p.put("No language packs installed for $files:\n")
+        let table = p.sheet()
+        for pack in skipped {
+            table.put("  ")
+            table.cyan(pack.name)
+            table.put("\t${count(pack.files)} ${plural(pack.files, "file", "files")}\t(${dotted(pack.extensions)})\n")
+        }
+        p.table(table)
+        p.put("\nInstall with:\n  bp lang add $names\n")
+        return
+    }
+    let total = 0u64
+    for pack in skipped { total += pack.files }
+    let counts = std.text.join(["${pack.files} ${pack.display}" for pack in skipped], ", ")
+    p.dim("Skipped $counts ${plural(total, "file", "files")} (no pack installed — run: bp lang add $names)\n")
+}
+
+pub fn JsonWriter.skipped_field(mut w: JsonWriter, skipped: Vec<SkippedPack>) {
+    if skipped.is_empty() { return }
+    w.key("uninstalled_packs")
+    w.array { mut w =>
+        for pack in skipped {
+            w.object { mut w =>
+                w.text_field("pack", pack.name)
+                w.text_field("display", pack.display)
+                w.number_field("files", pack.files)
+                w.strings_field("extensions", pack.extensions)
+            }
+        }
+    }
+}
+
+pub fn Page.report(mut p: Page, r: Report, o: ReportOptions) {
+    p.with_pack_hints(r.files.len(), r.skipped, "files found in this directory") { mut p =>
+        match o.view {
+            .Overview => p.overview(r)
+            .Dirs => p.dirs(r, o)
+            .Files => p.files(r, o)
+            .Functions => p.functions(r, o)
+            .Ranges => p.ranges(r, o)
+        }
+    }
+}
+
+// ---- Overview ----
+
+priv fn Page.overview(mut p: Page, r: Report) {
+    p.heading("Overview\n")
+    let counts = p.sheet()
+    counts.put("  functions\t${count(r.functions)}\n  files\t${count(r.files.len())}\n  lines\t${count(r.lines)}\n")
+    let clusters = r.dupes.clusters.len()
+    let copied = r.dupes.duplicated_lines
+    counts.put(if clusters == 0 { "  duplicates\t0\n" } else {
+        "  duplicates\t${count(clusters)} ${plural(clusters, "cluster", "clusters")} (${count(copied)} ${plural(copied, "line", "lines")}, ${fixed(r.dupes.duplication_pct, 1)}%)\n"
+    })
+    p.table(counts)
+    if r.languages.len() > 1 { p.languages(r) }
+    p.complexity(r)
+    p.put("\n")
+    p.dim("More detail: --by dir, --by file, --by function, --by range, bp duplicates, or bp hotspots\n")
+}
+
+priv fn LanguageSummary.duplication(s: LanguageSummary) -> f64 { percent(s.duplicated_lines, s.lines) }
+
+priv fn Page.languages(mut p: Page, r: Report) {
+    p.put("\n")
+    let table = p.sheet()
+    table.dim("  language\tfiles\tfns\tlines\tavg cog\tmax cog\tdup%\n")
+    for s in r.languages {
+        table.cells(["  ${s.display}", count(s.files), count(s.functions), count(s.lines), average(s.average()), count(s.max_cognitive), "${fixed(s.duplication(), 1)}%\n"])
+    }
+    p.table(table)
+}
+
+priv fn Page.complexity(mut p: Page, r: Report) {
+    p.put("\n")
+    p.heading("Complexity\n")
+    let table = p.sheet()
+    table.dim("  \ttotal\tavg\tp50\tp95\tmax\tworst\t\n")
+    for s in r.summaries {
+        table.cells([
+            "  ${s.kind.name()}"
+            if s.total is .Some(n) { count(n) } else { "-" }
+            if s.average is .Some(x) { average(x) } else { "-" }
+            if s.p50 is .Some(digits) { commas(digits) } else { "-" }
+            if s.p95 is .Some(digits) { commas(digits) } else { "-" }
+            "${commas(s.max)}\t"
+        ])
+        if s.worst is .Some(at) {
+            table.cyan(r.function(at).name)
+            table.put("\t")
+            table.dim("${r.path(at)}:${r.function(at).line}\n")
+        } else {
+            table.put("-\t\n")
+        }
+    }
+    p.table(table)
+}
+
+// ---- Functions ----
+
+priv fn function_rows(r: Report, o: ReportOptions) -> Vec<FunctionRef> {
+    [at for at in r.ranked(o.sort) if o.filters.pass(r.function(at).metrics)]
+}
+
+priv fn Page.functions(mut p: Page, r: Report, o: ReportOptions) {
+    let rows = function_rows(r, o)
+    let total = cut_rows(mut rows, o.top)
+    if rows.is_empty() {
+        p.put("No matching functions.\n")
+        return
+    }
+    let table = p.sheet()
+    table.dim("  cog\tcyc\tnest\tnpath\texits\tlines\tfunction\tlocation\n")
+    for at in rows {
+        let f: view FunctionMetrics = r.function(at)
+        table.metric_cells(f.metrics)
+        table.cyan(f.name)
+        table.put("\t")
+        table.dim("${r.path(at)}:${f.line}\n")
+    }
+    p.table(table)
+    p.cut(rows.len(), total, "functions")
+}
+
+/// Writes a function's six values, each with a tab after it.
+priv fn Page.metric_cells(mut p: Page, m: Metrics) {
+    p.cells(["  ${count(m.cognitive)}", count(m.cyclomatic), count(m.nesting), paths_text(m.npath), count(m.exits), "${count(m.lines)}\t"])
+}
+
+pub fn JsonWriter.metric_fields(mut w: JsonWriter, m: Metrics) {
+    w.number_field("lines", m.lines)
+    w.number_field("cognitive", m.cognitive)
+    w.number_field("cyclomatic", m.cyclomatic)
+    w.number_field("nesting", m.nesting)
+    w.text_field("npath", "${m.npath}")
+    w.number_field("exits", m.exits)
+}
+
+// ---- Files ----
+
+/// A file's place in the report and the highest value of each metric in it.
+struct FileRow { file: u64, total_cognitive: u64 = 0, max: Metrics }
+
+pub fn no_metrics() -> Metrics { Metrics { lines: 0, cognitive: 0, cyclomatic: 0, nesting: 0, npath: .Small(0), exits: 0 } }
+
+/// Raises each value to at least the function's.
+pub fn Metrics.raise(mut max: Metrics, m: Metrics) {
+    max.lines = std.num.max(max.lines, m.lines)
+    max.cognitive = std.num.max(max.cognitive, m.cognitive)
+    max.cyclomatic = std.num.max(max.cyclomatic, m.cyclomatic)
+    max.nesting = std.num.max(max.nesting, m.nesting)
+    max.exits = std.num.max(max.exits, m.exits)
+    if m.npath.cmp(max.npath) is .Greater { max.npath = m.npath.clone() }
+}
+
+priv fn file_rows(r: Report, o: ReportOptions) -> Vec<FileRow> {
+    let rows: Vec<FileRow> = []
+    for i in 0..r.files.len() {
+        let file: view FileMetrics = r.files[i]
+        if o.filters.any_given && !file.functions.any({ f => o.filters.pass(f.metrics) }) { continue }
+        let row = FileRow { file: i, max: no_metrics() }
+        for f in file.functions {
+            row.total_cognitive += f.metrics.cognitive
+            row.max.raise(f.metrics)
+        }
+        // Files rank by their own length, not their longest function's.
+        row.max.lines = file.lines
+        rows.push(row)
+    }
+    rows.sort_by { a, b => b.max.cmp_by(a.max, o.sort).then(b.total_cognitive.cmp(a.total_cognitive)).then(a.file.cmp(b.file)) }
+    rows
+}
+
+priv fn Page.files(mut p: Page, r: Report, o: ReportOptions) {
+    let rows = file_rows(r, o)
+    let total = cut_rows(mut rows, o.top)
+    if rows.is_empty() {
+        p.put("No matching files.\n")
+        return
+    }
+    let table = p.sheet()
+    table.dim("  cog\tcyc\tnest\tnpath\texits\tfns\tlines\tfile\n")
+    for row in rows {
+        let file: view FileMetrics = r.files[row.file]
+        table.cells([
+            "  ${count(row.max.cognitive)}", count(row.max.cyclomatic), count(row.max.nesting), paths_text(row.max.npath), count(row.max.exits)
+            count(file.functions.len()), count(file.lines), "${file.path}\n"
+        ])
+    }
+    p.table(table)
+    p.cut(rows.len(), total, "files")
+}
+
+// ---- Directories ----
+
+struct DirRow {
+    dir: str
+    files: u64 = 0
+    functions: u64 = 0
+    duplicated_lines: u64 = 0
+    /// Summed over functions, except `lines`, which sums the files'.
+    total: Metrics
+    max: Metrics
+}
+
+/// The first `depth` components of the directory `path` is in.
+priv fn dir_of(path: str, depth: u64) -> str {
+    let dir: str = (parent(path) ?? return ".").to_owned()
+    let out = if dir.starts_with("/") { "/" } else { "" }
+    let taken = 0u64
+    for part in dir.split("/") {
+        if part.is_empty() || part == "." { continue }
+        if taken >= depth { break }
+        if !out.is_empty() && !out.ends_with("/") { out.push("/") }
+        out.push(part)
+        taken += 1
+    }
+    if out.is_empty() { "." } else { out }
+}
+
+priv fn dir_rows(r: Report, o: ReportOptions) -> Vec<DirRow> {
+    let copied = duplicated_lines_by_file(r.dupes.clusters)
+    let places: Map<str, u64> = Map.new()
+    let rows: Vec<DirRow> = []
+    for file in r.files {
+        let dir = dir_of(file.path, o.depth)
+        let at = places.get_cloned(dir) ?? {
+            places.insert(dir.clone(), rows.len())
+            rows.push(DirRow { dir, total: no_metrics(), max: no_metrics() })
+            rows.len() - 1
+        }
+        rows[at].files += 1
+        rows[at].functions += file.functions.len()
+        rows[at].total.lines += file.lines
+        rows[at].duplicated_lines += std.num.min(copied.get_cloned(file.path) ?? 0, file.lines)
+        for f in file.functions {
+            rows[at].total.cognitive += f.metrics.cognitive
+            rows[at].total.cyclomatic += f.metrics.cyclomatic
+            rows[at].total.exits += f.metrics.exits
+            rows[at].max.raise(f.metrics)
+        }
+    }
+    rows.sort_by { a, b =>
+        let first = match o.sort {
+            .Cognitive => b.total.cognitive.cmp(a.total.cognitive).then(b.max.cognitive.cmp(a.max.cognitive))
+            .Cyclomatic => b.total.cyclomatic.cmp(a.total.cyclomatic).then(b.max.cyclomatic.cmp(a.max.cyclomatic))
+            .Nesting | .NPath => b.max.cmp_by(a.max, o.sort)
+            .Exits | .Lines => b.total.cmp_by(a.total, o.sort)
+        }
+        first.then(b.total.cognitive.cmp(a.total.cognitive)).then(a.dir.cmp(b.dir))
+    }
+    rows
+}
+
+priv fn Page.dirs(mut p: Page, r: Report, o: ReportOptions) {
+    let rows = dir_rows(r, o)
+    let total = cut_rows(mut rows, o.top)
+    let table = p.sheet()
+    table.dim("  cog\tmax cog\tcyc\tmax cyc\tnest\tdup\tdup%\tfiles\tfns\tlines\tdir\n")
+    for row in rows {
+        table.cells([
+            "  ${count(row.total.cognitive)}", count(row.max.cognitive), count(row.total.cyclomatic), count(row.max.cyclomatic), count(row.max.nesting)
+            count(row.duplicated_lines), "${fixed(percent(row.duplicated_lines, row.total.lines), 1)}%", count(row.files), count(row.functions)
+            count(row.total.lines), "${row.dir}\n"
+        ])
+    }
+    p.table(table)
+    p.cut(rows.len(), total, "directories")
+}
+
+// ---- Ranges ----
+
+/// The lowest value in each of a metric's five ranges.
+priv fn range_starts(kind: MetricKind) -> [u64; 5] {
+    match kind {
+        .Cognitive => [0, 1, 6, 16, 31]
+        .Cyclomatic => [1, 2, 6, 11, 21]
+        .Nesting => [0, 1, 2, 3, 4]
+        .NPath => [1, 2, 11, 101, 1001]
+        .Exits => [1, 2, 3, 6, 11]
+        .Lines => [1, 11, 31, 61, 101]
+    }
+}
+
+/// How many of `functions` fall in each range of `kind`.
+priv fn count_ranges(r: Report, functions: Vec<FunctionRef>, kind: MetricKind) -> [u64; 5] {
+    let starts = range_starts(kind)
+    let out: [u64; 5] = [0, 0, 0, 0, 0]
+    for at in functions {
+        // A count past `u64` belongs in the last range, which has no upper end.
+        let value = if r.function(at).metrics.get(kind) is .Small(n) { n } else { 18446744073709551615 }
+        let i = 4u64
+        while i > 0 && value < starts[i] { i -= 1 }
+        out[i] += 1
+    }
+    out
+}
+
+priv fn Page.ranges(mut p: Page, r: Report, o: ReportOptions) {
+    let functions = function_rows(r, o)
+    let n = functions.len()
+    if n == 0 {
+        p.put("No matching functions.\n")
+        return
+    }
+    p.heading(if n == r.functions { "Functions by range (${count(n)})\n" } else { "Functions by range (${count(n)} of ${count(r.functions)})\n" })
+    for kind in METRICS {
+        p.put("\n${kind.name()}\n")
+        let starts = range_starts(kind)
+        let counts = count_ranges(r, functions, kind)
+        let table = p.sheet()
+        for i in 0..5 {
+            let span = count(starts[i])
+            if i == 4 { span.push("+") } else if starts[i + 1] - 1 > starts[i] { span.push("-${count(starts[i + 1] - 1)}") }
+            table.put("  $span\t${count(counts[i])}\t${fixed(percent(counts[i], n), 1)}%\n")
+        }
+        p.table(table)
+    }
+}
+
+// ---- JSON ----
+
+pub fn report_json(r: Report, o: ReportOptions) -> str {
+    let w = JsonWriter {}
+    w.object { mut w =>
+        w.number_field("schema_version", 2)
+        w.key("overview")
+        w.overview(r)
+        w.key("complexity")
+        w.object { mut w => for s in r.summaries { w.summary_field(r, s) } }
+        match o.view {
+            .Overview => ()
+            .Dirs => w.dirs_field(r, o)
+            .Files => w.files_field(r, o)
+            .Functions => w.functions_field(r, o)
+            .Ranges => w.ranges_field(r, o)
+        }
+        w.skipped_field(r.skipped)
+    }
+    w.finish()
+}
+
+pub fn JsonWriter.duplication_field(mut w: JsonWriter, dupes: DupeReport) {
+    w.key("duplication")
+    w.object { mut w =>
+        w.number_field("clusters", dupes.clusters.len())
+        w.number_field("duplicated_lines", dupes.duplicated_lines)
+        w.float_field("duplication_pct", dupes.duplication_pct)
+    }
+}
+
+priv fn JsonWriter.overview(mut w: JsonWriter, r: Report) {
+    w.object { mut w =>
+        w.number_field("functions", r.functions)
+        w.number_field("files", r.files.len())
+        w.number_field("lines", r.lines)
+        w.duplication_field(r.dupes)
+        w.key("languages")
+        w.array { mut w => for s in r.languages { w.language(s) } }
+    }
+}
+
+priv fn JsonWriter.language(mut w: JsonWriter, s: LanguageSummary) {
+    w.object { mut w =>
+        w.text_field("language", s.language)
+        w.text_field("display_name", s.display)
+        w.number_field("files", s.files)
+        w.number_field("functions", s.functions)
+        w.number_field("lines", s.lines)
+        w.float_field("avg_cognitive", s.average())
+        w.number_field("max_cognitive", s.max_cognitive)
+        w.float_field("duplication_pct", s.duplication())
+    }
+}
+
+priv fn JsonWriter.optional_text(mut w: JsonWriter, name: str, value: Option<str>) {
+    w.key(name)
+    if value is .Some(text) { w.string(text) } else { w.null() }
+}
+
+priv fn JsonWriter.summary_field(mut w: JsonWriter, r: Report, s: MetricSummary) {
+    w.key(s.kind.name())
+    w.object { mut w =>
+        w.key("total")
+        if s.total is .Some(n) { w.number(n) } else { w.null() }
+        w.key("avg")
+        if s.average is .Some(x) { w.float(x) } else { w.null() }
+        w.optional_text("p50", s.p50)
+        w.optional_text("p95", s.p95)
+        w.text_field("max", s.max)
+        w.key("worst_function")
+        if s.worst is .Some(at) {
+            w.string(r.function(at).name)
+            w.text_field("worst_file", r.path(at))
+            w.number_field("worst_line", r.function(at).line)
+        } else {
+            w.null()
+            w.optional_text("worst_file", .None)
+            w.optional_text("worst_line", .None)
+        }
+    }
+}
+
+priv fn JsonWriter.functions_field(mut w: JsonWriter, r: Report, o: ReportOptions) {
+    let rows = function_rows(r, o)
+    let _ = cut_rows(mut rows, o.top)
+    w.key("functions")
+    w.array { mut w =>
+        for at in rows {
+            let file: view FileMetrics = r.files[at.file.to_u64()]
+            w.object { mut w => w.function_fields(r.function(at), file.path, file.language) }
+        }
+    }
+}
+
+pub fn JsonWriter.function_fields(mut w: JsonWriter, f: FunctionMetrics, path: str, language: str) {
+    w.text_field("name", f.name)
+    w.text_field("file", path)
+    w.text_field("language", language)
+    w.number_field("line", f.line)
+    w.number_field("end_line", f.end_line)
+    w.metric_fields(f.metrics)
+}
+
+priv fn JsonWriter.files_field(mut w: JsonWriter, r: Report, o: ReportOptions) {
+    let rows = file_rows(r, o)
+    let _ = cut_rows(mut rows, o.top)
+    w.key("files")
+    w.array { mut w =>
+        for row in rows {
+            let file: view FileMetrics = r.files[row.file]
+            w.object { mut w =>
+                w.text_field("path", file.path)
+                w.text_field("language", file.language)
+                w.number_field("functions", file.functions.len())
+                w.number_field("lines", file.lines)
+                w.number_field("code_lines", file.code_lines)
+                w.number_field("comment_lines", file.comment_lines)
+                w.number_field("blank_lines", file.blank_lines)
+                w.number_field("total_cognitive", row.total_cognitive)
+                w.number_field("max_cognitive", row.max.cognitive)
+                w.number_field("max_cyclomatic", row.max.cyclomatic)
+                w.number_field("max_nesting", row.max.nesting)
+                w.text_field("max_npath", "${row.max.npath}")
+                w.number_field("max_exits", row.max.exits)
+            }
+        }
+    }
+}
+
+priv fn JsonWriter.dirs_field(mut w: JsonWriter, r: Report, o: ReportOptions) {
+    let rows = dir_rows(r, o)
+    let _ = cut_rows(mut rows, o.top)
+    w.key("dirs")
+    w.array { mut w =>
+        for row in rows {
+            w.object { mut w =>
+                w.text_field("dir", row.dir)
+                w.number_field("files", row.files)
+                w.number_field("functions", row.functions)
+                w.number_field("lines", row.total.lines)
+                w.number_field("total_cognitive", row.total.cognitive)
+                w.number_field("max_cognitive", row.max.cognitive)
+                w.number_field("total_cyclomatic", row.total.cyclomatic)
+                w.number_field("max_cyclomatic", row.max.cyclomatic)
+                w.number_field("max_nesting", row.max.nesting)
+                w.number_field("duplicated_lines", row.duplicated_lines)
+                w.float_field("duplication_pct", percent(row.duplicated_lines, row.total.lines))
+            }
+        }
+    }
+}
+
+priv fn JsonWriter.ranges_field(mut w: JsonWriter, r: Report, o: ReportOptions) {
+    let functions = function_rows(r, o)
+    w.key("ranges")
+    w.object { mut w =>
+        for kind in METRICS {
+            let starts = range_starts(kind)
+            let counts = count_ranges(r, functions, kind)
+            w.key(kind.name())
+            w.array { mut w =>
+                for i in 0..5 {
+                    w.object { mut w =>
+                        w.number_field("min", starts[i])
+                        w.key("max")
+                        if i < 4 { w.number(starts[i + 1] - 1) } else { w.null() }
+                        w.number_field("functions", counts[i])
+                        w.float_field("functions_pct", percent(counts[i], functions.len()))
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "directories are cut to a depth" {
+    assert dir_of("a.rs", 2) == "."
+    assert dir_of("src/a.rs", 2) == "src"
+    assert dir_of("a/b/c/d.rs", 2) == "a/b"
+    assert dir_of("/a/b/c/d.rs", 2) == "/a/b"
+    assert dir_of("../x/y/d.rs", 2) == "../x"
+}

@@ -1,0 +1,155 @@
+/// `bp skill`: the agent skill this `bp` carries, and the directories it installs it into.
+namespace bp
+
+const SKILL_NAME: str = "backpressure"
+
+/// Where one kind of agent keeps the skill. `present` is whether that agent is on this machine.
+priv struct SkillPlace { agent: str, dir: str, present: bool }
+
+@derive(Copy, Eq)
+priv enum SkillState {
+    Current
+    /// An older or edited copy of the skill.
+    Outdated
+    Missing
+    /// Another skill in the same directory, which is never overwritten or removed.
+    Foreign
+    AgentAbsent
+}
+
+pub fn run_skill(m: Matches) -> Output needs { std.sys.Fs, std.sys.Env } fails { Failure } {
+    let action = m.path[1]
+    if action == "show" { return Output { text: SKILL_MD.clone() } }
+    try {
+        let places = skill_places()?
+        // Claude Code's copy can be a link to the other one, so it goes first.
+        if action == "remove" { places.reverse() }
+        let table = Page {}
+        for place in places {
+            let line = match action {
+                "install" => match place.install()? {
+                    .Current => "already up to date"
+                    .Missing => "installed"
+                    .Outdated => "updated"
+                    .Foreign | .AgentAbsent => ABSENT
+                }
+                "remove" => match place.remove()? {
+                    .Current | .Outdated => "removed"
+                    .Missing => "not installed"
+                    .Foreign | .AgentAbsent => ABSENT
+                }
+                _ => match place.state()? {
+                    .Current => "installed"
+                    .Outdated => "outdated (run `bp skill install`)"
+                    .Missing => "not installed"
+                    .Foreign => "holds a different skill"
+                    .AgentAbsent => ABSENT
+                }
+            }
+            table.put("${place.agent}\t$line\t${place.dir}\n")
+        }
+        let page = Page {}
+        page.table(table)
+        Output { text: page.text }
+    } catch { Error { message } => fail Failure { message } }
+}
+
+const ABSENT: str = "skipped (agent not found)"
+
+priv fn skill_places() -> Vec<SkillPlace> needs { std.sys.Fs, std.sys.Env } fails { Error } {
+    let home = std.sys.Env.var_non_empty("HOME") ?? std.sys.Env.var_non_empty("USERPROFILE")
+        ?? fail Error { message: "could not determine home directory for agent skills (set HOME)" }
+    let claude = std.sys.Env.var_non_empty("CLAUDE_CONFIG_DIR") ?? join(home, ".claude")
+    [
+        SkillPlace { agent: "agents", dir: join(home, ".agents/skills/$SKILL_NAME"), present: true }
+        SkillPlace { agent: "claude-code", dir: join(claude, "skills/$SKILL_NAME"), present: is_dir(claude) }
+    ]
+}
+
+priv fn SkillPlace.file(p: SkillPlace) -> str { join(p.dir, "SKILL.md") }
+
+priv fn SkillPlace.state(p: SkillPlace) -> SkillState needs { std.sys.Fs } fails { Error } {
+    if !p.present { return .AgentAbsent }
+    let text = try { std.sys.Fs.read_text(p.file())? } catch {
+        std.sys.IoError { kind: .NotFound, .. } => return .Missing
+        std.sys.IoError { kind, .. } => fail fs_error(p.file(), std.sys.io(kind, p.file()))
+        std.Malformed { .. } => fail Error { message: "filesystem error at ${p.file()}: $NOT_UTF8" }
+    }
+    if text == SKILL_MD { .Current } else if frontmatter_name(text) is .Some(name) && name == SKILL_NAME { .Outdated } else { .Foreign }
+}
+
+/// Writes the skill unless it is current. Returns the state from before.
+priv fn SkillPlace.install(p: SkillPlace) -> SkillState needs { std.sys.Fs } fails { Error } {
+    let state = p.own_state()?
+    if state is .Missing | .Outdated {
+        make_dirs(p.dir)?
+        try { std.sys.Fs.write(p.file(), std.bytes.of_str(SKILL_MD))? } catch { e => fail fs_error(p.file(), e) }
+    }
+    state
+}
+
+/// Removes the skill, but not other files in its directory, nor what the directory links to.
+/// Returns the state from before.
+priv fn SkillPlace.remove(p: SkillPlace) -> SkillState needs { std.sys.Fs } fails { Error } {
+    let state = p.own_state()?
+    let linked = try { std.sys.Fs.stat(p.dir)?.kind is .Symlink } catch { std.sys.IoError { .. } => false }
+    if linked {
+        try { std.sys.Fs.remove(p.dir)? } catch { e => fail fs_error(p.dir, e) }
+    } else if state is .Current | .Outdated {
+        try { std.sys.Fs.remove(p.file())? } catch { e => fail fs_error(p.file(), e) }
+        try { std.sys.Fs.remove(p.dir)? } catch { e => if !(e.kind is .NotEmpty) { fail fs_error(p.dir, e) } }
+    }
+    state
+}
+
+/// The state, unless another skill is in the way.
+priv fn SkillPlace.own_state(p: SkillPlace) -> SkillState needs { std.sys.Fs } fails { Error } {
+    let state = p.state()?
+    if state is .Foreign {
+        fail Error { message: "${p.dir} holds a different skill; move it aside to install the backpressure skill" }
+    }
+    state
+}
+
+priv fn frontmatter_name(text: str) -> Option<str> {
+    let first = true
+    for line in text.lines() {
+        if first != (line.trim_end() == "---") { return .None }
+        if line.starts_with("name:") { return .Some(line["name:".len()..line.len()].trim().clone()) }
+        first = false
+    }
+    .None
+}
+
+test "names a skill from its frontmatter" {
+    assert frontmatter_name(SKILL_MD) is .Some("backpressure")
+    assert frontmatter_name("---\ndescription: x\nname:  other \n---\n") is .Some("other")
+    assert frontmatter_name("---\ndescription: x\n---\nname: late\n") is .None
+    assert frontmatter_name("name: bare\n") is .None
+}
+
+test "installs, updates, and removes the skill, and leaves others alone" {
+    provide { std.sys.Host } {
+        let base = make_scratch(std.sys.temp_dir_for(std.path.host_flavor()), "bp-test-")?
+        defer discard(base)
+        let place = SkillPlace { agent: "agents", dir: join(base, "skills/backpressure"), present: true }
+        assert place.install()? is .Missing
+        assert place.install()? is .Current
+        write_file(place.file(), "---\nname: backpressure\n---\nold\n")?
+        write_file(join(place.dir, "notes.md"), "mine")?
+        assert place.install()? is .Outdated
+        assert place.remove()? is .Current
+        assert read_text(join(place.dir, "notes.md"))? == "mine"
+        assert place.state()? is .Missing
+        write_file(place.file(), "---\nname: other\n---\n")?
+        assert try {
+            let _ = place.install()?
+            false
+        } catch { Error { message } => message.contains("holds a different skill") }
+        assert try {
+            let _ = place.remove()?
+            false
+        } catch { Error { .. } => is_file(place.file()) }
+        assert (SkillPlace { present: false, ..place }).install()? is .AgentAbsent
+    }
+}

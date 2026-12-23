@@ -1,0 +1,583 @@
+/// Command-line parsing and help text, in the wording of Rust's clap crate.
+namespace bp
+
+/// One of the values an option accepts.
+pub struct Choice { name: str, help: str = "" }
+
+pub enum ValueKind {
+    Text
+    Whole
+    /// A whole number other than 0.
+    Positive
+    Choice { of: Vec<Choice> }
+    PackName
+    /// An official pack's name or alias, kept as the pack's name.
+    CatalogPack
+}
+
+/// An option when it has a `long` name, else a positional argument.
+pub struct Arg {
+    long: str = ""
+    short: str = ""
+    /// A second long name, left out of help.
+    alias: str = ""
+    /// What help calls the value; empty for a flag.
+    value: str = ""
+    help: str = ""
+    kind: ValueKind = .Text
+    default: str = ""
+    many: bool = false
+    /// Whether commas separate values.
+    commas: bool = false
+    required: bool = false
+    /// Options that stand in for a required positional.
+    unless: Vec<str> = []
+    /// An option this one needs.
+    needs: str = ""
+    /// An option this one can't be used with.
+    bars: str = ""
+    /// Whether this positional only comes after `--`.
+    last: bool = false
+}
+
+pub struct CommandSpec {
+    name: str
+    about: str
+    /// Replaces `about` in long help.
+    long_about: str = ""
+    /// Follows the options in long help.
+    after: str = ""
+    version: str = ""
+    args: Vec<Arg> = []
+    commands: Vec<CommandSpec> = []
+}
+
+/// What the command line asked for. Values are under their option's long name, or their
+/// positional's value name; a flag that was passed holds one empty value.
+pub struct Matches { path: Vec<str> = [], values: Map<str, Vec<str>> = Map.new() }
+
+pub enum Parsed { Run { matches: Matches }, Print { text: str }, Refuse { text: str } }
+
+pub fn Matches.given(m: Matches, name: str) -> bool { m.values.contains(name) }
+
+pub fn Matches.texts(m: Matches, name: str) -> Vec<str> { m.values.get_cloned(name) ?? [] }
+
+/// The value of an option given at most once.
+pub fn Matches.text(m: Matches, name: str) -> Option<str> {
+    let values = m.texts(name)
+    if values.is_empty() { .None } else { .Some(values[values.len() - 1].clone()) }
+}
+
+/// The value of an option whose kind is a number.
+pub fn Matches.number(m: Matches, name: str) -> Option<u64> {
+    let text = m.text(name)?
+    try { .Some(whole(text)?) } catch { Refused { .. } => .None }
+}
+
+/// Why a value was refused.
+struct Refused { why: str }
+
+fn whole(text: str) -> u64 fails { Refused } {
+    if text.is_empty() { fail Refused { why: "cannot parse integer from empty string" } }
+    let i = if text.starts_with("+") && text.len() > 1 { 1u64 } else { 0u64 }
+    let n = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < '0' || b > '9' { fail Refused { why: "invalid digit found in string" } }
+        let digit = (b - '0').to_u64()
+        if n > (18446744073709551615 - digit) / 10 { fail Refused { why: "number too large to fit in target type" } }
+        n = n * 10 + digit
+        i += 1
+    }
+    n
+}
+
+/// Checks `text` and returns the value to keep.
+priv fn ValueKind.read(kind: ValueKind, text: str) -> str fails { Refused } {
+    match kind {
+        .Text => text.clone()
+        .Whole => {
+            let _ = whole(text)?
+            text.clone()
+        }
+        .Positive => {
+            if whole(text)? == 0 { fail Refused { why: "number would be zero for non-zero type" } }
+            text.clone()
+        }
+        .Choice { of } => {
+            if !of.any({ c => c.name == text }) { fail Refused { why: "" } }
+            text.clone()
+        }
+        .PackName => try { pack_name(text)? } catch { Error { message } => fail Refused { why: message } }
+        .CatalogPack => {
+            let catalog = Catalog.load()
+            if catalog.find(text) is .Some(pack) { return pack.name.clone() }
+            let flag = if text.contains("://") || text.starts_with("git@") {
+                "--git"
+            } else if text.contains("/") || text.contains("\\") || text.starts_with(".") {
+                "--path"
+            } else {
+                fail Refused { why: "unknown language pack `$text` (run `bp lang list --available` to see catalog packs)" }
+            }
+            fail Refused { why: "`$text` is not a pack name; to install from it, pass `$flag $text`" }
+        }
+    }
+}
+
+/// Whether `a` is an option rather than a positional argument.
+priv fn Arg.is_option(a: Arg) -> bool { !a.long.is_empty() }
+
+/// The name the argument's values are kept under.
+priv fn Arg.key(a: Arg) -> view str { if a.long.is_empty() { a.value } else { a.long } }
+
+/// The argument as errors spell it, such as `--top <N>` or `<NAME>...`.
+priv fn Arg.spelled(a: Arg) -> str {
+    if !a.is_option() { return if a.many { "<${a.value}>..." } else { "<${a.value}>" } }
+    if a.value.is_empty() { "--${a.long}" } else { "--${a.long} <${a.value}>" }
+}
+
+/// A positional as usage and help spell it when it may be left out: `[PATH]...`.
+priv fn Arg.optional(a: Arg) -> str { if a.many { "[${a.value}]..." } else { "[${a.value}]" } }
+
+priv fn help_arg() -> Arg { Arg { long: "help", short: "h" } }
+
+/// Parses the arguments after the program's name.
+pub fn CommandSpec.parse(root: CommandSpec, args: Vec<str>) -> Parsed {
+    let matches = Matches {}
+    let outcome = try { root.parse_at(args, 0, root.name, mut matches)? } catch { Stopped { parsed } => return parsed }
+    match outcome { () => .Run { matches } }
+}
+
+/// Parsing ended early, with help to print or an error.
+priv struct Stopped { parsed: Parsed }
+
+priv fn CommandSpec.refuse(c: CommandSpec, why: str, usage: str) -> Stopped {
+    let text = "error: $why\n"
+    if !usage.is_empty() { text.push("\nUsage: $usage\n") }
+    text.push("\nFor more information, try '--help'.\n")
+    Stopped { parsed: .Refuse { text } }
+}
+
+/// One command's arguments as they are read.
+priv struct Reading {
+    /// The program and command names so far, as usage shows them.
+    path: str
+    /// Keys of the arguments given, in order.
+    used: Vec<str> = []
+    /// How many positional arguments have a value.
+    positional: u64 = 0
+    after_dashes: bool = false
+}
+
+priv fn CommandSpec.parse_at(c: CommandSpec, args: Vec<str>, at: u64, path: str, mut m: Matches) fails { Stopped } {
+    let r = Reading { path: path.clone() }
+    let i = at
+    while i < args.len() {
+        let text: str = args[i].clone()
+        i += 1
+        if r.after_dashes || !text.starts_with("-") || text == "-" {
+            if !r.after_dashes || c.commands.is_empty() {
+                if c.commands.is_empty() {
+                    c.add_positional(text, mut r, mut m)?
+                    continue
+                }
+                if text == "help" { fail c.help_for(args, i, r.path) }
+                let .Some(next) = c.commands.find_index({ sub => sub.name == text }) else { fail c.unknown_command(text, r.path) }
+                m.path.push(text.clone())
+                c.commands[next].parse_at(args, i, "${r.path} $text", mut m)?
+                return
+            }
+            let tip = if c.commands.any({ sub => sub.name == text }) {
+                "\n\n  tip: subcommand '$text' exists; to use it, remove the '--' before it"
+            } else {
+                ""
+            }
+            fail c.refuse("unexpected argument '$text' found$tip", c.usage(r.path))
+        } else if text == "--" {
+            r.after_dashes = true
+        } else if text.starts_with("--") {
+            i = c.read_long(args, i, mut r, mut m)?
+        } else {
+            i = c.read_shorts(args, i, mut r, mut m)?
+        }
+    }
+    c.finish(r, m)?
+}
+
+/// Reads the long option before `args[next]`, and returns where to go on.
+priv fn CommandSpec.read_long(c: CommandSpec, args: Vec<str>, next: u64, mut r: Reading, mut m: Matches) -> u64 fails { Stopped } {
+    let text: str = args[next - 1].clone()
+    let end = text.find("=") ?? text.len()
+    let name: str = text[2..end].clone()
+    let inline_: Option<str> = if end < text.len() { .Some(text[end + 1..text.len()].clone()) } else { .None }
+    if name == "help" {
+        if inline_ is .Some(value) { fail c.extra_value(help_arg(), value, r) }
+        fail Stopped { parsed: .Print { text: c.help(r.path, true) } }
+    }
+    if name == "version" && !c.version.is_empty() { fail Stopped { parsed: .Print { text: "${c.version}\n" } } }
+    let .Some(found) = c.args.find_index({ a => a.is_option() && (a.long == name || (!a.alias.is_empty() && a.alias == name)) }) else {
+        fail c.unknown_option("--$name", r)
+    }
+    c.read_option(c.args[found], inline_, args, next, mut r, mut m)?
+}
+
+/// Reads a cluster of short options such as `-j2` or `-hV`.
+priv fn CommandSpec.read_shorts(c: CommandSpec, args: Vec<str>, next: u64, mut r: Reading, mut m: Matches) -> u64 fails { Stopped } {
+    let text: str = args[next - 1].clone()
+    let k = 1u64
+    while k < text.len() {
+        let end = k + text.decode_char(k).len
+        let letter: str = text[k..end].clone()
+        k = end
+        if letter == "h" { fail Stopped { parsed: .Print { text: c.help(r.path, false) } } }
+        if letter == "V" && !c.version.is_empty() { fail Stopped { parsed: .Print { text: "${c.version}\n" } } }
+        let .Some(found) = c.args.find_index({ a => a.is_option() && !a.short.is_empty() && a.short == letter }) else {
+            fail c.unknown_option("-$letter", r)
+        }
+        // Every short option takes a value: the rest of the cluster, or the next argument.
+        let from = if k < text.len() && text.byte(k) == '=' { k + 1 } else { k }
+        let inline_: Option<str> = if k < text.len() { .Some(text[from..text.len()].clone()) } else { .None }
+        return c.read_option(c.args[found], inline_, args, next, mut r, mut m)?
+    }
+    next
+}
+
+priv fn CommandSpec.read_option(
+    c: CommandSpec, a: Arg, inline_: Option<str>, args: Vec<str>, next: u64, mut r: Reading, mut m: Matches,
+) -> u64 fails { Stopped } {
+    if a.value.is_empty() {
+        if inline_ is .Some(value) { fail c.extra_value(a, value, r) }
+        r.used.retain { key => key != a.long }
+        r.used.push(a.long.clone())
+        m.values.insert(a.long.clone(), [""])
+        return next
+    }
+    let at = next
+    let value: str = if inline_ is .Some(text) { text.clone() } else if at < args.len() && !looks_like_option(args[at]) {
+        at += 1
+        args[at - 1].clone()
+    } else if at < args.len() && !c.knows(args[at]) {
+        // clap reads the next argument as an option before it misses this one's value.
+        fail c.unknown_option(option_name(args[at]), r)
+    } else {
+        fail c.no_value(a)
+    }
+    if value.is_empty() && a.kind is .Choice { .. } { fail c.no_value(a) }
+    if r.used.contains(a.long) && !a.many {
+        fail c.refuse("the argument '${a.spelled()}' cannot be used multiple times", c.usage(r.path))
+    }
+    c.keep(a, value, mut r, mut m)?
+    at
+}
+
+priv fn looks_like_option(text: str) -> bool { text.starts_with("-") && text != "-" }
+
+/// The option in `text` as errors name it: without a `=value`, and only the first of a cluster.
+priv fn option_name(text: str) -> str {
+    if text.starts_with("--") {
+        let end = text.find("=") ?? text.len()
+        return text[0..end].clone()
+    }
+    let first = text.decode_char(1)
+    text[0..1 + first.len].clone()
+}
+
+priv fn CommandSpec.knows(c: CommandSpec, text: str) -> bool {
+    let name = option_name(text)
+    if name is "--" | "--help" | "-h" { return true }
+    if !c.version.is_empty() && name is "--version" | "-V" { return true }
+    c.args.any { a => a.is_option() && ("--${a.long}" == name || "-${a.short}" == name || (!a.alias.is_empty() && "--${a.alias}" == name)) }
+}
+
+priv fn CommandSpec.keep(c: CommandSpec, a: Arg, text: str, mut r: Reading, mut m: Matches) fails { Stopped } {
+    let parts: Vec<str> = if a.commas { [part.clone() for part in text.split(",")] } else { [text.clone()] }
+    for part in parts {
+        let value = try { a.kind.read(part)? } catch { Refused { why } => fail c.bad_value(a, part, why) }
+        // A subcommand's `--color` replaces one given before it.
+        if a.many && r.used.contains(a.key()) {
+            let kept = m.texts(a.key())
+            kept.push(value)
+            m.values.insert(a.key().to_owned(), kept)
+        } else {
+            m.values.insert(a.key().to_owned(), [value])
+            r.used.push(a.key().to_owned())
+        }
+    }
+}
+
+priv fn CommandSpec.add_positional(c: CommandSpec, text: str, mut r: Reading, mut m: Matches) fails { Stopped } {
+    for a in c.args {
+        if a.is_option() { continue }
+        let usable = if a.last { r.after_dashes } else { !(r.after_dashes && c.args.any({ b => b.last })) }
+        if usable && (a.many || !r.used.contains(a.value)) { return c.keep(a, text, mut r, mut m)? }
+    }
+    fail c.refuse("unexpected argument '$text' found", c.usage(r.path))
+}
+
+/// Checks what only the whole command line can show: conflicts and missing arguments.
+priv fn CommandSpec.finish(c: CommandSpec, r: Reading, m: Matches) fails { Stopped } {
+    if !c.commands.is_empty() {
+        if r.used.is_empty() { fail Stopped { parsed: .Refuse { text: c.help(r.path, false) } } }
+        let names = std.text.join([sub.name.clone() for sub in c.commands], ", ")
+        fail c.refuse("'${r.path}' requires a subcommand but one was not provided\n  [subcommands: $names, help]", c.usage(r.path))
+    }
+    for key in r.used {
+        for other in r.used {
+            if key == other || !c.bar(key, other) { continue }
+            let used: Vec<str> = [k.clone() for k in r.used if k != other]
+            fail c.refuse("the argument '${c.arg(key).spelled()}' cannot be used with '${c.arg(other).spelled()}'", c.usage_with(r.path, used, true))
+        }
+    }
+    let missing: Vec<str> = []
+    for a in c.args {
+        if a.required && !r.used.contains(a.key()) && !a.unless.any({ o => r.used.contains(o) }) { missing.push(a.spelled()) }
+    }
+    for key in r.used {
+        let needs: view str = c.arg(key).needs
+        if needs.is_empty() || r.used.contains(needs) { continue }
+        // `--available` and `--active` can't both be given, so one stands in for the other.
+        if c.args.any({ a => a.bars == needs && r.used.contains(a.long) }) { continue }
+        let spelled = c.arg(needs).spelled()
+        if !missing.contains(spelled) { missing.push(spelled) }
+    }
+    if missing.is_empty() { return }
+    let list = std.text.join(["\n  $name" for name in missing], "")
+    fail c.refuse("the following required arguments were not provided:$list", c.usage_with(r.path, r.used, true))
+}
+
+priv fn CommandSpec.arg(c: CommandSpec, key: str) -> view Arg {
+    c.args[c.args.find_index({ a => a.key() == key }) ?? 0]
+}
+
+priv fn CommandSpec.bar(c: CommandSpec, a: str, b: str) -> bool { c.arg(a).bars == b || c.arg(b).bars == a }
+
+// ---- Errors ----
+
+priv fn choices_line(kind: ValueKind) -> str {
+    let .Choice { of } = kind else { return "" }
+    "\n  [possible values: ${std.text.join([c.name.clone() for c in of], ", ")}]"
+}
+
+priv fn CommandSpec.no_value(c: CommandSpec, a: Arg) -> Stopped {
+    c.refuse("a value is required for '${a.spelled()}' but none was supplied${choices_line(a.kind)}", "")
+}
+
+priv fn CommandSpec.bad_value(c: CommandSpec, a: Arg, text: str, why: str) -> Stopped {
+    let name = if a.is_option() || a.required && a.unless.is_empty() { a.spelled() } else { a.optional() }
+    let .Choice { of } = a.kind else { return c.refuse("invalid value '$text' for '$name': $why", "") }
+    let near = similar(text, [choice.name.clone() for choice in of])
+    let tip = if near.try_pop() is .Some(best) { "\n\n  tip: a similar value exists: '$best'" } else { "" }
+    c.refuse("invalid value '$text' for '$name'${choices_line(a.kind)}$tip", "")
+}
+
+priv fn CommandSpec.extra_value(c: CommandSpec, a: Arg, value: str, r: Reading) -> Stopped {
+    let used = r.used.clone()
+    used.retain { key => key != a.long }
+    used.push(a.long.clone())
+    c.refuse("unexpected value '$value' for '--${a.long}' found; no more were expected", c.usage_with(r.path, used, false))
+}
+
+priv fn CommandSpec.unknown_option(c: CommandSpec, name: str, r: Reading) -> Stopped {
+    let why = "unexpected argument '$name' found"
+    let used = r.used.clone()
+    let near: Option<str> = .None
+    if name.starts_with("--") {
+        let longs: Vec<str> = [a.long.clone() for a in c.args if a.is_option()]
+        longs.push("help")
+        if !c.version.is_empty() { longs.push("version") }
+        let close = similar(name[2..name.len()], longs)
+        near = close.try_pop()
+    }
+    let tips: Vec<str> = []
+    if near is .Some(best) {
+        tips.push("\n  tip: a similar argument exists: '--$best'")
+        used.retain { key => key != best }
+        used.push(best.clone())
+    }
+    if c.args.any({ a => !a.is_option() }) && (near is .None || c.args.any({ a => a.last })) {
+        tips.push("\n  tip: to pass '$name' as a value, use '-- $name'")
+    }
+    if !tips.is_empty() { why.push("\n${std.text.join(tips, "")}") }
+    c.refuse(why, if name.starts_with("--") { c.usage_with(r.path, used, false) } else { c.usage(r.path) })
+}
+
+priv fn CommandSpec.unknown_command(c: CommandSpec, name: str, path: str) -> Stopped {
+    let names: Vec<str> = [sub.name.clone() for sub in c.commands]
+    names.push("help")
+    let near = similar(name, names)
+    let why = "unrecognized subcommand '$name'"
+    if near.len() == 1 { why.push("\n\n  tip: a similar subcommand exists: '${near[0]}'") }
+    if near.len() > 1 { why.push("\n\n  tip: some similar subcommands exist: ${std.text.join(["'$n'" for n in near], ", ")}") }
+    c.refuse(why, c.usage(path))
+}
+
+/// The names in `names` close to `text`, the closest last.
+priv fn similar(text: str, names: Vec<str>) -> Vec<str> {
+    let near: Vec<(f64, str)> = []
+    for name in names {
+        let score = jaro(text, name)
+        if score > 0.7 { near.push((score, name.clone())) }
+    }
+    near.sort_by { a, b => if a.0 < b.0 { .Less } else if a.0 > b.0 { .Greater } else { .Equal } }
+    [name.clone() for (_, name) in near]
+}
+
+/// The Jaro similarity of two strings, from 0 for nothing alike to 1 for equal ones.
+priv fn jaro(a: str, b: str) -> f64 {
+    let n = a.len()
+    let m = b.len()
+    if n == 0 || m == 0 { return if n == m { 1.0 } else { 0.0 } }
+    let reach = std.num.max(std.num.max(n, m) / 2, 1) - 1
+    let taken: Vec<bool> = Vec.filled(m, false)
+    let from_a: Vec<u8> = []
+    for i in 0..n {
+        let lo = if i > reach { i - reach } else { 0 }
+        for j in lo..std.num.min(i + reach + 1, m) {
+            if taken[j] || a.byte(i) != b.byte(j) { continue }
+            taken[j] = true
+            from_a.push(a.byte(i))
+            break
+        }
+    }
+    if from_a.is_empty() { return 0.0 }
+    let swapped = 0u64
+    let k = 0u64
+    for j in 0..m {
+        if !taken[j] { continue }
+        if from_a[k] != b.byte(j) { swapped += 1 }
+        k += 1
+    }
+    let same = from_a.len().to_f64()
+    (same / n.to_f64() + same / m.to_f64() + (same - (swapped / 2).to_f64()) / same) / 3.0
+}
+
+// ---- Usage and help ----
+
+priv fn CommandSpec.usage(c: CommandSpec, path: str) -> str {
+    let out = "$path [OPTIONS]"
+    if !c.commands.is_empty() {
+        out.push(" <COMMAND>")
+        return out
+    }
+    c.push_positionals(mut out, [], false)
+    out
+}
+
+/// Usage naming the options in `used`. With `complete`, also names what they need.
+priv fn CommandSpec.usage_with(c: CommandSpec, path: str, used: Vec<str>, complete: bool) -> str {
+    if used.is_empty() && !complete { return c.usage(path) }
+    let out: str = path.clone()
+    for key in used {
+        if key == "help" || !complete { continue }
+        let needs: view str = c.arg(key).needs
+        if needs.is_empty() || used.contains(needs) || out.contains("--$needs") { continue }
+        out.push(" ${c.arg(needs).spelled()}")
+    }
+    for key in used {
+        if key == "help" { out.push(" --help") } else if c.arg(key).is_option() { out.push(" ${c.arg(key).spelled()}") }
+    }
+    if c.commands.is_empty() { c.push_positionals(mut out, used, complete) } else { out.push(" <COMMAND>") }
+    out
+}
+
+priv fn CommandSpec.push_positionals(c: CommandSpec, mut out: str, used: Vec<str>, complete: bool) {
+    for a in c.args {
+        if a.is_option() { continue }
+        let must = (a.required && (complete || a.unless.is_empty())) || used.contains(a.value)
+        out.push(if a.last { " [-- ${a.spelled()}]" } else if must { " ${a.spelled()}" } else { " ${a.optional()}" })
+    }
+}
+
+/// The help that `help NAME...` asks for.
+priv fn CommandSpec.help_for(c: CommandSpec, args: Vec<str>, from: u64, path: str) -> Stopped {
+    if from >= args.len() { return Stopped { parsed: .Print { text: c.help(path, true) } } }
+    let name: view str = args[from]
+    if name == "help" && !c.commands.is_empty() {
+        let text = "Print this message or the help of the given subcommand(s)\n\nUsage: $path help [COMMAND]...\n\nArguments:\n  [COMMAND]...  Print help for the subcommand(s)\n"
+        return Stopped { parsed: .Print { text } }
+    }
+    let .Some(next) = c.commands.find_index({ sub => sub.name == name }) else {
+        return c.refuse("unrecognized subcommand '$name'", c.usage(path))
+    }
+    c.commands[next].help_for(args, from + 1, "$path $name")
+}
+
+/// Whether the command has long help that says more than its short help.
+priv fn CommandSpec.has_long(c: CommandSpec) -> bool { !c.after.is_empty() || !c.long_about.is_empty() }
+
+priv fn CommandSpec.help(c: CommandSpec, path: str, wants_long: bool) -> str {
+    let long = wants_long && c.has_long()
+    let out = if long && !c.long_about.is_empty() { "${c.long_about}\n" } else { "${c.about}\n" }
+    out.push("\nUsage: ${c.usage(path)}\n")
+    if !c.commands.is_empty() {
+        out.push("\nCommands:\n")
+        let rows: Vec<(str, str)> = [("  ${sub.name}", sub.about.clone()) for sub in c.commands]
+        rows.push(("  help", "Print this message or the help of the given subcommand(s)"))
+        push_rows(mut out, rows, 2)
+    }
+    let positionals: Vec<Arg> = [a.clone() for a in c.args if !a.is_option()]
+    if !positionals.is_empty() {
+        out.push("\nArguments:\n")
+        push_args(mut out, positionals, long)
+    }
+    let options: Vec<Arg> = [a.clone() for a in c.args if a.is_option()]
+    let other = if long { "see a summary with '-h'" } else { "see more with '--help'" }
+    options.push(Arg { help: if c.has_long() { "Print help ($other)" } else { "Print help" }, ..help_arg() })
+    if !c.version.is_empty() { options.push(Arg { long: "version", short: "V", help: "Print version" }) }
+    out.push("\nOptions:\n")
+    push_args(mut out, options, long)
+    if long && !c.after.is_empty() { out.push("\n${c.after}\n") }
+    out
+}
+
+/// Writes rows of a name and its description, aligned at least `gap` spaces apart.
+priv fn push_rows(mut out: str, rows: Vec<(str, str)>, gap: u64) {
+    let width = 0u64
+    for (name, _) in rows { width = std.num.max(width, name.len()) }
+    for (name, about) in rows {
+        out.push(name)
+        out.push(std.text.repeat(" ", width + gap - name.len()))
+        out.push(about)
+        out.push("\n")
+    }
+}
+
+priv fn Arg.heading(a: Arg) -> str {
+    if !a.is_option() { return if a.required && a.unless.is_empty() { "  ${a.spelled()}" } else { "  ${a.optional()}" } }
+    let short = if a.short.is_empty() { "    " } else { "-${a.short}, " }
+    "  $short${a.spelled()}"
+}
+
+priv const INDENT: str = "          "
+
+priv fn push_args(mut out: str, args: Vec<Arg>, long: bool) {
+    if !long {
+        push_rows(mut out, [(a.heading(), "${a.help}${a.short_notes()}") for a in args], 2)
+        return
+    }
+    for i in 0..args.len() {
+        if i > 0 { out.push("\n") }
+        let a: view Arg = args[i]
+        out.push("${a.heading()}\n$INDENT${a.help}\n")
+        let explained = false
+        if a.kind is .Choice { of } {
+            explained = of.any { c => !c.help.is_empty() }
+            if explained { push_choices(mut out, of) }
+        }
+        if !a.default.is_empty() { out.push("$INDENT\n$INDENT[default: ${a.default}]\n") }
+        if a.kind is .Choice { of } && !explained {
+            out.push("$INDENT[possible values: ${std.text.join([c.name.clone() for c in of], ", ")}]\n")
+        }
+    }
+}
+
+priv fn push_choices(mut out: str, of: Vec<Choice>) {
+    out.push("\n${INDENT}Possible values:\n")
+    push_rows(mut out, [("$INDENT- ${c.name}:", c.help.clone()) for c in of], 1)
+}
+
+priv fn Arg.short_notes(a: Arg) -> str {
+    let out = if a.default.is_empty() { "" } else { " [default: ${a.default}]" }
+    if a.kind is .Choice { of } { out.push(" [possible values: ${std.text.join([c.name.clone() for c in of], ", ")}]") }
+    out
+}

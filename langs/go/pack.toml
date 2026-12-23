@@ -1,0 +1,16 @@
+[pack]
+name = "go"
+version = "0.1.0"
+format = 1
+description = "Go complexity metrics"
+
+[languages.go]
+name = "Go"
+extensions = ["go"]
+aliases = ["golang"]
+query = "go.scm"
+symbol = "tree_sitter_go"
+
+[languages.go.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-go"
+rev = "v0.25.0"

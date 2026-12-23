@@ -1,0 +1,238 @@
+$ bp explain c.wgsl
+count  c.wgsl:2-11
+  cog 3 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 10
+
+  line  cog       cyc  depth     role    source
+  4     +1        +1   1         loop    loop {
+  7     +2 (1+1)  +1   2 (peak)  if      break if i > x;
+  10    -         -    0         return  return i;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 11,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 11,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 10.0,
+      "p50": "10",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "count",
+      "file": "c.wgsl",
+      "language": "wgsl",
+      "line": 2,
+      "end_line": 11,
+      "lines": 10,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 11,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 11,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 10,
+      "avg": 10.0,
+      "p50": "10",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "count",
+      "worst_file": "c.wgsl",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "c.wgsl",
+      "language": "wgsl",
+      "functions": 1,
+      "lines": 11,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

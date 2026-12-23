@@ -1,0 +1,299 @@
+$ bp explain c.hs
+pairs  c.hs:2-2
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  2     +1   +1   1 (peak)  loop  pairs xs = [x + y | x <- xs, y <- xs, x > 3]
+  2     +1   +1   1 (peak)  loop  pairs xs = [x + y | x <- xs, y <- xs, x > 3]
+  2     +1   +1   1 (peak)  if    pairs xs = [x + y | x <- xs, y <- xs, x > 3]
+
+zipped  c.hs:4-4
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  loop  zipped xs ys = [x | x <- xs, let z = x, z > 0 | y <- ys]
+  4     +1   +1   1 (peak)  if    zipped xs ys = [x | x <- xs, let z = x, z > 0 | y <- ys]
+  4     +1   +1   1 (peak)  loop  zipped xs ys = [x | x <- xs, let z = x, z > 0 | y <- ys]
+
+positives  c.hs:10-12
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  11    +1   +1   1 (peak)  if    | null xs = []
+  12    +1   +1   1 (peak)  loop  | otherwise = [x | x <- xs, x > 0]
+  12    +1   +1   1 (peak)  if    | otherwise = [x | x <- xs, x > 0]
+
+sign  c.hs:6-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  7     +1   +1   1 (peak)  if    | x > 0 = 1
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "haskell",
+        "display_name": "Haskell",
+        "files": 1,
+        "functions": 4,
+        "lines": 12,
+        "avg_cognitive": 2.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 10,
+      "avg": 2.5,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "sign",
+      "worst_file": "c.hs",
+      "worst_line": 6
+    }
+  },
+  "functions": [
+    {
+      "name": "pairs",
+      "file": "c.hs",
+      "language": "haskell",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "zipped",
+      "file": "c.hs",
+      "language": "haskell",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "positives",
+      "file": "c.hs",
+      "language": "haskell",
+      "line": 10,
+      "end_line": 12,
+      "lines": 3,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "sign",
+      "file": "c.hs",
+      "language": "haskell",
+      "line": 6,
+      "end_line": 8,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 12,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "haskell",
+        "display_name": "Haskell",
+        "files": 1,
+        "functions": 4,
+        "lines": 12,
+        "avg_cognitive": 2.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 10,
+      "avg": 2.5,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "pairs",
+      "worst_file": "c.hs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "sign",
+      "worst_file": "c.hs",
+      "worst_line": 6
+    }
+  },
+  "files": [
+    {
+      "path": "c.hs",
+      "language": "haskell",
+      "functions": 4,
+      "lines": 12,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 10,
+      "max_cognitive": 3,
+      "max_cyclomatic": 4,
+      "max_nesting": 1,
+      "max_npath": "8",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

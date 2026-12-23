@@ -1,0 +1,336 @@
+/// `bp explain`: which lines a function's score comes from.
+namespace bp
+
+/// One construct that adds to a function's metrics.
+struct Contributor {
+    line: u64
+    kind: str
+    /// The construct as the source spells it, such as `elif` or `&&`.
+    label: str
+    depth: u64
+    cognitive: u64
+    cyclomatic: u64
+    /// Whether it adds a nesting level.
+    nests: bool
+    snippet: str
+}
+
+struct ExplainedFunction { f: FunctionMetrics, start: u32, end: u32, explicit_exits: u64, contributors: Vec<Contributor> }
+
+/// The functions of one file, sorted for output.
+struct Explanation { path: str, language: str, display: str, functions: Vec<ExplainedFunction> }
+
+struct ExplainTarget { path: str, line: Option<u64> }
+
+/// Reads `FILE` or `FILE:LINE`. A file whose own name has a colon is taken whole.
+priv fn parse_target(raw: str) -> ExplainTarget needs { std.sys.Fs } fails { Failure } {
+    if raw.is_empty() { fail bad_target(raw, "target must not be empty") }
+    let whole_ = ExplainTarget { path: raw.clone(), line: .None }
+    let colon = raw.len()
+    while colon > 0 && raw.byte(colon - 1) != ':' { colon -= 1 }
+    if colon <= 1 || is_file(raw) { return whole_ }
+    let suffix: str = raw[colon..raw.len()].clone()
+    if suffix.is_empty() { fail bad_target(raw, "expected a 1-indexed line number after `:`") }
+    for i in 0..suffix.len() { if suffix.byte(i) < '0' || suffix.byte(i) > '9' { return whole_ } }
+    let line = try { whole(suffix)? } catch { Refused { .. } => fail bad_target(raw, "line number is out of range") }
+    if line == 0 { fail bad_target(raw, "line numbers are 1-indexed (must be >= 1)") }
+    ExplainTarget { path: raw[0..colon - 1].clone(), line: .Some(line) }
+}
+
+priv fn bad_target(raw: str, why: str) -> Failure { usage_failure("invalid explain target `$raw`: $why") }
+
+pub fn run_explain(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, bp.ts.Native } fails { Failure }
+{
+    let target = parse_target(m.text("TARGET") ?? "")?
+    let config = m.config([target.path.clone()])?
+    let lang = if m.text("lang") is .Some(name) {
+        try { config.registry.find(name)? } catch { e => fail usage_failure(e.message) }
+    } else {
+        config.registry.for_path(target.path) ?? fail Failure { message: "unsupported file ${target.path} (${unsupported_hint(target.path)})" }
+    }
+    let found = try { explain_file(target, lang, m.texts("function"), mut config.registry)? } catch { e => fail failed(e) }
+    let sort = m.metric()
+    found.functions.sort_by { a, b =>
+        b.f.metrics.cmp_by(a.f.metrics, sort).then(b.f.metrics.cognitive.cmp(a.f.metrics.cognitive)).then(a.f.line.cmp(b.f.line)).then(a.f.name.cmp(b.f.name))
+    }
+    let _ = cut_rows(mut found.functions, m.number("top"))
+    if m.given("json") { return Output { text: explanation_json(found) } }
+    let page = Page { color: m.color().on() }
+    page.explanation(found)
+    Output { text: page.text }
+}
+
+priv fn unsupported_hint(path: str) -> str {
+    let ext = ""
+    if extension(path) is .Some(e) { push_lower(mut ext, e) }
+    let catalog = Catalog.load()
+    if catalog.for_extension(ext) is .Some(pack) { return "no pack installed for this file — run `bp lang add ${pack.name}`, or pass `--lang <LANG>`" }
+    "no registered language matches its extension; pass `--lang <LANG>`"
+}
+
+priv fn explain_file(target: ExplainTarget, lang: u64, names: Vec<str>, mut r: Registry) -> Explanation
+    needs { std.sys.Fs, bp.ts.Native } fails { Error }
+{
+    let path = target.path.clone()
+    let source = try { std.sys.Fs.read(path)? } catch { e => fail read_error(path, e) }
+    let functions: Vec<ExplainedFunction> = []
+    {
+        let g = Grammars.open(mut r)
+        defer g.close(mut r)
+        explain_tree(r, g, lang, path, source, .None, 0, mut functions)?
+    }
+    functions.sort_by { a, b => a.f.line.cmp(b.f.line).then(a.f.end_line.cmp(b.f.end_line)) }
+    let kept = if target.line is .Some(line) {
+        let at = innermost_at(functions, line) ?? fail Error { message: "no function spans line $line in $path" }
+        functions.swap(0, at)
+        functions.truncate(1)
+        functions
+    } else {
+        functions
+    }
+    if !names.is_empty() {
+        kept.retain { x => names.contains(x.f.name) }
+        if kept.is_empty() {
+            fail Error { message: "no function matching ${std.text.join(["`$name`" for name in names], ", ")} found in $path" }
+        }
+    }
+    Explanation { path, language: r.languages[lang].slug.clone(), display: r.languages[lang].display.clone(), functions: kept }
+}
+
+/// The function with the fewest bytes that spans `line`; of equal ones, the one that starts last.
+priv fn innermost_at(functions: Vec<ExplainedFunction>, line: u64) -> Option<u64> {
+    let best: Option<u64> = .None
+    for i in 0..functions.len() {
+        let x: view ExplainedFunction = functions[i]
+        if line < x.f.line || line > x.f.end_line { continue }
+        if best is .Some(b) {
+            let y: view ExplainedFunction = functions[b]
+            let smaller = (x.end - x.start).cmp(y.end - y.start).then(y.start.cmp(x.start)) is .Less
+            if !smaller { continue }
+        }
+        best = .Some(i)
+    }
+    best
+}
+
+/// Explains every function in the tree, and in the languages embedded in it.
+priv fn explain_tree(
+    r: Registry, g: Grammars, lang: u64, path: str, source: [u8], range: Option<bp.ts.Range>, depth: u64, mut out: Vec<ExplainedFunction>,
+) needs { std.sys.Fs, bp.ts.Native } fails { Error } {
+    let (t, x) = parse_indexed(r, g, lang, path, source, range, true)?
+    for node in function_nodes(t, x) { out.push(explain_function(t, x, node, source)) }
+    if depth >= MAX_INJECTION_DEPTH { return }
+    for injection in x.injections {
+        let .Some(inner) = r.resolve(injection.language) else { continue }
+        explain_tree(r, g, inner, path, source, .Some(injection.range), depth + 1, mut out)?
+    }
+}
+
+priv fn explain_function(t: bp.ts.Tree, x: Index, node: u32, source: [u8]) -> ExplainedFunction {
+    let flow = walk_flow(t, x, node, true)
+    let contributors = [contributor(t, step, source) for step in flow.steps]
+    contributors.sort_by { a, b => a.line.cmp(b.line) }
+    ExplainedFunction {
+        f: measure_function(t, x, node), start: t.start_byte(node), end: t.end_byte(node), explicit_exits: flow.explicit_exits, contributors
+    }
+}
+
+priv fn contributor(t: bp.ts.Tree, step: FlowStep, source: [u8]) -> Contributor {
+    let at = step.node
+    if step.role.is_logical() && operator_of(t, step.node) is .Some(op) { at = op }
+    let row = t.start_row[at.to_u64()].to_u64()
+    Contributor {
+        line: row + 1, kind: kind_name(step), label: label(t, step, source), depth: step.depth, cognitive: step.cognitive, cyclomatic: step.cyclomatic
+        nests: step.role is .If | .ElseIf | .Switch | .Ternary | .Catch | .Loop
+        snippet: snippet_at(source, t.start_byte(at).to_u64())
+    }
+}
+
+/// The construct's name in JSON.
+priv fn kind_name(step: FlowStep) -> str {
+    match step.role {
+        .If => "branch"
+        .ElseIf => "else_if"
+        .Else => "else"
+        .Switch => "switch"
+        .SwitchArm | .SwitchDefaultArm => "switch_arm"
+        .Ternary => "ternary"
+        .Catch => "catch"
+        .Loop => "loop"
+        .Lambda => "lambda"
+        .Block => "block"
+        // An operator adds to the cognitive score only when it starts a new sequence.
+        .LogicalAnd | .LogicalOr => if step.cognitive == 0 { "logical_continuation" } else { "logical_switch" }
+        .Exit => "exit"
+        .LabeledJump => "labeled_jump"
+    }
+}
+
+/// Keywords and functions that the bundled packs capture as `@exit`.
+priv const EXITS: [str; 21] = [
+    "return", "throw", "raise", "fail", "panic", "unreachable", "todo", "unimplemented", "TODO", "error", "fatalError"
+    "preconditionFailure", "exit", "die", "discard", "rethrow", "reraise", "stop", "failwith", "invalid_arg", "raise_notrace"
+]
+
+/// The construct as the source spells it.
+priv fn label(t: bp.ts.Tree, step: FlowStep, source: [u8]) -> str {
+    let n = step.node
+    match step.role {
+        .If => keyword(t, n, source, ["if", "unless", "guard", "when", "with"]) ?? "if"
+        .ElseIf => keyword(t, n, source, ["elif", "elsif", "elseif"]) ?? "else if"
+        .Else => "else"
+        .Switch => keyword(t, n, source, ["match", "switch", "select", "case", "when", "cond"]) ?? "switch"
+        .SwitchArm | .SwitchDefaultArm => keyword(t, n, source, ["case", "when"]) ?? "arm"
+        .Ternary => keyword(t, n, source, ["if"]) ?? "?:"
+        .Catch => keyword(t, n, source, ["catch", "except", "rescue"]) ?? "catch"
+        .Loop => keyword(t, n, source, ["for", "while", "loop", "do", "until", "foreach", "repeat"]) ?? "loop"
+        .Lambda => keyword(t, n, source, ["lambda"]) ?? "closure"
+        .Block => "block"
+        .LogicalAnd | .LogicalOr => {
+            let text = if operator_of(t, n) is .Some(op) { std.text.from_utf8_lossy(t.text(op, source)) } else { "" }
+            let trimmed: str = text.trim().clone()
+            if !trimmed.is_empty() { trimmed } else if step.role is .LogicalAnd { "&&" } else { "||" }
+        }
+        .Exit => keyword(t, n, source, EXITS) ?? "exit"
+        .LabeledJump => keyword(t, n, source, ["break", "continue", "goto"]) ?? "jump"
+    }
+}
+
+/// The operator of a logical expression: its `operator` field, else its first unnamed child, as
+/// some grammars leave `and` and `or` without a field.
+priv fn operator_of(t: bp.ts.Tree, node: u32) -> Option<u32> {
+    let first: Option<u32> = .None
+    let child = node + 1
+    while child < t.after(node) {
+        if t.is_operator(child) { return .Some(child) }
+        if first is .None && !t.is_named(child) { first = .Some(child) }
+        child = t.after(child)
+    }
+    first
+}
+
+/// The first of `allowed` among the node's leading word and its unnamed tokens, so keywords in
+/// the middle, as in Python's `a if c else b`, are found too.
+priv fn keyword(t: bp.ts.Tree, node: u32, source: [u8], allowed: [str]) -> Option<str> {
+    let text = t.text(node, source)
+    let from = 0u64
+    while from < text.len && is_space(text[from]) { from += 1 }
+    // Zig writes `@panic`.
+    if from < text.len && text[from] == '@' { from += 1 }
+    let to = from
+    while to < text.len && (std.text.is_ascii_alnum(text[to]) && !(text[to] >= '0' && text[to] <= '9') || text[to] == '_') { to += 1 }
+    if to > from && pick(allowed, std.text.from_utf8_lossy(text[from..to])) is .Some(found) { return .Some(found) }
+    let child = node + 1
+    while child < t.after(node) {
+        if !t.is_named(child) && pick(allowed, std.text.from_utf8_lossy(t.text(child, source))) is .Some(found) { return .Some(found) }
+        child = t.after(child)
+    }
+    .None
+}
+
+priv fn is_space(b: u8) -> bool { b == ' ' || (b >= 9 && b <= 13) }
+
+/// `word` as `allowed` spells it. An exact match wins, so Kotlin's `TODO` and Rust's `todo!` differ.
+priv fn pick(allowed: [str], word: str) -> Option<str> {
+    for a in allowed { if a == word { return .Some(a.clone()) } }
+    let lower = word.ascii_lower_str()
+    for a in allowed { if a.ascii_lower_str() == lower { return .Some(a.clone()) } }
+    .None
+}
+
+priv const MAX_SNIPPET: u64 = 100
+
+/// The line around the byte at `at`, trimmed and cut to 100 characters.
+priv fn snippet_at(source: [u8], at: u64) -> str {
+    let from = std.num.min(at, source.len)
+    while from > 0 && source[from - 1] != '\n' { from -= 1 }
+    let to = std.num.min(at, source.len)
+    while to < source.len && source[to] != '\n' { to += 1 }
+    let line = std.text.from_utf8_lossy(source[from..to]).replace("\r", "")
+    let clean = line.trim().replace("\t", " ")
+    let characters = 0u64
+    let cut = 0u64
+    let i = 0u64
+    while i < clean.len() {
+        if characters == MAX_SNIPPET - 3 { cut = i }
+        i += clean.decode_char(i).len
+        characters += 1
+    }
+    if characters <= MAX_SNIPPET { clean } else { "${clean[0..cut]}..." }
+}
+
+// ---- Output ----
+
+priv fn Page.explanation(mut p: Page, e: Explanation) {
+    if e.functions.is_empty() { p.put("No functions found in ${e.path}.\n") }
+    for i in 0..e.functions.len() {
+        if i > 0 { p.put("\n") }
+        p.explained(e.functions[i], e.path)
+    }
+}
+
+priv fn Page.explained(mut p: Page, x: ExplainedFunction, path: str) {
+    let m: view Metrics = x.f.metrics
+    p.heading(x.f.name)
+    p.put("  ")
+    p.dim("$path:${x.f.line}-${x.f.end_line}\n")
+    p.put("  cog ${count(m.cognitive)} · cyc ${count(m.cyclomatic)} · nest ${count(m.nesting)} · npath ${paths_text(m.npath)} · exits ${count(m.exits)} · lines ${count(m.lines)}\n")
+    if x.contributors.is_empty() {
+        p.dim("  (no control-flow contributors)\n")
+        return
+    }
+    p.put("\n")
+    let table = p.sheet()
+    table.dim("  line\tcog\tcyc\tdepth\trole\tsource\n")
+    for c in x.contributors { table.contributor(c, m.nesting) }
+    p.table(table)
+}
+
+priv fn Page.contributor(mut p: Page, c: Contributor, peak: u64) {
+    p.put("  ")
+    p.dim("${c.line}")
+    p.put("\t")
+    if c.cognitive == 0 { p.dim("-") } else if c.cognitive == 1 { p.put("+1") } else { p.yellow("+${c.cognitive} (1+${c.cognitive - 1})") }
+    p.put("\t")
+    if c.cyclomatic == 0 { p.dim("-") } else { p.put("+${c.cyclomatic}") }
+    p.put("\t")
+    if peak > 0 && c.depth == peak && c.nests { p.peak("${c.depth} (peak)") } else { p.put("${c.depth}") }
+    p.put("\t")
+    p.cyan(c.label)
+    p.put("\t${c.snippet}\n")
+}
+
+priv fn explanation_json(e: Explanation) -> str {
+    let w = JsonWriter {}
+    w.object { mut w =>
+        w.number_field("schema_version", 1)
+        w.text_field("path", e.path)
+        w.text_field("language", e.language)
+        w.text_field("language_display", e.display)
+        w.key("functions")
+        w.array { mut w => for x in e.functions { w.explained(x, e) } }
+    }
+    w.finish()
+}
+
+priv fn JsonWriter.explained(mut w: JsonWriter, x: ExplainedFunction, e: Explanation) {
+    w.object { mut w =>
+        w.function_fields(x.f, e.path, e.language)
+        w.number_field("explicit_exits", x.explicit_exits)
+        w.key("contributors")
+        w.array { mut w =>
+            for c in x.contributors {
+                w.object { mut w =>
+                    w.number_field("line", c.line)
+                    w.text_field("kind", c.kind)
+                    w.text_field("label", c.label)
+                    w.number_field("depth", c.depth)
+                    w.number_field("cognitive", c.cognitive)
+                    w.number_field("cyclomatic", c.cyclomatic)
+                    w.text_field("snippet", c.snippet)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,639 @@
+$ bp explain count.py
+cnt_fn_0  count.py:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+cnt_fn_1  count.py:7-7
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+cnt_fn_2  count.py:13-13
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+cnt_fn_3  count.py:19-19
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+cnt_fn_4  count.py:25-25
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain impact.py
+imp_fn_0  impact.py:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+imp_fn_1  impact.py:9-9
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+imp_fn_2  impact.py:17-17
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+imp_fn_3  impact.py:25-25
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain lines.py
+line_fn_0  lines.py:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+line_fn_1  lines.py:15-15
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain tokens.py
+tok_fn_0  tokens.py:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+tok_fn_1  tokens.py:8-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 13,
+    "files": 4,
+    "lines": 104,
+    "duplication": {
+      "clusters": 4,
+      "duplicated_lines": 91,
+      "duplication_pct": 87.5
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 4,
+        "functions": 13,
+        "lines": 104,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 87.5
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "cnt_fn_0",
+      "file": "count.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "cnt_fn_1",
+      "file": "count.py",
+      "language": "python",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "cnt_fn_2",
+      "file": "count.py",
+      "language": "python",
+      "line": 13,
+      "end_line": 13,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "cnt_fn_3",
+      "file": "count.py",
+      "language": "python",
+      "line": 19,
+      "end_line": 19,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "cnt_fn_4",
+      "file": "count.py",
+      "language": "python",
+      "line": 25,
+      "end_line": 25,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "imp_fn_0",
+      "file": "impact.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "imp_fn_1",
+      "file": "impact.py",
+      "language": "python",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "imp_fn_2",
+      "file": "impact.py",
+      "language": "python",
+      "line": 17,
+      "end_line": 17,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "imp_fn_3",
+      "file": "impact.py",
+      "language": "python",
+      "line": 25,
+      "end_line": 25,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "line_fn_0",
+      "file": "lines.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "line_fn_1",
+      "file": "lines.py",
+      "language": "python",
+      "line": 15,
+      "end_line": 15,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "tok_fn_0",
+      "file": "tokens.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "tok_fn_1",
+      "file": "tokens.py",
+      "language": "python",
+      "line": 8,
+      "end_line": 8,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 13,
+    "files": 4,
+    "lines": 104,
+    "duplication": {
+      "clusters": 4,
+      "duplicated_lines": 91,
+      "duplication_pct": 87.5
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 4,
+        "functions": 13,
+        "lines": 104,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 87.5
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 13,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "cnt_fn_0",
+      "worst_file": "count.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "count.py",
+      "language": "python",
+      "functions": 5,
+      "lines": 30,
+      "code_lines": 25,
+      "comment_lines": 0,
+      "blank_lines": 5,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "impact.py",
+      "language": "python",
+      "functions": 4,
+      "lines": 32,
+      "code_lines": 28,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "lines.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 28,
+      "code_lines": 26,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "tokens.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 14,
+      "code_lines": 12,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 4,
+  "duplication": {
+    "clusters": 4,
+    "duplicated_lines": 91,
+    "duplication_pct": 87.5
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 64,
+      "lines": 7,
+      "duplicated_tokens": 192,
+      "occurrences": [
+        {
+          "file": "impact.py",
+          "start_line": 1,
+          "end_line": 7,
+          "function": "imp_fn_0"
+        },
+        {
+          "file": "impact.py",
+          "start_line": 9,
+          "end_line": 15,
+          "function": "imp_fn_1"
+        },
+        {
+          "file": "impact.py",
+          "start_line": 17,
+          "end_line": 23,
+          "function": "imp_fn_2"
+        },
+        {
+          "file": "impact.py",
+          "start_line": 25,
+          "end_line": 31,
+          "function": "imp_fn_3"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 36,
+      "lines": 5,
+      "duplicated_tokens": 144,
+      "occurrences": [
+        {
+          "file": "count.py",
+          "start_line": 1,
+          "end_line": 5,
+          "function": "cnt_fn_0"
+        },
+        {
+          "file": "count.py",
+          "start_line": 7,
+          "end_line": 11,
+          "function": "cnt_fn_1"
+        },
+        {
+          "file": "count.py",
+          "start_line": 13,
+          "end_line": 17,
+          "function": "cnt_fn_2"
+        },
+        {
+          "file": "count.py",
+          "start_line": 19,
+          "end_line": 23,
+          "function": "cnt_fn_3"
+        },
+        {
+          "file": "count.py",
+          "start_line": 25,
+          "end_line": 29,
+          "function": "cnt_fn_4"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 88,
+      "lines": 6,
+      "duplicated_tokens": 88,
+      "occurrences": [
+        {
+          "file": "tokens.py",
+          "start_line": 1,
+          "end_line": 6,
+          "function": "tok_fn_0"
+        },
+        {
+          "file": "tokens.py",
+          "start_line": 8,
+          "end_line": 13,
+          "function": "tok_fn_1"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 74,
+      "lines": 13,
+      "duplicated_tokens": 74,
+      "occurrences": [
+        {
+          "file": "lines.py",
+          "start_line": 1,
+          "end_line": 13,
+          "function": "line_fn_0"
+        },
+        {
+          "file": "lines.py",
+          "start_line": 15,
+          "end_line": 27,
+          "function": "line_fn_1"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  4x  64 tokens  7 lines  (Python)
+      | imp_a = load_impact_one(x1, x2, x3, x4)
+      |     imp_b = load_impact_two(imp_a, y1, y2, y3)
+      |     imp_c = load_impact_three(imp_b, z1, z2)
+      | ...
+      impact.py:1-7  (imp_fn_0)
+      impact.py:9-15  (imp_fn_1)
+      impact.py:17-23  (imp_fn_2)
+      impact.py:25-31  (imp_fn_3)
+
+  5x  36 tokens  5 lines  (Python)
+      | cnt_a = fetch_count_one(u1, u2, u3)
+      |     cnt_b = fetch_count_two(cnt_a, u4, u5)
+      |     cnt_c = fetch_count_three(cnt_b, u6)
+      | ...
+      count.py:1-5  (cnt_fn_0)
+      count.py:7-11  (cnt_fn_1)
+      count.py:13-17  (cnt_fn_2)
+      count.py:19-23  (cnt_fn_3)
+      count.py:25-29  (cnt_fn_4)
+
+  2x  88 tokens  6 lines  (Python)
+      | tok_a = call_alpha(p1, p2, p3, p4, p5, p6, p7, p8)
+      |     tok_b = call_beta(tok_a, q1, q2, q3, q4, q5, q6, q7)
+      |     tok_c = call_gamma(tok_a, tok_b, r1, r2, r3, r4, r5)
+      | ...
+      tokens.py:1-6  (tok_fn_0)
+      tokens.py:8-13  (tok_fn_1)
+
+  2x  74 tokens  13 lines  (Python)
+      | ln_01 = step_one(a)
+      |     ln_02 = step_two(ln_01)
+      |     ln_03 = step_three(ln_02)
+      | ...
+      lines.py:1-13  (line_fn_0)
+      lines.py:15-27  (line_fn_1)
+[exit 0]

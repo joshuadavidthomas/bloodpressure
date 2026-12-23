@@ -1,0 +1,354 @@
+/// The `bp` command line: every command, option, and line of help.
+namespace bp
+
+/// The backpressure release this is a port of, marked as a build of its own.
+pub const VERSION: str = "0.3.0-blood"
+
+pub const LONG_VERSION: str = "$VERSION (packs from $PACK_REF)"
+
+priv fn color_arg() -> Arg {
+    Arg {
+        long: "color", value: "COLOR", help: "Control ANSI color output", default: "auto"
+        kind: .Choice { of: [Choice { name: "auto" }, Choice { name: "always" }, Choice { name: "never" }] }
+    }
+}
+
+priv fn flag(long: str, help: str) -> Arg { Arg { long: long.clone(), help: help.clone() } }
+
+priv fn option(long: str, value: str, help: str) -> Arg { Arg { long: long.clone(), value: value.clone(), help: help.clone() } }
+
+/// An option of `bp report` whose value is a number and that needs `--by`.
+priv fn min_arg(long: str, help: str) -> Arg { Arg { kind: .Whole, needs: "by", ..option(long, "N", help) } }
+
+priv fn paths_arg(help: str) -> Arg { Arg { value: "PATH", many: true, help: help.clone() } }
+
+priv fn choice(name: str, help: str) -> Choice { Choice { name: name.clone(), help: help.clone() } }
+
+priv fn metric_choices() -> Vec<Choice> {
+    [
+        choice("cognitive", "Sonar-style control-flow complexity weighted by nesting depth")
+        choice("cyclomatic", "Decision points plus 1 (branches, loops, cases, catches, logical operators)")
+        choice("nesting", "Maximum control-flow nesting depth inside a function")
+        choice("npath", "Distinct acyclic execution paths through a function (sequential branches multiply)")
+        choice("exits", "Explicit return/throw/raise exits (minimum 1 per function)")
+        choice("lines", "Total line span")
+    ]
+}
+
+priv fn config_arg() -> Arg { option("config", "FILE", "Path to a backpressure TOML config defining external languages") }
+
+priv fn lang_arg() -> Arg {
+    Arg { many: true, commas: true, ..option("lang", "LANG", "Filter to specific language(s), e.g. --lang rust --lang contract") }
+}
+
+priv fn glob_arg() -> Arg {
+    Arg { short: "g", many: true, ..option("glob", "GLOB", "Include or exclude files using ripgrep-style globs (prefix with `!` to exclude)") }
+}
+
+priv fn exclude_arg() -> Arg {
+    Arg { many: true, ..option("exclude", "GLOB", "Exclude files matching a glob pattern (shorthand for `--glob '!PATTERN'`)") }
+}
+
+priv fn threads_arg() -> Arg {
+    Arg { short: "j", kind: .Positive, ..option("threads", "N", "Number of threads used to analyze files (default: chosen from available CPU cores)") }
+}
+
+priv fn json_arg() -> Arg { flag("json", "Output machine-readable JSON") }
+
+priv fn top_arg() -> Arg { Arg { kind: .Whole, bars: "all", ..option("top", "N", "Number of rows to show (default: 10, or every row with --json)") } }
+
+priv fn all_arg() -> Arg { flag("all", "Show every row") }
+
+priv fn min_tokens_arg() -> Arg {
+    Arg { kind: .Whole, ..option("min-tokens", "N", "Smallest duplicate to report, in tokens (default: 35, or `[duplicates].min_tokens`)") }
+}
+
+priv fn min_lines_arg() -> Arg {
+    Arg { kind: .Whole, ..option("min-lines", "N", "Smallest duplicate to report, in lines (default: 4, or `[duplicates].min_lines`)") }
+}
+
+priv fn snippet_arg() -> Arg { flag("snippet", "Show the first 3 lines of each duplicated block under its cluster") }
+
+priv fn normalized_arg() -> Arg {
+    flag("normalized", "Also match code containing a branch, loop, or other control flow whose copies differ only in identifier names or literal values (default: `[duplicates].normalized`)")
+}
+
+/// The whole command line. Options are in the order help lists them.
+pub fn bp_command() -> CommandSpec {
+    CommandSpec {
+        name: "bp"
+        about: "Code complexity backpressure via Tree-sitter"
+        long_about: "Code complexity backpressure via Tree-sitter.\n\nbp is triage, not a score to chase: judge clarity from the code itself. Inherently algorithmic code (parsers, state machines, layout engines) legitimately scores high—leave it intact when it reads cleanly."
+        after: ROOT_HELP
+        version: "bp $LONG_VERSION"
+        args: [color_arg()]
+        commands: [report_command(), duplicates_command(), hotspots_command(), explain_command(), diff_command(), lang_command(), skill_command(), self_command()]
+    }
+}
+
+priv fn report_command() -> CommandSpec {
+    CommandSpec {
+        name: "report"
+        about: "Where is the complexity? Totals for the codebase, or with `--by` its worst directories, files, or functions, or how many functions are in each range of each metric"
+        after: REPORT_HELP
+        args: [
+            paths_arg("Files or directories to analyze (defaults to current directory)")
+            Arg {
+                kind: .Choice { of: [
+                    choice("dir", "One row per directory")
+                    choice("file", "One row per file")
+                    choice("function", "One row per function, with its `file:line`")
+                    choice("range", "One row per range of each metric, with how many functions are in it")
+                ] }
+                ..option("by", "UNIT", "List the worst directories, files, or functions, or count the functions in each range of each metric, instead of the totals")
+            }
+            Arg { needs: "by", kind: .Choice { of: metric_choices() }, ..option("sort", "METRIC", "Metric that ranks directories, files, or functions, highest first (default: cognitive)") }
+            Arg { needs: "by", ..top_arg() }
+            Arg { needs: "by", ..all_arg() }
+            min_arg("min-cognitive", "Only include functions, or files with a function, of cognitive complexity >= N. Several `--min-*` options must all hold for the same function")
+            min_arg("min-cyclomatic", "Only include functions, or files with a function, of cyclomatic complexity >= N")
+            min_arg("min-nesting", "Only include functions, or files with a function, nested >= N levels deep")
+            min_arg("min-exits", "Only include functions, or files with a function, with >= N exits")
+            color_arg()
+            min_arg("min-lines", "Only include functions, or files with a function, >= N lines long")
+            Arg { kind: .Positive, ..min_arg("depth", "How many path components name a directory in `--by dir` (default: 2)") }
+            config_arg()
+            lang_arg()
+            glob_arg()
+            exclude_arg()
+            threads_arg()
+            json_arg()
+        ]
+    }
+}
+
+priv fn duplicates_command() -> CommandSpec {
+    CommandSpec {
+        name: "duplicates"
+        about: "What code is repeated? Each duplicated block and every place it occurs, or the files with the most of it with `--by file`"
+        after: DUPLICATES_HELP
+        args: [
+            paths_arg("Files or directories to analyze (defaults to current directory)")
+            Arg {
+                default: "cluster"
+                kind: .Choice { of: [choice("cluster", "Each repeated block, with every place it occurs"), choice("file", "Each file, with how much of it is duplicated")] }
+                ..option("by", "UNIT", "What to list")
+            }
+            Arg {
+                kind: .Choice { of: [
+                    choice("impact", "Total duplicated tokens `(occurrences - 1) * tokens`")
+                    choice("tokens", "Token count per occurrence")
+                    choice("lines", "Line span per occurrence")
+                    choice("count", "Number of occurrences in the cluster")
+                ] }
+                ..option("sort", "KEY", "What ranks the rows of `--by cluster`, highest first (default: impact)")
+            }
+            top_arg()
+            all_arg()
+            min_tokens_arg()
+            min_lines_arg()
+            snippet_arg()
+            normalized_arg()
+            color_arg()
+            config_arg()
+            lang_arg()
+            glob_arg()
+            exclude_arg()
+            threads_arg()
+            json_arg()
+        ]
+    }
+}
+
+priv fn hotspots_command() -> CommandSpec {
+    CommandSpec {
+        name: "hotspots"
+        about: "Which complex files change most often? Ranks files by git commits times complexity"
+        after: HOTSPOTS_HELP
+        args: [
+            paths_arg("Files or directories to analyze (defaults to current directory)")
+            Arg { default: "90d", ..option("since", "WINDOW", "Git history window for commit counts (e.g. `30d`, `90d`, `6m`, `1y`, or any `git log --since` expression)") }
+            Arg {
+                default: "hotspot"
+                kind: .Choice { of: [
+                    choice("hotspot", "Churn-weighted score (`commits * max_cognitive`)")
+                    choice("churn", "Git commit count within the `--since` window")
+                    choice("cognitive", "Highest single-function cognitive complexity in the file")
+                    choice("cyclomatic", "Highest single-function cyclomatic complexity in the file")
+                    choice("nesting", "Maximum control-flow nesting depth in the file")
+                    choice("lines", "Total line count in the file")
+                ] }
+                ..option("sort", "SORT", "What ranks the files, highest first")
+            }
+            top_arg()
+            all_arg()
+            config_arg()
+            lang_arg()
+            glob_arg()
+            exclude_arg()
+            color_arg()
+            threads_arg()
+            json_arg()
+        ]
+    }
+}
+
+priv fn explain_command() -> CommandSpec {
+    CommandSpec {
+        name: "explain"
+        about: "Why does a function score high? Attributes its score line by line (`<FILE>` or `<FILE>:<LINE>`)"
+        after: EXPLAIN_HELP
+        args: [
+            Arg { value: "TARGET", required: true, help: "File (`<FILE>`) or file with 1-indexed line (`<FILE>:<LINE>`) to explain" }
+            Arg { short: "f", many: true, ..option("function", "NAME", "Filter to specific function name(s); repeatable") }
+            config_arg()
+            option("lang", "LANG", "Override language detection for `<TARGET>` (canonical slug or alias)")
+            Arg { default: "cognitive", kind: .Choice { of: metric_choices() }, ..option("sort", "SORT", "Sort key when explaining multiple functions in a file") }
+            Arg { kind: .Whole, ..option("top", "N", "Limit number of functions shown") }
+            json_arg()
+            color_arg()
+        ]
+    }
+}
+
+priv fn diff_command() -> CommandSpec {
+    CommandSpec {
+        name: "diff"
+        about: "Did a change make the code worse? Complexity changes and new duplicates against a git ref or range (`REF`, `BASE..HEAD`, `BASE...HEAD`)"
+        after: DIFF_HELP
+        args: [
+            Arg { value: "REF", default: "HEAD", help: "Git ref or range to compare (`REF` vs working tree, `BASE..HEAD`, or `BASE...HEAD`)" }
+            Arg { last: true, ..paths_arg("Files or directories to compare (defaults to current directory)") }
+            Arg { default: "cognitive", kind: .Choice { of: metric_choices() }, ..option("sort", "SORT", "Metric that ranks the functions, highest first") }
+            Arg { kind: .Whole, ..option("top", "N", "Limit how many functions and duplicates are shown (default: all of them)") }
+            min_tokens_arg()
+            min_lines_arg()
+            snippet_arg()
+            normalized_arg()
+            config_arg()
+            lang_arg()
+            color_arg()
+            glob_arg()
+            exclude_arg()
+            threads_arg()
+            json_arg()
+        ]
+    }
+}
+
+priv fn reinstall_arg(help: str) -> Arg { Arg { alias: "force", ..flag("reinstall", help) } }
+
+priv fn lang_command() -> CommandSpec {
+    CommandSpec {
+        name: "lang"
+        about: "Manage language packs (`add`, `list`, `remove`, `update`, `init`, `cache`). No need to check them first: analysis commands name any missing pack and how to add it"
+        args: [color_arg()]
+        commands: [
+            CommandSpec {
+                name: "add"
+                about: "Install official language packs by name, or a pack from a local directory or git repository"
+                after: LANG_ADD_HELP
+                args: [
+                    Arg { value: "NAME", many: true, required: true, unless: ["path", "git"], kind: .CatalogPack, help: "Official pack names or aliases (see `bp lang list --available`)" }
+                    Arg { many: true, ..option("path", "DIR", "Install a pack from a local directory containing `pack.toml`; repeatable") }
+                    Arg { many: true, ..option("git", "URL", "Install a pack from a git repository URL; repeatable") }
+                    reinstall_arg("Rebuild and reinstall even if the pack is already up to date")
+                    color_arg()
+                ]
+            }
+            CommandSpec {
+                name: "list"
+                about: "List installed language packs (`--available` catalog packs, or `--active` languages)"
+                after: LANG_LIST_HELP
+                args: [
+                    Arg { bars: "active", ..flag("available", "Show all packs available in the official catalog") }
+                    flag("active", "Show every language active here, including ones defined in `.bp.toml` or `--config`")
+                    Arg { needs: "active", ..config_arg() }
+                    color_arg()
+                ]
+            }
+            CommandSpec {
+                name: "remove"
+                about: "Remove one or more installed language packs"
+                args: [Arg { value: "NAME", many: true, required: true, kind: .PackName }, color_arg()]
+            }
+            CommandSpec {
+                name: "update"
+                about: "Update installed language packs (all if none specified)"
+                after: LANG_UPDATE_HELP
+                args: [
+                    Arg { value: "NAME", many: true, kind: .PackName }
+                    reinstall_arg("Rebuild and reinstall even if packs match the latest manifest")
+                    color_arg()
+                ]
+            }
+            CommandSpec {
+                name: "init"
+                about: "Scaffold a starter language pack directory (`pack.toml` + `.scm` query)"
+                after: LANG_INIT_HELP
+                args: [
+                    Arg { value: "DIR", required: true, help: "Directory to create the pack in" }
+                    Arg { kind: .PackName, ..option("name", "NAME", "Pack name (defaults to directory name)") }
+                    color_arg()
+                ]
+            }
+            CommandSpec {
+                name: "cache"
+                about: "Maintain the git grammar cache (`clean`, `prune`)"
+                args: [color_arg()]
+                commands: [
+                    plain_command("clean", "Remove all cached grammar repositories and checkouts", "")
+                    plain_command("prune", "Remove obsolete cache buckets while keeping the active git cache", "")
+                ]
+            }
+        ]
+    }
+}
+
+priv fn plain_command(name: str, about: str, after: str) -> CommandSpec {
+    CommandSpec { name: name.clone(), about: about.clone(), after: after.clone(), args: [color_arg()] }
+}
+
+priv fn skill_command() -> CommandSpec {
+    CommandSpec {
+        name: "skill"
+        about: "Manage the companion agent skill (`install`, `show`, `status`, `remove`)"
+        args: [color_arg()]
+        commands: [
+            plain_command("install", "Install or update the skill for Claude Code and for agents that read `~/.agents/skills`", "")
+            plain_command("show", "Print the embedded `SKILL.md`", "")
+            plain_command("status", "Show where the skill is installed and whether it matches this `bp`", "")
+            plain_command("remove", "Remove the skill from every location `bp skill install` writes to", "")
+        ]
+    }
+}
+
+priv fn self_command() -> CommandSpec {
+    CommandSpec {
+        name: "self"
+        about: "Check for and install new releases of bp (`check`, `update`)"
+        after: SELF_HELP
+        args: [color_arg()]
+        commands: [
+            plain_command("check", "Compare this bp with the latest stable release", SELF_CHECK_HELP)
+            plain_command("update", "Replace this bp with the latest stable release, then update installed language packs", SELF_UPDATE_HELP)
+        ]
+    }
+}
+
+pub fn Matches.color(m: Matches) -> ColorMode {
+    match m.text("color") ?? "auto" {
+        "always" => .Always
+        "never" => .Never
+        _ => .Auto
+    }
+}
+
+/// Why a command failed, which decides `bp`'s exit status: 1 when it could not do what was
+/// asked, 2 when an argument named something that does not exist.
+pub struct Failure { message: str, code: i32 = 1 }
+
+pub fn usage_failure(message: str) -> Failure { Failure { message: message.clone(), code: 2 } }
+
+/// A command's result: what to print, and the exit status.
+pub struct Output { text: str = "", code: i32 = 0 }

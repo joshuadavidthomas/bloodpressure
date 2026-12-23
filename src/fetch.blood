@@ -1,0 +1,258 @@
+/// Fetching packs and grammar sources with git, and the cache grammars are kept in.
+namespace bp
+
+/// The directory in the cache that this layout uses. `bp lang cache prune` removes any other.
+pub const GIT_CACHE: str = "git-v0"
+
+/// Variables a surrounding git hook sets, which would point these commands at its repository.
+priv const HOOK_VARIABLES: [str; 6] = [
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR"
+]
+
+/// What installing needs from the environment, read once because the threads that install can't.
+pub struct Surroundings {
+    /// The environment to run git in: it never waits for a password.
+    git: Vec<str>
+    temp: str
+    cache: Option<str>
+    /// `CC` and `BP_LANG_REGISTRY`.
+    compiler: Option<str>
+    registry: Option<str>
+}
+
+pub fn read_surroundings() -> Surroundings needs { std.sys.Env } {
+    let git: Vec<str> = ["GIT_TERMINAL_PROMPT=0"]
+    for (name, value) in std.sys.Env.vars() {
+        let from_hook = false
+        for known in HOOK_VARIABLES { if name == known { from_hook = true } }
+        if name != "GIT_TERMINAL_PROMPT" && !from_hook { git.push("$name=$value") }
+    }
+    Surroundings {
+        git, temp: std.sys.temp_dir_for(std.path.host_flavor())
+        cache: try { .Some(cache_dir()?) } catch { Error { .. } => .None }
+        compiler: std.sys.Env.var_non_empty("CC"), registry: std.sys.Env.var_non_empty("BP_LANG_REGISTRY")
+    }
+}
+
+/// Runs git in `cwd`, or here when it is empty, and returns what it printed, trimmed. Keeps a
+/// password in `url` out of errors.
+pub fn fetch_git(s: Surroundings, cwd: str, args: Vec<str>, url: str) -> str needs { std.sys.Process } fails { Error } {
+    let cmd = std.sys.command("git")
+    for arg in args { cmd.args.push(arg.clone()) }
+    cmd.cwd = cwd.clone()
+    cmd.env = .Some(s.git.clone())
+    let out = try { std.sys.run_bytes(cmd, 0)? } catch { e => fail git_io_error(e) }
+    if out.spawn is .Some(e) { fail git_io_error(e) }
+    if out.status is .Code { code: 0 } { return std.text.from_utf8_lossy(out.stdout).trim().clone() }
+    let command = scrub(std.text.join(args, " "), url)
+    let detail = scrub(std.text.from_utf8_lossy(out.stderr).trim(), url)
+    fail Error { message: "git command `git $command` failed: $detail" }
+}
+
+priv fn git_works(s: Surroundings, cwd: str, args: Vec<str>) -> Option<str> needs { std.sys.Process } {
+    try { .Some(fetch_git(s, cwd, args, "")?) } catch { Error { .. } => .None }
+}
+
+priv fn scrub(text: str, url: str) -> str { if url.is_empty() { text.clone() } else { text.replace(url, without_password(url)) } }
+
+/// `url` without the `user:password@` it may have.
+priv fn without_password(url: str) -> str {
+    let .Some(at) = find_text(url, "://") else { return url.clone() }
+    let from = at + 3
+    let end = from
+    let host = from
+    while end < url.len() && url.byte(end) != '/' {
+        if url.byte(end) == '@' { host = end + 1 }
+        end += 1
+    }
+    "${url[0..from]}${url[host..url.len()]}"
+}
+
+/// One spelling for every way to write a repository's address, to name its cache with.
+pub fn canonical_repo(raw: str) -> str {
+    let url = without_password(raw)
+    for mark in ["#", "?"] { if find_text(url, mark) is .Some(at) { url = url[0..at].clone() } }
+    while url.ends_with("/") { url = url[0..url.len() - 1].clone() }
+    if url.ends_with(".git") { url = url[0..url.len() - 4].clone() }
+    if find_text(url, "://") is .Some(at) && find_text(url[at + 3..url.len()], "/") is .Some(slash) {
+        if url[at + 3..at + 3 + slash].clone().ascii_lower_str() == "github.com" { return url.ascii_lower_str() }
+    }
+    url
+}
+
+/// What a grammar's `rev` names.
+priv enum Revision { Default, Ref { name: str }, Commit { sha: str }, MaybeCommit { text: str }, BranchOrTag { name: str } }
+
+priv fn classify(raw: str) -> Revision {
+    let rev: str = raw.trim().clone()
+    if rev.is_empty() || rev == "HEAD" { return .Default }
+    if rev.starts_with("refs/") { return Revision.Ref { name: rev } }
+    if rev.len() == 40 && is_hex(rev) { return Revision.Commit { sha: rev } }
+    if rev.len() >= 7 && is_hex(rev) { return Revision.MaybeCommit { text: rev } }
+    Revision.BranchOrTag { name: rev }
+}
+
+pub fn is_hex(text: str) -> bool {
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')) { return false }
+    }
+    true
+}
+
+/// Checks out `rev` of `repo` in the cache at `root`, and returns the directory.
+pub fn cached_checkout(s: Surroundings, root: str, repo: str, rev: str) -> str
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { Error }
+{
+    make_dirs(root)?
+    mark_cache(root)
+    mark_ignored(root)
+    let git_root = join(root, GIT_CACHE)
+    let canonical = canonical_repo(repo)
+    let key = short_sha256(canonical)
+    // One process at a time per repository, so that installs in parallel take turns.
+    let lock = take_lock(join(git_root, "locks/$key.lock"), canonical)?
+    defer std.sys.Fs.close_quiet(move lock)
+    let db = join(git_root, "db/$key")
+    let oid = fetch_commit(s, db, repo, rev)?
+    let short = fetch_git(s, db, ["--git-dir=.git", "rev-parse", "--short=12", oid.clone()], "")?
+    let checkout = join(git_root, "checkouts/$key/$short")
+    check_out(s, db, key, checkout, "$checkout.ok", oid)?
+    checkout
+}
+
+/// Brings `rev` into the repository at `db` and returns its commit. Goes without the network when
+/// the commit is there already, and starts over when the repository is broken.
+priv fn fetch_commit(s: Surroundings, db: str, repo: str, rev: str) -> str needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let wanted = classify(rev)
+    if is_repo(s, db) {
+        if wanted is .Commit { sha } && git_works(s, db, ["--git-dir=.git", "rev-parse", "--verify", "$sha^0"]) is .Some(found) {
+            if found.ascii_lower_str() == sha.ascii_lower_str() { return found }
+        }
+        try { return fetch_revision(s, db, repo, wanted)? } catch { Error { .. } => remove_all(db)? }
+    }
+    make_dirs(db)?
+    let _ = fetch_git(s, db, ["init", "-q"], "")?
+    fetch_revision(s, db, repo, wanted)?
+}
+
+/// Whether `dir` itself is a git repository, whatever it is inside of.
+priv fn is_repo(s: Surroundings, dir: str) -> bool needs { std.sys.Fs, std.sys.Process } {
+    is_dir(join(dir, ".git")) && git_works(s, dir, ["--git-dir=.git", "rev-parse", "--git-dir"]) is .Some(_)
+}
+
+priv fn fetch_revision(s: Surroundings, db: str, repo: str, wanted: Revision) -> str needs { std.sys.Process } fails { Error } {
+    match wanted {
+        .Default => {
+            fetch_ref(s, db, repo, "+HEAD:refs/remotes/origin/HEAD")?
+            commit_of(s, db, "refs/remotes/origin/HEAD")?
+        }
+        .Ref { name } => {
+            fetch_ref(s, db, repo, "+$name:$name")?
+            commit_of(s, db, name)?
+        }
+        .Commit { sha } => {
+            // Some servers refuse a commit that no branch or tag points at.
+            try { fetch_ref(s, db, repo, "+$sha:refs/commit/$sha")? } catch { Error { .. } => fetch_everything(s, db, repo)? }
+            commit_of(s, db, sha)?
+        }
+        .BranchOrTag { name } => {
+            let tagged = try {
+                fetch_ref(s, db, repo, "+refs/tags/$name:refs/remotes/origin/tags/$name")?
+                true
+            } catch { Error { .. } => false }
+            if tagged { return commit_of(s, db, "refs/remotes/origin/tags/$name")? }
+            fetch_ref(s, db, repo, "+refs/heads/$name:refs/remotes/origin/$name")?
+            commit_of(s, db, "refs/remotes/origin/$name")?
+        }
+        .MaybeCommit { text } => {
+            fetch_everything(s, db, repo)?
+            for name in ["refs/remotes/origin/$text", "refs/remotes/origin/tags/$text"] {
+                try { return commit_of(s, db, name)? } catch { Error { .. } => () }
+            }
+            commit_of(s, db, text)?
+        }
+    }
+}
+
+/// Fetches one ref: only its last commit, unless the server can't do that.
+priv fn fetch_ref(s: Surroundings, db: str, repo: str, spec: str) needs { std.sys.Process } fails { Error } {
+    let shallow = try {
+        let _ = fetch_git(s, db, ["fetch", "--depth=1", "--force", "--update-head-ok", "--no-tags", repo.clone(), spec.clone()], repo)?
+        true
+    } catch { Error { .. } => false }
+    if !shallow { let _ = fetch_git(s, db, ["fetch", "--force", "--update-head-ok", "--no-tags", repo.clone(), spec.clone()], repo)? }
+}
+
+priv fn fetch_everything(s: Surroundings, db: str, repo: str) needs { std.sys.Process } fails { Error } {
+    let args: Vec<str> = ["fetch", "--force", "--update-head-ok", "--tags", repo.clone(), "+refs/heads/*:refs/remotes/origin/*", "+HEAD:refs/remotes/origin/HEAD"]
+    let _ = fetch_git(s, db, args, repo)?
+}
+
+/// The commit `rev` points at, through an annotated tag if need be.
+priv fn commit_of(s: Surroundings, db: str, rev: str) -> str needs { std.sys.Process } fails { Error } {
+    fetch_git(s, db, ["--git-dir=.git", "rev-parse", "--verify", "$rev^0"], "")?
+}
+
+/// Checks `oid` out of `db`. The file `done` is there only while the checkout is whole.
+priv fn check_out(s: Surroundings, db: str, key: str, dir: str, done: str, oid: str) needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    if is_file(done) && is_repo(s, dir) && git_works(s, dir, ["--git-dir=.git", "rev-parse", "--verify", "HEAD^{commit}"]) is .Some(head) {
+        if head.ascii_lower_str() == oid.ascii_lower_str() { return }
+    }
+    remove_all(done)?
+    remove_all(dir)?
+    make_dirs(dir)?
+    let _ = fetch_git(s, dir, ["init", "-q"], "")?
+    // Borrow the objects by a relative path, so that the cache can move, as between CI runs.
+    write_file(join(dir, ".git/objects/info/alternates"), "../../../../../db/$key/.git/objects\n")?
+    let shallow = join(db, ".git/shallow")
+    if is_file(shallow) { copy_to(shallow, join(dir, ".git/shallow"))? }
+    let _ = fetch_git(s, dir, ["reset", "--hard", "-q", oid.clone()], "")?
+    write_file(done, oid)?
+}
+
+/// A tag or branch's own name.
+priv fn short_ref(name: str) -> str {
+    for prefix in ["refs/tags/", "refs/heads/"] { if name.starts_with(prefix) { return name[prefix.len()..name.len()].clone() } }
+    name.clone()
+}
+
+/// Fetches only the directory `path` of `repo` at `rev` into `scratch`, and returns where it is.
+pub fn fetch_dir(s: Surroundings, repo: str, path: str, rev: str, scratch: str) -> str needs { std.sys.Process } fails { Error } {
+    let dir = join(scratch, "registry")
+    let checkout: Vec<str> = ["checkout", "-q"]
+    if classify(rev) is .Commit { sha } {
+        let _ = fetch_git(s, "", ["init", "-q", dir.clone()], "")?
+        let _ = fetch_git(s, dir, ["fetch", "-q", "--depth", "1", "--filter=blob:none", repo.clone(), sha.clone()], repo)?
+        checkout.push("FETCH_HEAD")
+    } else {
+        let args: Vec<str> = ["clone", "-q", "--depth", "1", "--filter=blob:none", "--no-checkout"]
+        let branch: Option<str> = match classify(rev) {
+            .Ref { name } => .Some(short_ref(name))
+            .MaybeCommit { text } => .Some(text.clone())
+            .BranchOrTag { name } => .Some(name.clone())
+            .Default | .Commit { .. } => .None
+        }
+        if branch is .Some(name) {
+            args.push("--branch")
+            args.push(name.clone())
+        }
+        args.push(repo.clone())
+        args.push(dir.clone())
+        let _ = fetch_git(s, "", args, repo)?
+    }
+    let _ = fetch_git(s, dir, ["sparse-checkout", "set", "--cone", path.clone()], repo)?
+    let _ = fetch_git(s, dir, checkout, repo)?
+    join(dir, path)
+}
+
+test "one name per repository" {
+    assert canonical_repo("https://me:secret@GitHub.com/Me/Repo.git/") == "https://github.com/me/repo"
+    assert canonical_repo("https://example.com/Me/Repo?x#y") == "https://example.com/Me/Repo"
+    assert canonical_repo("git@github.com:Me/Repo.git") == "git@github.com:Me/Repo"
+}
+
+test "passwords stay out of messages" {
+    assert scrub("fetch https://me:pw@host/x failed", "https://me:pw@host/x") == "fetch https://host/x failed"
+    assert without_password("https://host/a@b") == "https://host/a@b"
+}

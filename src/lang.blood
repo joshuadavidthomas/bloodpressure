@@ -1,0 +1,467 @@
+/// Languages: their names and file extensions, and the grammar and query behind each one.
+namespace bp
+
+/// A test a pattern's match must pass, such as `(#eq? @name "text")`.
+pub enum Predicate {
+    EqText { capture: u32, text: str, positive: bool, every: bool },
+    EqCapture { left: u32, right: u32, positive: bool, every: bool },
+    Matches { capture: u32, matcher: regex.Matcher, positive: bool, every: bool },
+    AnyOf { capture: u32, texts: Vec<str>, positive: bool },
+}
+
+/// What a query pattern asks for beyond its shape.
+pub struct Pattern {
+    predicates: Vec<Predicate>
+    /// The language `(#set! injection.language "...")` names for embedded content.
+    injection: Option<str>
+    injection_set: bool = false
+    /// `(#set! function.scope "outer")`: skip functions inside another function.
+    outer_only: bool
+}
+
+/// A loaded grammar with its compiled query. Both stay loaded until bp exits.
+pub struct Compiled {
+    grammar: bp.ts.Grammar
+    query: bp.ts.Query
+    captures: Vec<CaptureKind>
+    patterns: Vec<Pattern>
+    has_injections: bool
+    /// What normalized duplicate detection takes each kind of leaf for, by kind id.
+    leaf_kinds: Vec<LeafKind>
+}
+
+/// What kind of leaf `kind_id` is; error nodes have an id past the grammar's own.
+pub fn Compiled.leaf_kind(lang: Compiled, kind_id: u32) -> LeafKind {
+    lang.leaf_kinds.get_cloned(kind_id.to_u64()) ?? LeafKind.Verbatim
+}
+
+/// Whether a language came from an installed pack or a config file.
+@derive(Copy, Eq)
+pub enum Origin { Pack, Config }
+
+/// Where a language stands: its files are read only once a source file needs it.
+pub enum Loading {
+    Waiting { library: str, symbol: str, query: str },
+    Ready { compiled: Compiled },
+    Failed { message: str },
+}
+
+pub struct Language {
+    /// Lowercase identifier, such as `rust`.
+    slug: str
+    display: str
+    origin: Origin
+    extensions: Vec<str>
+    aliases: Vec<str>
+    loading: Loading
+}
+
+/// The slug, capitalized: the display name when a pack or config file gives none.
+pub fn default_display(slug: str) -> str {
+    if slug.is_empty() { return "" }
+    let first = slug.decode_char(0)
+    let out = std.text.upper(slug[0..first.len])
+    out.push(slug[first.len..slug.len()])
+    out
+}
+
+/// The slug as grammars spell it in C: `-` becomes `_`.
+pub fn c_ident(slug: str) -> str { slug.replace("-", "_") }
+
+pub fn default_symbol(slug: str) -> str { "tree_sitter_${c_ident(slug)}" }
+
+/// Every active language, sorted by slug.
+pub struct Registry {
+    languages: Vec<Language>
+    /// Lowercase extension or alias to slug.
+    extensions: Map<str, str>
+    aliases: Map<str, str>
+}
+
+pub fn Registry.new() -> Registry { Registry { languages: [], extensions: Map.new(), aliases: Map.new() } }
+
+/// Adds a language, replacing one with the same slug.
+pub fn Registry.register(mut r: Registry, move lang: Language) {
+    lang.extensions = [normal_extension(ext) for ext in lang.extensions]
+    lang.aliases = [alias.ascii_lower_str() for alias in lang.aliases]
+    r.extensions.retain { _, slug => slug != lang.slug }
+    r.aliases.retain { _, slug => slug != lang.slug }
+    for ext in lang.extensions { r.extensions.insert(ext.clone(), lang.slug.clone()) }
+    r.aliases.insert(lang.slug.clone(), lang.slug.clone())
+    for alias in lang.aliases { r.aliases.insert(alias.clone(), lang.slug.clone()) }
+    let at = 0u64
+    while at < r.languages.len() && r.languages[at].slug < lang.slug { at += 1 }
+    if at < r.languages.len() && r.languages[at].slug == lang.slug {
+        r.languages[at] = move lang
+    } else {
+        r.languages.push(move lang)
+        let i = r.languages.len() - 1
+        while i > at {
+            r.languages.swap(i, i - 1)
+            i -= 1
+        }
+    }
+}
+
+priv fn normal_extension(ext: str) -> str {
+    let i = 0u64
+    while i < ext.len() && ext.byte(i) == '.' { i += 1 }
+    let out: str = ""
+    push_lower(mut out, ext[i..ext.len()])
+    out
+}
+
+/// Writes `text` to `out` with ASCII letters in lower case.
+pub fn push_lower(mut out: str, text: str) {
+    let owned: str = text.clone()
+    out.push(owned.ascii_lower_str())
+}
+
+pub fn Registry.index_of(r: Registry, slug: str) -> Option<u64> {
+    r.languages.find_index { lang => lang.slug == slug }
+}
+
+/// Finds a language by slug or alias, ignoring case.
+pub fn Registry.resolve(r: Registry, name: str) -> Option<u64> {
+    let .Some(slug) = r.aliases.get_view(name.ascii_lower_str()) else { return .None }
+    r.index_of(slug)
+}
+
+/// Finds the language of a file from its extension, skipping minified bundles and `.d.ts`.
+pub fn Registry.for_path(r: Registry, path: str) -> Option<u64> {
+    let name: view str = file_name(path)
+    if is_ignored_bundle(name) { return .None }
+    let .Some(ext) = extension(path) else { return .None }
+    let key: str = ""
+    push_lower(mut key, ext)
+    let .Some(slug) = r.extensions.get_view(key) else { return .None }
+    r.index_of(slug)
+}
+
+pub fn Registry.slugs(r: Registry) -> Vec<str> { [lang.slug.clone() for lang in r.languages] }
+
+pub fn is_ignored_bundle(name: str) -> bool {
+    name.ends_with(".min.js") || name.ends_with(".min.mjs") || name.ends_with(".min.cjs") || name.ends_with(".d.ts")
+}
+
+/// What loading came to, loading the language first if it was still waiting. A failure is kept,
+/// and reported for every file that needs the language.
+priv fn Loading.finish(mut l: Loading, display: str) -> Compiled needs { std.sys.Fs, bp.ts.Native } fails { Error } {
+    if l is .Waiting { library, symbol, query } { l = load_files(display, library, symbol, query) }
+    match l {
+        .Ready { compiled } => compiled.clone()
+        .Failed { message } => fail Error { message: "failed to load language `$display`: $message" }
+        .Waiting { .. } => fail Error { message: "language `$display` was never loaded" }
+    }
+}
+
+priv fn load_files(display: str, library: str, symbol: str, query: str) -> Loading needs { std.sys.Fs, bp.ts.Native } {
+    try {
+        let grammar = load_grammar(display, library, symbol)?
+        Loading.Ready { compiled: compile_language(display, grammar, read_text(query)?)? }
+    } catch {
+        Error { message } => Loading.Failed { message }
+    }
+}
+
+/// The grammar of the language at `i`, loaded if it was not yet.
+pub fn Registry.grammar(mut r: Registry, i: u64) -> bp.ts.Grammar needs { std.sys.Fs, bp.ts.Native } fails { Error } {
+    let display = r.languages[i].display.clone()
+    r.languages[i].loading.finish(display)?.grammar
+}
+
+/// A registry's grammars, while files are measured on many cores: whichever core first needs one
+/// loads it, and the others wait for that. `close` gives them back to the registry.
+pub linear struct Grammars {
+    priv slots: Vec<std.sync.Mutex<Loading>>
+    /// Which slots were tried, to ask without taking the lock.
+    priv tried: Vec<std.sync.Atomic<bool>>
+}
+
+pub fn Grammars.open(mut r: Registry) -> Grammars {
+    let slots: Vec<std.sync.Mutex<Loading>> = []
+    let tried: Vec<std.sync.Atomic<bool>> = []
+    for lang in mut r.languages {
+        tried.push(std.sync.Atomic.new(!(lang.loading is .Waiting { .. })))
+        slots.push(std.sync.Mutex.new(std.mem.replace(mut lang.loading, Loading.Failed { message: "" })))
+    }
+    Grammars { slots: move slots, tried: move tried }
+}
+
+pub fn Grammars.close(move g: Grammars, mut r: Registry) {
+    let Grammars { slots, tried: _ } = move g
+    let i = 0u64
+    for slot in move slots {
+        r.languages[i].loading = std.sync.Mutex.into_inner(move slot)
+        i += 1
+    }
+}
+
+/// The language at `i`, loaded.
+pub fn Grammars.compiled(g: Grammars, r: Registry, i: u64) -> Compiled needs { std.sys.Fs, bp.ts.Native } fails { Error } {
+    let compiled = g.slots[i].with_try { mut loading => loading.finish(r.languages[i].display)? }
+    g.mark(i)
+    compiled
+}
+
+/// Whether `compiled` has the language at `i` ready to give.
+pub fn Grammars.is_loaded(g: Grammars, i: u64) -> bool {
+    let tried: [std.sync.Atomic<bool>] = g.tried
+    tried[i].load(.Acquire)
+}
+
+priv fn Grammars.mark(g: Grammars, i: u64) {
+    let tried: [std.sync.Atomic<bool>] = g.tried
+    tried[i].store(true, .Release)
+}
+
+/// Loads the language at `i`, unless it is loaded or another core is at it, and returns those its
+/// query always embeds.
+pub fn Grammars.load(g: Grammars, r: Registry, i: u64) -> Vec<u64> needs { std.sys.Fs, bp.ts.Native } {
+    let display: view str = r.languages[i].display
+    let loaded: Option<Vec<u64>> = g.slots[i].try_with { mut loading =>
+        if loading is .Waiting { library, symbol, query } {
+            loading = load_files(display, library, symbol, query)
+            embedded_in(loading, r)
+        } else {
+            []
+        }
+    }
+    if loaded is .Some(_) { g.mark(i) }
+    loaded ?? []
+}
+
+/// The languages that a loaded language's query always embeds.
+priv fn embedded_in(loading: Loading, r: Registry) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let .Ready { compiled } = loading else { return out }
+    for pattern in compiled.patterns {
+        if pattern.injection is .Some(name) && r.resolve(name) is .Some(inner) && !out.contains(inner) { out.push(inner) }
+    }
+    out
+}
+
+/// Opens a grammar's shared library and checks that bp can read its ABI version.
+pub fn load_grammar(display: str, library: str, symbol: str) -> bp.ts.Grammar needs { bp.ts.Native } fails { Error } {
+    let grammar = try { bp.ts.Grammar.open(library, symbol)? } catch {
+        bp.ts.GrammarError.Library { detail } => {
+            fail Error { message: "failed to load grammar library $library for `$display`: $detail" }
+        }
+        bp.ts.GrammarError.Symbol { detail } => {
+            fail Error { message: "failed to load symbol `$symbol` from $library for `$display`: $detail" }
+        }
+    }
+    let found = grammar.abi()
+    let (min, max) = bp.ts.abi_range()
+    if found < min || found > max {
+        fail Error { message: "grammar `$display` at $library uses Tree-sitter ABI v$found, but bp supports v$min..=v$max" }
+    }
+    grammar
+}
+
+/// Compiles a language's query and checks its captures and predicates.
+pub fn compile_language(display: str, grammar: bp.ts.Grammar, source: str) -> Compiled needs { bp.ts.Native } fails { Error } {
+    let query = try { bp.ts.Query.new(grammar, source)? } catch {
+        bp.ts.QueryRefused { offset, kind } => {
+            fail Error { message: "invalid tree-sitter query for `$display`: ${query_error(source, offset.to_u64(), kind)}" }
+        }
+    }
+    let names = query.capture_names()
+    let patterns: Vec<Pattern> = []
+    for p in 0u32..query.pattern_count() {
+        patterns.push(try { read_pattern(query.predicates(p), names)? } catch {
+            BadPredicate { why } => {
+                let line = 1 + std.bytes.count_byte(source[0..query.pattern_start(p).to_u64()], '\n')
+                fail Error { message: "invalid tree-sitter query for `$display`: Query error at $line:1. Invalid predicate: $why" }
+            }
+        })
+    }
+    let captures: Vec<CaptureKind> = []
+    for name in names {
+        captures.push(CaptureKind.from_name(name) ?? fail Error {
+            message: "the `$display` query uses unknown capture `@$name`; use a capture from backpressure's vocabulary, or start a helper capture's name with `_`"
+        })
+    }
+    let has_injections = captures.contains(CaptureKind.InjectionContent)
+    let leaf_kinds = [LeafKind.of(name) for name in grammar.symbol_names()]
+    Compiled { grammar, query, captures, patterns, has_injections, leaf_kinds }
+}
+
+/// A predicate bp cannot read.
+priv struct BadPredicate { why: str }
+
+priv fn read_pattern(steps: Vec<bp.ts.PredicateStep>, names: Vec<str>) -> Pattern fails { BadPredicate } {
+    let out = Pattern { predicates: [], injection: .None, outer_only: false }
+    let start = 0u64
+    for i in 0..steps.len() {
+        if !(steps[i] is .Done) { continue }
+        if i > start { read_predicate(steps.view_of()[start..i], names, mut out)? }
+        start = i + 1
+    }
+    out
+}
+
+priv fn read_predicate(p: [bp.ts.PredicateStep], names: Vec<str>, mut out: Pattern) fails { BadPredicate } {
+    let op = match p[0] {
+        .Text(op) => op
+        .Capture(id) => fail BadPredicate { why: "Expected predicate to start with a function name. Got @${names[id.to_u64()]}." }
+        .Done => return
+    }
+    match op {
+        "eq?" | "not-eq?" | "any-eq?" | "any-not-eq?" => {
+            check_count(p, "eq?")?
+            let capture = first_capture(p, "eq?")?
+            let positive = op == "eq?" || op == "any-eq?"
+            let every = op == "eq?" || op == "not-eq?"
+            out.predicates.push(match p[2] {
+                .Capture(right) => Predicate.EqCapture { left: capture, right, positive, every }
+                .Text(text) => Predicate.EqText { capture, text: text.clone(), positive, every }
+                .Done => return
+            })
+        }
+        "match?" | "not-match?" | "any-match?" | "any-not-match?" => {
+            check_count(p, "match?")?
+            let capture = first_capture(p, "match?")?
+            let text = match p[2] {
+                .Text(text) => text
+                .Capture(id) => fail BadPredicate {
+                    why: "Second argument to #match? predicate must be a literal. Got capture @${names[id.to_u64()]}."
+                }
+                .Done => return
+            }
+            let matcher = try { regex.Matcher.compile(text, regex.CompileOptions { budget: .Runtime })? } catch {
+                regex.Refused { .. } => fail BadPredicate { why: "Invalid regex '$text'" }
+            }
+            let positive = op == "match?" || op == "any-match?"
+            let every = op == "match?" || op == "not-match?"
+            out.predicates.push(Predicate.Matches { capture, matcher, positive, every })
+        }
+        "any-of?" | "not-any-of?" => {
+            if p.len < 2 {
+                fail BadPredicate { why: "Wrong number of arguments to #any-of? predicate. Expected at least 1, got ${p.len - 1}." }
+            }
+            let capture = first_capture(p, "any-of?")?
+            let texts: Vec<str> = []
+            for arg in p[2..p.len] {
+                match arg {
+                    .Text(text) => texts.push(text.clone())
+                    .Capture(id) => fail BadPredicate {
+                        why: "Arguments to #any-of? predicate must be literals. Got capture @${names[id.to_u64()]}."
+                    }
+                    .Done => ()
+                }
+            }
+            out.predicates.push(Predicate.AnyOf { capture, texts, positive: op == "any-of?" })
+        }
+        "set!" => {
+            let (key, value) = read_property(p, op, names)?
+            // Only the first one counts, even when it is empty.
+            if key == "injection.language" && !out.injection_set {
+                out.injection_set = true
+                let name = (value ?? "").trim().ascii_lower_str()
+                if !name.is_empty() { out.injection = .Some(name) }
+            }
+            if key == "function.scope" && value is .Some(text) && text == "outer" { out.outer_only = true }
+        }
+        "is?" | "is-not?" => { let _ = read_property(p, op, names)? }
+        _ => ()
+    }
+}
+
+priv fn check_count(p: [bp.ts.PredicateStep], op: str) fails { BadPredicate } {
+    if p.len != 3 {
+        fail BadPredicate { why: "Wrong number of arguments to #$op predicate. Expected 2, got ${p.len - 1}." }
+    }
+}
+
+priv fn first_capture(p: [bp.ts.PredicateStep], op: str) -> u32 fails { BadPredicate } {
+    match p[1] {
+        .Capture(id) => id
+        .Text(text) => fail BadPredicate {
+            why: "First argument to #$op predicate must be a capture name. Got literal \"$text\"."
+        }
+        .Done => 0
+    }
+}
+
+/// Reads the key and value of a `set!`, `is?`, or `is-not?` directive.
+priv fn read_property(p: [bp.ts.PredicateStep], op: str, names: Vec<str>) -> (str, Option<str>) fails { BadPredicate } {
+    let args = p.len - 1
+    if args == 0 || args > 3 {
+        fail BadPredicate { why: "Wrong number of arguments to $op predicate. Expected 1 to 3, got $args." }
+    }
+    let seen_capture = false
+    let key: Option<str> = .None
+    let value: Option<str> = .None
+    for arg in p[1..p.len] {
+        match arg {
+            .Capture(id) => {
+                if seen_capture {
+                    fail BadPredicate {
+                        why: "Invalid arguments to $op predicate. Unexpected second capture name @${names[id.to_u64()]}"
+                    }
+                }
+                seen_capture = true
+            }
+            .Text(text) => {
+                if key is .None {
+                    key = .Some(text.clone())
+                } else if value is .None {
+                    value = .Some(text.clone())
+                } else {
+                    fail BadPredicate { why: "Invalid arguments to $op predicate. Unexpected third argument @$text" }
+                }
+            }
+            .Done => ()
+        }
+    }
+    let .Some(name) = key else { fail BadPredicate { why: "Invalid arguments to $op predicate. Missing key argument" } }
+    (name, value)
+}
+
+/// Describes a query Tree-sitter refused, in the words of its Rust binding.
+priv fn query_error(source: str, offset: u64, kind: u32) -> str {
+    let row = 0u64
+    let line_start = 0u64
+    let line: Option<str> = .None
+    for text in std.text.lines(source) {
+        let line_end = line_start + text.len() + 1
+        if line_end > offset {
+            line = .Some(text.clone())
+            break
+        }
+        line_start = line_end
+        row += 1
+    }
+    let col = offset - std.num.min(line_start, offset)
+    let what = match kind {
+        2 => "Invalid node type ${quoted_name(source, offset)}"
+        3 => "Invalid field name ${quoted_name(source, offset)}"
+        4 => "Invalid capture name ${quoted_name(source, offset)}"
+        6 => return "Incompatible language version"
+        _ => {
+            let where_ = if line is .Some(text) { "$text\n${std.text.repeat(" ", col)}^" } else { "Unexpected EOF" }
+            if kind == 5 { "Impossible pattern:\n$where_" } else { "Invalid syntax:\n$where_" }
+        }
+    }
+    "Query error at ${row + 1}:${col + 1}. $what"
+}
+
+/// The name at `offset` in a query, in quotes.
+priv fn quoted_name(source: str, offset: u64) -> str {
+    let b: [u8] = source
+    let in_quotes = offset > 0 && b[offset - 1] == '"'
+    let end = offset
+    let escaped = false
+    while end < b.len {
+        let c = b[end]
+        if in_quotes {
+            if c == '"' && !escaped { break }
+            escaped = c == '\\' && !escaped
+        } else if c < 128 && !std.text.is_ascii_alnum(c) && c != '_' && c != '-' {
+            break
+        }
+        end += 1
+    }
+    "\"${source[offset..end]}\""
+}

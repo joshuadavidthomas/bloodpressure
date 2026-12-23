@@ -1,0 +1,238 @@
+$ bp explain lookup.py
+lookup  lookup.py:1-2
+  cog 2 · cyc 3 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  2     -    -    0      return  return (x.get("a") or {}).get("b") or {}
+  2     +1   +1   0      or      return (x.get("a") or {}).get("b") or {}
+  2     +1   +1   0      or      return (x.get("a") or {}).get("b") or {}
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 2,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 1,
+        "lines": 2,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "lookup",
+      "file": "lookup.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 2,
+      "lines": 2,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 2,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 1,
+        "lines": 2,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "lookup",
+      "worst_file": "lookup.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "lookup.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 2,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 2,
+      "max_cognitive": 2,
+      "max_cyclomatic": 3,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

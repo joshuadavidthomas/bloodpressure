@@ -1,0 +1,299 @@
+$ bp explain sample.rs
+complex_rust  sample.rs:22-43
+  cog 16 · cyc 12 · nest 3 · npath 24 · exits 3 · lines 22
+
+  line  cog       cyc  depth     role      source
+  23    +1        +1   1         for       'outer: for &item in items {
+  24    +2 (1+1)  +1   2         if        if a && b && c || item > 10 {
+  24    +1        +1   2         ||        if a && b && c || item > 10 {
+  24    +1        +1   2         &&        if a && b && c || item > 10 {
+  24    -         +1   2         &&        if a && b && c || item > 10 {
+  25    +1        -    2         continue  continue 'outer;
+  26    +1        +1   2         else if   } else if item < 0 {
+  27    +3 (1+2)  -    3 (peak)  match     match item {
+  28    -         +1   3         arm       -1 => return -1,
+  28    -         -    3         return    -1 => return -1,
+  29    -         +1   3         arm       -2 => break 'outer,
+  29    +1        -    3         break     -2 => break 'outer,
+  36    -         -    1         closure   .map(|&x| if x > 0 { x } else { 0 })
+  36    +2 (1+1)  +1   2         if        .map(|&x| if x > 0 { x } else { 0 })
+  36    +1        -    2         else      .map(|&x| if x > 0 { x } else { 0 })
+  38    +1        +1   0         ||        let simple_closure = items.iter().any(|&x| x == 1 || x == 2);
+  39    +1        +1   1         if        if simple_closure {
+  40    -         -    1         return    return mapped;
+  42    -         -    0         return    return 0;
+
+cost_bad  sample.rs:6-20
+  cog 9 · cyc 4 · nest 3 · npath 4 · exits 5 · lines 15
+
+  line  cog       cyc  depth     role    source
+  7     +1        +1   1         if      if paid {
+  8     +2 (1+1)  +1   2         if      if in_stock {
+  9     +3 (1+2)  +1   3 (peak)  if      if express {
+  10    -         -    3         return  return 20;
+  11    +1        -    3         else    } else {
+  12    -         -    3         return  return 5;
+  14    +1        -    2         else    } else {
+  15    -         -    2         return  return 0;
+  17    +1        -    1         else    } else {
+  18    -         -    1         return  return 0;
+
+linear  sample.rs:2-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 43,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 3,
+        "lines": 43,
+        "avg_cognitive": 8.333333333333334,
+        "max_cognitive": 16,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 25,
+      "avg": 8.333333333333334,
+      "p50": "9",
+      "p95": "16",
+      "max": "16",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "cyclomatic": {
+      "total": 17,
+      "avg": 5.666666666666667,
+      "p50": "4",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "cost_bad",
+      "worst_file": "sample.rs",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "24",
+      "max": "24",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "exits": {
+      "total": 9,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "cost_bad",
+      "worst_file": "sample.rs",
+      "worst_line": 6
+    },
+    "lines": {
+      "total": 40,
+      "avg": 13.333333333333334,
+      "p50": "15",
+      "p95": "22",
+      "max": "22",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    }
+  },
+  "functions": [
+    {
+      "name": "complex_rust",
+      "file": "sample.rs",
+      "language": "rust",
+      "line": 22,
+      "end_line": 43,
+      "lines": 22,
+      "cognitive": 16,
+      "cyclomatic": 12,
+      "nesting": 3,
+      "npath": "24",
+      "exits": 3
+    },
+    {
+      "name": "cost_bad",
+      "file": "sample.rs",
+      "language": "rust",
+      "line": 6,
+      "end_line": 20,
+      "lines": 15,
+      "cognitive": 9,
+      "cyclomatic": 4,
+      "nesting": 3,
+      "npath": "4",
+      "exits": 5
+    },
+    {
+      "name": "linear",
+      "file": "sample.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 43,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 3,
+        "lines": 43,
+        "avg_cognitive": 8.333333333333334,
+        "max_cognitive": 16,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 25,
+      "avg": 8.333333333333334,
+      "p50": "9",
+      "p95": "16",
+      "max": "16",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "cyclomatic": {
+      "total": 17,
+      "avg": 5.666666666666667,
+      "p50": "4",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "cost_bad",
+      "worst_file": "sample.rs",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "24",
+      "max": "24",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    },
+    "exits": {
+      "total": 9,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "cost_bad",
+      "worst_file": "sample.rs",
+      "worst_line": 6
+    },
+    "lines": {
+      "total": 40,
+      "avg": 13.333333333333334,
+      "p50": "15",
+      "p95": "22",
+      "max": "22",
+      "worst_function": "complex_rust",
+      "worst_file": "sample.rs",
+      "worst_line": 22
+    }
+  },
+  "files": [
+    {
+      "path": "sample.rs",
+      "language": "rust",
+      "functions": 3,
+      "lines": 43,
+      "code_lines": 40,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 25,
+      "max_cognitive": 16,
+      "max_cyclomatic": 12,
+      "max_nesting": 3,
+      "max_npath": "24",
+      "max_exits": 5
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

@@ -1,0 +1,345 @@
+$ bp explain settings.py
+No functions found in settings.py.
+[exit 0]
+
+$ bp explain views.py
+outer_handler  views.py:1-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 10
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  10    -    -    0         return  return inner_helper(request)
+
+inner_helper  views.py:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+
+direct_post  views.py:12-12
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 34,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 47.05882352941177
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 3,
+        "lines": 34,
+        "avg_cognitive": 0.3333333333333333,
+        "max_cognitive": 1,
+        "duplication_pct": 47.05882352941177
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 1,
+      "avg": 0.3333333333333333,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.3333333333333333,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "1",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "outer_handler",
+      "file": "views.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 10,
+      "lines": 10,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "inner_helper",
+      "file": "views.py",
+      "language": "python",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "direct_post",
+      "file": "views.py",
+      "language": "python",
+      "line": 12,
+      "end_line": 12,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 34,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 47.05882352941177
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 3,
+        "lines": 34,
+        "avg_cognitive": 0.3333333333333333,
+        "max_cognitive": 1,
+        "duplication_pct": 47.05882352941177
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 1,
+      "avg": 0.3333333333333333,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.3333333333333333,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "1",
+      "p95": "10",
+      "max": "10",
+      "worst_function": "outer_handler",
+      "worst_file": "views.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "views.py",
+      "language": "python",
+      "functions": 3,
+      "lines": 19,
+      "code_lines": 18,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    },
+    {
+      "path": "settings.py",
+      "language": "python",
+      "functions": 0,
+      "lines": 15,
+      "code_lines": 14,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 0,
+      "max_nesting": 0,
+      "max_npath": "0",
+      "max_exits": 0
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 30,
+    "duplication_pct": 88.23529411764706
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 56,
+      "lines": 8,
+      "duplicated_tokens": 56,
+      "occurrences": [
+        {
+          "file": "views.py",
+          "start_line": 2,
+          "end_line": 9,
+          "function": "inner_helper"
+        },
+        {
+          "file": "views.py",
+          "start_line": 12,
+          "end_line": 19,
+          "function": "direct_post"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 26,
+      "lines": 7,
+      "duplicated_tokens": 26,
+      "occurrences": [
+        {
+          "file": "settings.py",
+          "start_line": 1,
+          "end_line": 7
+        },
+        {
+          "file": "settings.py",
+          "start_line": 9,
+          "end_line": 15
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  56 tokens  8 lines  (Python)
+      | user_profile = getattr(request.user, 'profile', None)
+      |     client_id = getattr(user_profile, 'client_id', None)
+      |     with propmix_call_context(
+      | ...
+      views.py:2-9  (inner_helper)
+      views.py:12-19  (direct_post)
+
+  2x  26 tokens  7 lines  (Python)
+      | source=PropMixCallSource.INTERACTIVE,
+      | timeout=30,
+      | retries=3,
+      | ...
+      settings.py:1-7
+      settings.py:9-15
+[exit 0]

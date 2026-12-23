@@ -1,0 +1,1115 @@
+$ bp explain 2/keep.rs
+kept  2/keep.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 2/new_caller.py
+moved  2/new_caller.py:1-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  8     -    -    0         return  return 3
+
+fourth  2/new_caller.py:10-17
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  17    -    -    0         return  return 4
+[exit 0]
+
+$ bp explain 2/views.py
+existing_one  2/views.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  9     -    -    0         return  return run_job_one()
+
+existing_two  2/views.py:12-20
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  18    +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  20    -    -    0         return  return run_job_two()
+
+view_a  2/views.py:26-34
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  32    +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  34    -    -    0         return  return 1
+
+unrelated  2/views.py:23-24
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  24    -    -    0      return  return x + 1
+[exit 0]
+
+$ bp explain api_data.py
+api_fetch  api_data.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return serialize_api_data()
+[exit 0]
+
+$ bp explain app.py
+a  app.py:1-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  8     -    -    0         return  return 1
+
+b  app.py:10-17
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  17    -    -    0         return  return 2
+[exit 0]
+
+$ bp explain data.py
+load_data  data.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return query_primary_data()
+[exit 0]
+
+$ bp explain demo.rs
+beta  demo.rs:3-10
+  cog 3 · cyc 3 · nest 2 · npath 3 · exits 2 · lines 8
+
+  line  cog       cyc  depth     role    source
+  4     +1        +1   1         if      if a {
+  5     +2 (1+1)  +1   2 (peak)  if      if b {
+  6     -         -    2         return  return 1;
+  9     -         -    0         return  return 0;
+
+alpha  demo.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain keep.rs
+kept  keep.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain new_caller.py
+moved  new_caller.py:1-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  8     -    -    0         return  return 3
+[exit 0]
+
+$ bp explain new_views.py
+view_b  new_views.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return 2
+
+view_c  new_views.py:12-20
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  18    +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  20    -    -    0         return  return 3
+[exit 0]
+
+$ bp explain other.rs
+other  other.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain session.py
+open_session  session.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return create_session()
+
+close_session  session.py:11-19
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  17    +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  19    -    -    0         return  return finalize_session()
+[exit 0]
+
+$ bp explain skip.rs
+skipped  skip.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain views.py
+existing_one  views.py:1-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  8     -    -    0         return  return run_job_one()
+
+existing_two  views.py:11-18
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  16    +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  18    -    -    0         return  return run_job_two()
+[exit 0]
+
+$ bp explain workspace.py
+load_workspace  workspace.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return fetch_workspace_rows(request)
+
+save_workspace  workspace.py:11-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  12    +1   +1   1 (peak)  if    if payload:
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 25,
+    "files": 15,
+    "lines": 184,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 143,
+      "duplication_pct": 77.71739130434783
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 10,
+        "functions": 19,
+        "lines": 170,
+        "avg_cognitive": 0.9473684210526315,
+        "max_cognitive": 1,
+        "duplication_pct": 84.11764705882354
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 5,
+        "functions": 6,
+        "lines": 14,
+        "avg_cognitive": 0.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 21,
+      "avg": 0.84,
+      "p50": "1",
+      "p95": "1",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 45,
+      "avg": 1.8,
+      "p50": "2",
+      "p95": "2",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.8,
+      "p50": "1",
+      "p95": "1",
+      "max": "2",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 43,
+      "avg": 1.72,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moved",
+      "worst_file": "2/new_caller.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 164,
+      "avg": 6.56,
+      "p50": "8",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "existing_one",
+      "worst_file": "2/views.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "beta",
+      "file": "demo.rs",
+      "language": "rust",
+      "line": 3,
+      "end_line": 10,
+      "lines": 8,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 2
+    },
+    {
+      "name": "moved",
+      "file": "2/new_caller.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "fourth",
+      "file": "2/new_caller.py",
+      "language": "python",
+      "line": 10,
+      "end_line": 17,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_one",
+      "file": "2/views.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_two",
+      "file": "2/views.py",
+      "language": "python",
+      "line": 12,
+      "end_line": 20,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "view_a",
+      "file": "2/views.py",
+      "language": "python",
+      "line": 26,
+      "end_line": 34,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "api_fetch",
+      "file": "api_data.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "a",
+      "file": "app.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "b",
+      "file": "app.py",
+      "language": "python",
+      "line": 10,
+      "end_line": 17,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "load_data",
+      "file": "data.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "moved",
+      "file": "new_caller.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "view_b",
+      "file": "new_views.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "view_c",
+      "file": "new_views.py",
+      "language": "python",
+      "line": 12,
+      "end_line": 20,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "open_session",
+      "file": "session.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "close_session",
+      "file": "session.py",
+      "language": "python",
+      "line": 11,
+      "end_line": 19,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_one",
+      "file": "views.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_two",
+      "file": "views.py",
+      "language": "python",
+      "line": 11,
+      "end_line": 18,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "load_workspace",
+      "file": "workspace.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "save_workspace",
+      "file": "workspace.py",
+      "language": "python",
+      "line": 11,
+      "end_line": 13,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "kept",
+      "file": "2/keep.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "unrelated",
+      "file": "2/views.py",
+      "language": "python",
+      "line": 23,
+      "end_line": 24,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "alpha",
+      "file": "demo.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "kept",
+      "file": "keep.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "other",
+      "file": "other.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "skipped",
+      "file": "skip.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 25,
+    "files": 15,
+    "lines": 184,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 143,
+      "duplication_pct": 77.71739130434783
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 10,
+        "functions": 19,
+        "lines": 170,
+        "avg_cognitive": 0.9473684210526315,
+        "max_cognitive": 1,
+        "duplication_pct": 84.11764705882354
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 5,
+        "functions": 6,
+        "lines": 14,
+        "avg_cognitive": 0.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 21,
+      "avg": 0.84,
+      "p50": "1",
+      "p95": "1",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 45,
+      "avg": 1.8,
+      "p50": "2",
+      "p95": "2",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.8,
+      "p50": "1",
+      "p95": "1",
+      "max": "2",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "3",
+      "worst_function": "beta",
+      "worst_file": "demo.rs",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 43,
+      "avg": 1.72,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moved",
+      "worst_file": "2/new_caller.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 164,
+      "avg": 6.56,
+      "p50": "8",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "existing_one",
+      "worst_file": "2/views.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "demo.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 2
+    },
+    {
+      "path": "2/views.py",
+      "language": "python",
+      "functions": 4,
+      "lines": 34,
+      "code_lines": 26,
+      "comment_lines": 2,
+      "blank_lines": 6,
+      "total_cognitive": 3,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "2/new_caller.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 17,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "app.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 17,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "new_views.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 20,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "session.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 19,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "views.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 18,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "workspace.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 19,
+      "code_lines": 16,
+      "comment_lines": 1,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "api_data.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "data.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "new_caller.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "2/keep.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 1,
+      "code_lines": 1,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "keep.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 1,
+      "code_lines": 1,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "other.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 1,
+      "code_lines": 1,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "skip.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 1,
+      "code_lines": 1,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 15,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 143,
+    "duplication_pct": 77.71739130434783
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 49,
+      "lines": 8,
+      "duplicated_tokens": 490,
+      "occurrences": [
+        {
+          "file": "2/views.py",
+          "start_line": 26,
+          "end_line": 33,
+          "function": "view_a"
+        },
+        {
+          "file": "api_data.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "api_fetch"
+        },
+        {
+          "file": "app.py",
+          "start_line": 1,
+          "end_line": 7,
+          "function": "a"
+        },
+        {
+          "file": "app.py",
+          "start_line": 10,
+          "end_line": 16,
+          "function": "b"
+        },
+        {
+          "file": "data.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "load_data"
+        },
+        {
+          "file": "new_views.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "view_b"
+        },
+        {
+          "file": "new_views.py",
+          "start_line": 12,
+          "end_line": 19,
+          "function": "view_c"
+        },
+        {
+          "file": "session.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "open_session"
+        },
+        {
+          "file": "session.py",
+          "start_line": 11,
+          "end_line": 18,
+          "function": "close_session"
+        },
+        {
+          "file": "workspace.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "load_workspace"
+        },
+        {
+          "file": "workspace.py",
+          "start_line": 12,
+          "end_line": 18,
+          "function": "save_workspace"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 51,
+      "lines": 8,
+      "duplicated_tokens": 306,
+      "occurrences": [
+        {
+          "file": "2/new_caller.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "moved"
+        },
+        {
+          "file": "2/new_caller.py",
+          "start_line": 10,
+          "end_line": 17,
+          "function": "fourth"
+        },
+        {
+          "file": "2/views.py",
+          "start_line": 1,
+          "end_line": 9,
+          "function": "existing_one"
+        },
+        {
+          "file": "2/views.py",
+          "start_line": 12,
+          "end_line": 20,
+          "function": "existing_two"
+        },
+        {
+          "file": "new_caller.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "moved"
+        },
+        {
+          "file": "views.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "existing_one"
+        },
+        {
+          "file": "views.py",
+          "start_line": 11,
+          "end_line": 18,
+          "function": "existing_two"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  11x  49 tokens  8 lines  (Python)
+      | user_profile = getattr(request.user, 'profile', None)
+      | client_id = getattr(user_profile, 'client_id', None)
+      | with propmix_call_context(
+      | ...
+      2/views.py:26-33  (view_a)
+      api_data.py:1-8  (api_fetch)
+      app.py:1-7  (a)
+      app.py:10-16  (b)
+      data.py:1-8  (load_data)
+      new_views.py:1-8  (view_b)
+      new_views.py:12-19  (view_c)
+      session.py:1-8  (open_session)
+      session.py:11-18  (close_session)
+      workspace.py:1-8  (load_workspace)
+      workspace.py:12-18  (save_workspace)
+
+  7x  51 tokens  8 lines  (Python)
+      | account = getattr(request, 'account', None)
+      | tenant = getattr(account, 'tenant_id', None)
+      | with audit_scope(
+      | ...
+      2/new_caller.py:1-8  (moved)
+      2/new_caller.py:10-17  (fourth)
+      2/views.py:1-9  (existing_one)
+      2/views.py:12-20  (existing_two)
+      new_caller.py:1-8  (moved)
+      views.py:1-8  (existing_one)
+      views.py:11-18  (existing_two)
+[exit 0]

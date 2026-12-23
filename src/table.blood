@@ -1,0 +1,114 @@
+/// Reading TOML files, with errors in the words of Rust's toml crate.
+namespace bp
+
+/// A table in a TOML file, whose readers fail with the `failed to parse config` message.
+pub struct TomlTable { path: str, entries: Vec<toml.Entry> }
+
+pub fn parse_toml(text: str, path: str) -> TomlTable fails { Error } {
+    let value = try { toml.parse(text)? } catch {
+        toml.Error { line, col, msg, .. } => fail toml_error(path, toml_position(text, line, col, msg))
+    }
+    if move value is .Table { entries } { return TomlTable { path: path.clone(), entries } }
+    TomlTable { path: path.clone(), entries: [] }
+}
+
+priv fn toml_error(path: str, detail: str) -> Error { Error { message: "failed to parse config $path: $detail" } }
+
+/// Points at the place a document went wrong.
+priv fn toml_position(text: str, line: u64, col: u64, why: str) -> str {
+    let margin = std.text.repeat(" ", "$line".len())
+    let source = std.text.lines(text).get_cloned(line - 1) ?? ""
+    let pointer = std.text.repeat(" ", if col > 0 { col - 1 } else { 0 })
+    "TOML parse error at line $line, column $col\n$margin |\n$line | $source\n$margin | $pointer^\n$why\n"
+}
+
+priv fn TomlTable.wrong(t: TomlTable, key: str, found: toml.Value, expected: str) -> Error {
+    let what = match found {
+        .Str { v } => "string \"$v\""
+        .Int { v } => "integer `$v`"
+        .Float { v } => "floating point `$v`"
+        .Bool { v } => "boolean `$v`"
+        .DateTime { .. } => "datetime"
+        .Array { .. } => "sequence"
+        .Table { .. } => "map"
+    }
+    toml_error(t.path, "invalid type: $what, expected $expected\nin `$key`\n")
+}
+
+priv fn TomlTable.find(t: TomlTable, key: str) -> Option<view toml.Value> {
+    let i = t.entries.find_index { e => e.key == key } ?? return .None
+    .Some(t.entries[i].value)
+}
+
+pub fn TomlTable.has(t: TomlTable, key: str) -> bool { t.entries.any { e => e.key == key } }
+
+pub fn TomlTable.is_text(t: TomlTable, key: str) -> bool { t.find(key) is .Some(.Str { .. }) }
+
+pub fn TomlTable.keys(t: TomlTable) -> Vec<str> { [e.key.clone() for e in t.entries] }
+
+pub fn TomlTable.missing(t: TomlTable, key: str) -> Error { toml_error(t.path, "missing field `$key`\n") }
+
+pub fn TomlTable.text(t: TomlTable, key: str) -> Option<str> fails { Error } {
+    let .Some(value) = t.find(key) else { return .None }
+    if value is .Str { v } { return .Some(v.clone()) }
+    fail t.wrong(key, value, "a string")
+}
+
+pub fn TomlTable.need_text(t: TomlTable, key: str) -> str fails { Error } { t.text(key)? ?? fail t.missing(key) }
+
+pub fn TomlTable.texts(t: TomlTable, key: str) -> Option<Vec<str>> fails { Error } {
+    let .Some(value) = t.find(key) else { return .None }
+    let .Array { items } = value else { fail t.wrong(key, value, "a sequence") }
+    let out: Vec<str> = []
+    for item in items {
+        if item is .Str { v } { out.push(v.clone()) } else { fail t.wrong(key, item, "a string") }
+    }
+    .Some(out)
+}
+
+pub fn TomlTable.whole(t: TomlTable, key: str) -> Option<u64> fails { Error } {
+    let .Some(value) = t.find(key) else { return .None }
+    let .Int { v } = value else { fail t.wrong(key, value, "usize") }
+    if v < 0 { fail toml_error(t.path, "invalid value: integer `$v`, expected usize\nin `$key`\n") }
+    .Some(v.to_u64())
+}
+
+pub fn TomlTable.flag(t: TomlTable, key: str) -> Option<bool> fails { Error } {
+    let .Some(value) = t.find(key) else { return .None }
+    if value is .Bool { v } { return .Some(v) }
+    fail t.wrong(key, value, "a boolean")
+}
+
+pub fn TomlTable.table(t: TomlTable, key: str) -> Option<TomlTable> fails { Error } {
+    let .Some(value) = t.find(key) else { return .None }
+    let .Table { entries } = value else { fail t.wrong(key, value, "a map") }
+    .Some(TomlTable { path: t.path.clone(), entries: entries.clone() })
+}
+
+/// The tables in `languages`, by slug: their names in lowercase, in alphabetical order. Of two
+/// names with one slug, the last in byte order counts.
+pub fn TomlTable.languages(t: TomlTable) -> Vec<(str, TomlTable)> fails { Error } {
+    let out: Vec<(str, TomlTable)> = []
+    let .Some(inner) = t.table("languages")? else { return out }
+    let names = inner.keys()
+    names.sort_by { a, b => a.cmp(b) }
+    for name in names {
+        let table = inner.table(name)? ?? continue
+        let slug = name.ascii_lower_str()
+        out.retain { one => one.0 != slug }
+        out.push((slug, table))
+    }
+    out.sort_by { a, b => a.0.cmp(b.0) }
+    out
+}
+
+/// `text` as a quoted TOML string.
+pub fn toml_quoted(text: str) -> str {
+    "\"${text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")}\""
+}
+
+test "quoted text reads back as it was" {
+    let odd = "C:\\dir \"é✓\"\n\tend"
+    assert toml_quoted("a\"b\\c") == "\"a\\\"b\\\\c\""
+    assert parse_toml("x = ${toml_quoted(odd)}\n", "t")?.need_text("x")? == odd
+}

@@ -1,0 +1,302 @@
+$ bp explain shade.gdshader
+fragment  shade.gdshader:11-24
+  cog 6 · cyc 6 · nest 2 · npath 6 · exits 2 · lines 14
+
+  line  cog       cyc  depth     role     source
+  12    +1        +1   1         if       if (ALPHA < cutoff || !FRONT_FACING) {
+  12    +1        +1   1         ||       if (ALPHA < cutoff || !FRONT_FACING) {
+  13    -         -    1         discard  discard;
+  17    +1        +1   1         while    while (i < 4) {
+  18    +2 (1+1)  +1   2 (peak)  if       if (i > 2 && FRONT_FACING) {
+  18    +1        +1   2         &&       if (i > 2 && FRONT_FACING) {
+
+pick  shade.gdshader:7-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role    source
+  8     -    -    0         return  return flag ? a : b;
+  8     +1   +1   1 (peak)  ?:      return flag ? a : b;
+[exit 0]
+
+$ bp explain shade.gdshaderinc
+shade  shade.gdshaderinc:2-13
+  cog 4 · cyc 5 · nest 1 · npath 8 · exits 2 · lines 12
+
+  line  cog  cyc  depth     role     source
+  3     +1   +1   1 (peak)  if       if (alpha < 0.1 || !active) {
+  3     +1   +1   1         ||       if (alpha < 0.1 || !active) {
+  4     -    -    1         discard  discard;
+  7     +1   +1   1 (peak)  for      for (int i = 0; i < n; i++) {
+  8     +1   +1   1 (peak)  if       if (i > 2) {
+  12    -    -    0         return   return vec4(sum, 0.0, 0.0, 1.0);
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 37,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 2,
+        "functions": 3,
+        "lines": 37,
+        "avg_cognitive": 3.6666666666666665,
+        "max_cognitive": 6,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 11,
+      "avg": 3.6666666666666665,
+      "p50": "4",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 13,
+      "avg": 4.333333333333333,
+      "p50": "5",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "shade",
+      "worst_file": "shade.gdshaderinc",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "12",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    }
+  },
+  "functions": [
+    {
+      "name": "fragment",
+      "file": "shade.gdshader",
+      "language": "gdshader",
+      "line": 11,
+      "end_line": 24,
+      "lines": 14,
+      "cognitive": 6,
+      "cyclomatic": 6,
+      "nesting": 2,
+      "npath": "6",
+      "exits": 2
+    },
+    {
+      "name": "shade",
+      "file": "shade.gdshaderinc",
+      "language": "gdshader",
+      "line": 2,
+      "end_line": 13,
+      "lines": 12,
+      "cognitive": 4,
+      "cyclomatic": 5,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 2
+    },
+    {
+      "name": "pick",
+      "file": "shade.gdshader",
+      "language": "gdshader",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 37,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 2,
+        "functions": 3,
+        "lines": 37,
+        "avg_cognitive": 3.6666666666666665,
+        "max_cognitive": 6,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 11,
+      "avg": 3.6666666666666665,
+      "p50": "4",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 13,
+      "avg": 4.333333333333333,
+      "p50": "5",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "shade",
+      "worst_file": "shade.gdshaderinc",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "12",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "fragment",
+      "worst_file": "shade.gdshader",
+      "worst_line": 11
+    }
+  },
+  "files": [
+    {
+      "path": "shade.gdshader",
+      "language": "gdshader",
+      "functions": 2,
+      "lines": 24,
+      "code_lines": 20,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 7,
+      "max_cognitive": 6,
+      "max_cyclomatic": 6,
+      "max_nesting": 2,
+      "max_npath": "6",
+      "max_exits": 2
+    },
+    {
+      "path": "shade.gdshaderinc",
+      "language": "gdshader",
+      "functions": 1,
+      "lines": 13,
+      "code_lines": 12,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 4,
+      "max_cognitive": 4,
+      "max_cyclomatic": 5,
+      "max_nesting": 1,
+      "max_npath": "8",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

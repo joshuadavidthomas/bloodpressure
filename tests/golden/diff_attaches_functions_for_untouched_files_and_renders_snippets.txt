@@ -1,0 +1,301 @@
+$ bp explain added.py
+added_view  added.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return load_added(added_flag)
+[exit 0]
+
+$ bp explain untouched.py
+existing_view  untouched.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 9
+
+  line  cog  cyc  depth     role  source
+  7     +1   +1   1 (peak)  if    client_id=str(client_id) if client_id else None,
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 12,
+      "duplication_pct": 66.66666666666667
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 66.66666666666667
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 18,
+      "avg": 9.0,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "added_view",
+      "file": "added.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_view",
+      "file": "untouched.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 12,
+      "duplication_pct": 66.66666666666667
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 66.66666666666667
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 18,
+      "avg": 9.0,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "added_view",
+      "worst_file": "added.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "added.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "untouched.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 12,
+    "duplication_pct": 66.66666666666667
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 48,
+      "lines": 6,
+      "duplicated_tokens": 48,
+      "occurrences": [
+        {
+          "file": "added.py",
+          "start_line": 3,
+          "end_line": 8,
+          "function": "added_view"
+        },
+        {
+          "file": "untouched.py",
+          "start_line": 3,
+          "end_line": 8,
+          "function": "existing_view"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  48 tokens  6 lines  (Python)
+      | user_profile = getattr(request.user, 'profile', None)
+      | client_id = getattr(user_profile, 'client_id', None)
+      | with propmix_call_context(
+      | ...
+      added.py:3-8  (added_view)
+      untouched.py:3-8  (existing_view)
+[exit 0]

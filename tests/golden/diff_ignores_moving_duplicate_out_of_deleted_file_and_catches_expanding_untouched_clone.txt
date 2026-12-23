@@ -1,0 +1,285 @@
+$ bp explain untouched.py
+first  untouched.py:1-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  8     -    -    0         return  return 1
+
+second  untouched.py:10-17
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  17    -    -    0         return  return 2
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 94.11764705882354
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 17,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 94.11764705882354
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "first",
+      "file": "untouched.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "second",
+      "file": "untouched.py",
+      "language": "python",
+      "line": 10,
+      "end_line": 17,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 94.11764705882354
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 17,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 94.11764705882354
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "first",
+      "worst_file": "untouched.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "untouched.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 17,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 16,
+    "duplication_pct": 94.11764705882354
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 51,
+      "lines": 8,
+      "duplicated_tokens": 51,
+      "occurrences": [
+        {
+          "file": "untouched.py",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "first"
+        },
+        {
+          "file": "untouched.py",
+          "start_line": 10,
+          "end_line": 17,
+          "function": "second"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  51 tokens  8 lines  (Python)
+      | account = getattr(request, 'account', None)
+      | tenant = getattr(account, 'tenant_id', None)
+      | with audit_scope(
+      | ...
+      untouched.py:1-8  (first)
+      untouched.py:10-17  (second)
+[exit 0]

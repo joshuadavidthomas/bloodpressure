@@ -1,0 +1,478 @@
+$ bp explain full.py
+full_0  full.py:1-11
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  11    -    -    0      return  return 0
+
+full_1  full.py:13-23
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  23    -    -    0      return  return 1
+
+full_2  full.py:25-35
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  35    -    -    0      return  return 2
+
+full_3  full.py:37-47
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  47    -    -    0      return  return 3
+
+full_4  full.py:49-59
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  59    -    -    0      return  return 4
+
+full_5  full.py:61-71
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+
+  line  cog  cyc  depth  role    source
+  71    -    -    0      return  return 5
+[exit 0]
+
+$ bp explain shifted.py
+shifted_a  shifted.py:1-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 8
+
+  line  cog  cyc  depth  role    source
+  8     -    -    0      return  return 100
+
+shifted_b  shifted.py:10-17
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 8
+
+  line  cog  cyc  depth  role    source
+  17    -    -    0      return  return 200
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 2,
+    "lines": 89,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 72,
+      "duplication_pct": 80.89887640449439
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 8,
+        "lines": 89,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 80.89887640449439
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 82,
+      "avg": 10.25,
+      "p50": "11",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "full_0",
+      "file": "full.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 11,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "full_1",
+      "file": "full.py",
+      "language": "python",
+      "line": 13,
+      "end_line": 23,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "full_2",
+      "file": "full.py",
+      "language": "python",
+      "line": 25,
+      "end_line": 35,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "full_3",
+      "file": "full.py",
+      "language": "python",
+      "line": 37,
+      "end_line": 47,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "full_4",
+      "file": "full.py",
+      "language": "python",
+      "line": 49,
+      "end_line": 59,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "full_5",
+      "file": "full.py",
+      "language": "python",
+      "line": 61,
+      "end_line": 71,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "shifted_a",
+      "file": "shifted.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 8,
+      "lines": 8,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "shifted_b",
+      "file": "shifted.py",
+      "language": "python",
+      "line": 10,
+      "end_line": 17,
+      "lines": 8,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 2,
+    "lines": 89,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 72,
+      "duplication_pct": 80.89887640449439
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 8,
+        "lines": 89,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 80.89887640449439
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 82,
+      "avg": 10.25,
+      "p50": "11",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "full_0",
+      "worst_file": "full.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "full.py",
+      "language": "python",
+      "functions": 6,
+      "lines": 72,
+      "code_lines": 66,
+      "comment_lines": 0,
+      "blank_lines": 6,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "shifted.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 17,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 72,
+    "duplication_pct": 80.89887640449439
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 168,
+      "lines": 10,
+      "duplicated_tokens": 840,
+      "occurrences": [
+        {
+          "file": "full.py",
+          "start_line": 2,
+          "end_line": 11,
+          "function": "full_0"
+        },
+        {
+          "file": "full.py",
+          "start_line": 14,
+          "end_line": 23,
+          "function": "full_1"
+        },
+        {
+          "file": "full.py",
+          "start_line": 26,
+          "end_line": 35,
+          "function": "full_2"
+        },
+        {
+          "file": "full.py",
+          "start_line": 38,
+          "end_line": 47,
+          "function": "full_3"
+        },
+        {
+          "file": "full.py",
+          "start_line": 50,
+          "end_line": 59,
+          "function": "full_4"
+        },
+        {
+          "file": "full.py",
+          "start_line": 62,
+          "end_line": 71,
+          "function": "full_5"
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 94,
+      "lines": 6,
+      "duplicated_tokens": 188,
+      "occurrences": [
+        {
+          "file": "full.py",
+          "start_line": 6,
+          "end_line": 11,
+          "function": "full_0"
+        },
+        {
+          "file": "shifted.py",
+          "start_line": 3,
+          "end_line": 8,
+          "function": "shifted_a"
+        },
+        {
+          "file": "shifted.py",
+          "start_line": 12,
+          "end_line": 17,
+          "function": "shifted_b"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  6x  168 tokens  10 lines  (Python)
+      | ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+      | ('FONTSIZE', (0, 0), (-1, -1), 9),
+      | ('LEFTPADDING', (0, 0), (-1, -1), 0),
+      | ...
+      full.py:2-11  (full_0)
+      full.py:14-23  (full_1)
+      full.py:26-35  (full_2)
+      full.py:38-47  (full_3)
+      full.py:50-59  (full_4)
+      full.py:62-71  (full_5)
+
+  3x  94 tokens  6 lines  (Python)
+      | ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+      | ('TOPPADDING', (0, 0), (-1, -1), 0),
+      | ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+      | ...
+      full.py:6-11  (full_0)
+      shifted.py:3-8  (shifted_a)
+      shifted.py:12-17  (shifted_b)
+[exit 0]

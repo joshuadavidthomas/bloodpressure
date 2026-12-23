@@ -1,0 +1,338 @@
+$ bp explain s.rb
+block_in_lambda  s.rb:26-28
+  cog 3 · cyc 2 · nest 3 · npath 2 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role     source
+  27    -         -    1         closure  -> { items.each { |x| return x if x } }
+  27    -         -    2         block    -> { items.each { |x| return x if x } }
+  27    +3 (1+2)  +1   3 (peak)  if       -> { items.each { |x| return x if x } }
+
+arrow_brace  s.rb:2-4
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role     source
+  3     -         -    1         closure  -> { return 1 if ok }
+  3     +2 (1+1)  +1   2 (peak)  if       -> { return 1 if ok }
+
+arrow_do  s.rb:6-10
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  7     -         -    1         closure  -> do
+  8     +2 (1+1)  +1   2 (peak)  if       return 1 if ok
+
+lambda_brace  s.rb:12-14
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role     source
+  13    -         -    1         closure  lambda { return 1 if ok }
+  13    +2 (1+1)  +1   2 (peak)  if       lambda { return 1 if ok }
+
+lambda_do  s.rb:16-20
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  17    -         -    1         closure  lambda do
+  18    +2 (1+1)  +1   2 (peak)  if       return 1 if ok
+
+kernel_lambda  s.rb:22-24
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role     source
+  23    -         -    1         closure  Kernel.lambda { return 1 if ok }
+  23    +2 (1+1)  +1   2 (peak)  if       Kernel.lambda { return 1 if ok }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 1,
+    "lines": 28,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 2.1666666666666665,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 13,
+      "avg": 2.1666666666666665,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "block_in_lambda",
+      "worst_file": "s.rb",
+      "worst_line": 26
+    },
+    "cyclomatic": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.1666666666666665,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "block_in_lambda",
+      "worst_file": "s.rb",
+      "worst_line": 26
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 22,
+      "avg": 3.6666666666666665,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "arrow_do",
+      "worst_file": "s.rb",
+      "worst_line": 6
+    }
+  },
+  "functions": [
+    {
+      "name": "block_in_lambda",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 26,
+      "end_line": 28,
+      "lines": 3,
+      "cognitive": 3,
+      "cyclomatic": 2,
+      "nesting": 3,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "arrow_brace",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "arrow_do",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 6,
+      "end_line": 10,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "lambda_brace",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 12,
+      "end_line": 14,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "lambda_do",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 16,
+      "end_line": 20,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "kernel_lambda",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 22,
+      "end_line": 24,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 1,
+    "lines": 28,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 2.1666666666666665,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 13,
+      "avg": 2.1666666666666665,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "block_in_lambda",
+      "worst_file": "s.rb",
+      "worst_line": 26
+    },
+    "cyclomatic": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.1666666666666665,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "block_in_lambda",
+      "worst_file": "s.rb",
+      "worst_line": 26
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "arrow_brace",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 22,
+      "avg": 3.6666666666666665,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "arrow_do",
+      "worst_file": "s.rb",
+      "worst_line": 6
+    }
+  },
+  "files": [
+    {
+      "path": "s.rb",
+      "language": "ruby",
+      "functions": 6,
+      "lines": 28,
+      "code_lines": 22,
+      "comment_lines": 0,
+      "blank_lines": 6,
+      "total_cognitive": 13,
+      "max_cognitive": 3,
+      "max_cyclomatic": 2,
+      "max_nesting": 3,
+      "max_npath": "2",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

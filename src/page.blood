@@ -1,0 +1,212 @@
+/// Text output: numbers, colors, and aligned tables.
+namespace bp
+
+@derive(Copy, Eq)
+pub enum ColorMode { Auto, Always, Never }
+
+pub fn ColorMode.on(mode: ColorMode) -> bool needs { std.sys.Env, std.sys.Stdio } {
+    match mode {
+        .Always => true
+        .Never => false
+        .Auto => {
+            let quiet = !(std.sys.Env.var("NO_COLOR") ?? "").is_empty() || (std.sys.Env.var("TERM") ?? "") == "dumb"
+            !quiet && std.sys.Stdio.is_tty(1)
+        }
+    }
+}
+
+/// Text on its way to the terminal, with color codes only when `color` is on.
+pub struct Page { text: str = "", color: bool = false }
+
+pub fn Page.put(mut p: Page, text: str) { p.text.push(text) }
+
+/// Writes `text` in the style the ANSI `codes` name, such as `"\e[36m"`.
+priv fn Page.styled(mut p: Page, codes: str, text: str) {
+    if !p.color {
+        p.text.push(text)
+        return
+    }
+    p.text.push("\u{1b}[0m")
+    p.text.push(codes)
+    p.text.push(text)
+    p.text.push("\u{1b}[0m")
+}
+
+pub fn Page.heading(mut p: Page, text: str) { p.styled("\u{1b}[1m\u{1b}[35m", text) }
+pub fn Page.cyan(mut p: Page, text: str) { p.styled("\u{1b}[36m", text) }
+pub fn Page.dim(mut p: Page, text: str) { p.styled("\u{1b}[2m", text) }
+pub fn Page.yellow(mut p: Page, text: str) { p.styled("\u{1b}[33m", text) }
+pub fn Page.peak(mut p: Page, text: str) { p.styled("\u{1b}[1m\u{1b}[33m", text) }
+
+/// Writes a change: red when it went up, green when it went down.
+pub fn Page.change(mut p: Page, change: Ordering, text: str) {
+    match change {
+        .Greater => p.styled("\u{1b}[31m", text)
+        .Less => p.styled("\u{1b}[32m", text)
+        .Equal => p.put(text)
+    }
+}
+
+/// An empty page in the same color mode, for a table to be passed to `Page.table`.
+pub fn Page.sheet(p: Page) -> Page { Page { color: p.color } }
+
+/// Writes tab-separated `cells` as aligned columns two spaces apart. A column runs down only
+/// through adjacent lines that have a tab after it, so blocks of differing shape align apart.
+pub fn Page.table(mut p: Page, cells: Page) {
+    let src: [u8] = cells.text
+    let lines: Vec<(u64, u64)> = []
+    let from = 0u64
+    for i in 0..src.len {
+        if src[i] == '\n' {
+            lines.push((from, i))
+            from = i + 1
+        }
+    }
+    if from < src.len { lines.push((from, src.len)) }
+    let widths: Vec<Vec<u64>> = [column_widths_of(src[line.0..line.1]) for line in lines]
+    let blocks = block_widths(widths)
+    for i in 0..lines.len() {
+        let row = ""
+        let (start, end) = lines[i]
+        let column = 0u64
+        for at in start..end {
+            if src[at] != '\t' { continue }
+            push_bytes(mut row, src[start..at])
+            row.push(std.text.repeat(" ", blocks[i][column] + 2 - widths[i][column]))
+            start = at + 1
+            column += 1
+        }
+        push_bytes(mut row, src[start..end])
+        p.text.push(row.trim_end())
+        // A styled last line may end in the reset that follows its newline.
+        if end < src.len { p.text.push("\n") }
+    }
+}
+
+priv fn push_bytes(mut out: str, bytes: [u8]) { out.push(std.text.from_utf8_lossy(bytes)) }
+
+/// For each cell, the widest in the block of adjacent lines around it that have its column.
+priv fn block_widths(widths: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
+    let out = widths.clone()
+    let columns = 0u64
+    for line in widths { columns = std.num.max(columns, line.len()) }
+    for column in 0..columns {
+        let from = 0u64
+        while from < widths.len() {
+            let widest = 2u64
+            let end = from
+            while end < widths.len() && column + 1 < widths[end].len() {
+                widest = std.num.max(widest, widths[end][column])
+                end += 1
+            }
+            for line in from..end { out[line][column] = widest }
+            from = end + 1
+        }
+    }
+    out
+}
+
+/// The width each cell of a line takes on screen, ignoring color codes.
+priv fn column_widths_of(line: [u8]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let start = 0u64
+    for at in 0..line.len + 1 {
+        if at < line.len && line[at] != '\t' { continue }
+        out.push(cell_width(line[start..at]))
+        start = at + 1
+    }
+    out
+}
+
+/// The width of `cell` without its color codes: `ESC [`, up to the next `m`.
+priv fn cell_width(cell: [u8]) -> u64 {
+    let plain: Vec<u8> = []
+    let at = 0u64
+    while at < cell.len {
+        if cell[at] == 0x1b && at + 1 < cell.len && cell[at + 1] == '[' {
+            let end = at + 2
+            while end < cell.len && cell[end] != 'm' { end += 1 }
+            if end < cell.len {
+                at = end + 1
+                continue
+            }
+        }
+        plain.push(cell[at])
+        at += 1
+    }
+    std.text.str_width(std.text.from_utf8_lossy(plain.view_of()))
+}
+
+test "only color codes take no width" {
+    assert column_widths_of("a\x1b[1mb\x1b[0m\tcd") == [2, 2]
+    assert column_widths_of("a\x1b\t.py").len() == 2
+    assert block_widths([[5, 1], [3, 1], [1], [4, 1]]) == [[5, 1], [5, 1], [1], [4, 1]]
+}
+
+/// Digits in groups of three, such as `3,080`; past nine digits, in the form `1.2e15`.
+pub fn commas(digits: str) -> str {
+    let n = digits.len()
+    if n > 9 { return "${digits[0..1]}.${digits[1..2]}e${n - 1}" }
+    grouped(digits)
+}
+
+priv fn grouped(digits: str) -> str {
+    let out = ""
+    let n = digits.len()
+    for i in 0..n {
+        if i > 0 && (n - i) % 3 == 0 { out.push(",") }
+        out.push(digits[i..i + 1])
+    }
+    out
+}
+
+/// A count in groups of three, however large.
+pub fn count(n: u64) -> str { grouped("$n") }
+
+/// A path count, which can be too long to write out.
+pub fn paths_text(n: Paths) -> str {
+    if n is .Small(small) && small <= 999999999 { return count(small) }
+    commas("$n")
+}
+
+/// `x` with `decimals` digits after the point, rounded as Rust rounds.
+pub fn fixed(x: f64, decimals: u8) -> str {
+    let out = ""
+    std.text.push_f64_ties_even(mut out, x, decimals)
+    out
+}
+
+/// An average: one decimal below 100, whole and grouped above.
+pub fn average(x: f64) -> str { if x >= 100.0 { commas(fixed(x, 0)) } else { fixed(x, 1) } }
+
+pub fn percent(part: u64, total: u64) -> f64 { if total == 0 { 0.0 } else { part.to_f64() * 100.0 / total.to_f64() } }
+
+/// `one` for a count of 1, else `many`.
+pub fn plural(n: u64, one: str, many: str) -> str { if n == 1 { one.clone() } else { many.clone() } }
+
+/// File extensions as `.rs, .rlib`.
+pub fn dotted(extensions: Vec<str>) -> str { std.text.join([".$ext" for ext in extensions], ", ") }
+
+test "tables align each block of columns on its own" {
+    let p = Page {}
+    p.table(Page { text: "a\tbb\tc\naaaa\tb\tc\nplain\nx\ty\n" })
+    assert p.text == "a     bb  c\naaaa  b   c\nplain\nx   y\n"
+}
+
+test "table widths ignore color codes" {
+    let p = Page {}
+    let sheet = Page { color: true }
+    sheet.cyan("ab")
+    sheet.put("\tx\nabcd\ty\n")
+    p.table(sheet)
+    assert p.text == "\u{1b}[0m\u{1b}[36mab\u{1b}[0m    x\nabcd  y\n"
+}
+
+test "numbers" {
+    assert count(0) == "0"
+    assert count(3080) == "3,080"
+    assert count(18446744073709551615) == "18,446,744,073,709,551,615"
+    assert commas("1234567890") == "1.2e9"
+    assert average(99.94) == "99.9"
+    assert average(1234.5) == "1,234"
+}

@@ -1,0 +1,1156 @@
+$ bp explain dist.rs
+huge  dist.rs:248-321
+  cog 70 · cyc 71 · nest 1 · npath 1.1e21 · exits 1 · lines 74
+
+  line  cog  cyc  depth     role  source
+  250   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  251   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  252   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  253   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  254   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  255   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  256   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  257   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  258   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  259   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  260   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  261   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  262   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  263   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  264   +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+  265   +1   +1   1 (peak)  if    if x == 15 { n += 1; }
+  266   +1   +1   1 (peak)  if    if x == 16 { n += 1; }
+  267   +1   +1   1 (peak)  if    if x == 17 { n += 1; }
+  268   +1   +1   1 (peak)  if    if x == 18 { n += 1; }
+  269   +1   +1   1 (peak)  if    if x == 19 { n += 1; }
+  270   +1   +1   1 (peak)  if    if x == 20 { n += 1; }
+  271   +1   +1   1 (peak)  if    if x == 21 { n += 1; }
+  272   +1   +1   1 (peak)  if    if x == 22 { n += 1; }
+  273   +1   +1   1 (peak)  if    if x == 23 { n += 1; }
+  274   +1   +1   1 (peak)  if    if x == 24 { n += 1; }
+  275   +1   +1   1 (peak)  if    if x == 25 { n += 1; }
+  276   +1   +1   1 (peak)  if    if x == 26 { n += 1; }
+  277   +1   +1   1 (peak)  if    if x == 27 { n += 1; }
+  278   +1   +1   1 (peak)  if    if x == 28 { n += 1; }
+  279   +1   +1   1 (peak)  if    if x == 29 { n += 1; }
+  280   +1   +1   1 (peak)  if    if x == 30 { n += 1; }
+  281   +1   +1   1 (peak)  if    if x == 31 { n += 1; }
+  282   +1   +1   1 (peak)  if    if x == 32 { n += 1; }
+  283   +1   +1   1 (peak)  if    if x == 33 { n += 1; }
+  284   +1   +1   1 (peak)  if    if x == 34 { n += 1; }
+  285   +1   +1   1 (peak)  if    if x == 35 { n += 1; }
+  286   +1   +1   1 (peak)  if    if x == 36 { n += 1; }
+  287   +1   +1   1 (peak)  if    if x == 37 { n += 1; }
+  288   +1   +1   1 (peak)  if    if x == 38 { n += 1; }
+  289   +1   +1   1 (peak)  if    if x == 39 { n += 1; }
+  290   +1   +1   1 (peak)  if    if x == 40 { n += 1; }
+  291   +1   +1   1 (peak)  if    if x == 41 { n += 1; }
+  292   +1   +1   1 (peak)  if    if x == 42 { n += 1; }
+  293   +1   +1   1 (peak)  if    if x == 43 { n += 1; }
+  294   +1   +1   1 (peak)  if    if x == 44 { n += 1; }
+  295   +1   +1   1 (peak)  if    if x == 45 { n += 1; }
+  296   +1   +1   1 (peak)  if    if x == 46 { n += 1; }
+  297   +1   +1   1 (peak)  if    if x == 47 { n += 1; }
+  298   +1   +1   1 (peak)  if    if x == 48 { n += 1; }
+  299   +1   +1   1 (peak)  if    if x == 49 { n += 1; }
+  300   +1   +1   1 (peak)  if    if x == 50 { n += 1; }
+  301   +1   +1   1 (peak)  if    if x == 51 { n += 1; }
+  302   +1   +1   1 (peak)  if    if x == 52 { n += 1; }
+  303   +1   +1   1 (peak)  if    if x == 53 { n += 1; }
+  304   +1   +1   1 (peak)  if    if x == 54 { n += 1; }
+  305   +1   +1   1 (peak)  if    if x == 55 { n += 1; }
+  306   +1   +1   1 (peak)  if    if x == 56 { n += 1; }
+  307   +1   +1   1 (peak)  if    if x == 57 { n += 1; }
+  308   +1   +1   1 (peak)  if    if x == 58 { n += 1; }
+  309   +1   +1   1 (peak)  if    if x == 59 { n += 1; }
+  310   +1   +1   1 (peak)  if    if x == 60 { n += 1; }
+  311   +1   +1   1 (peak)  if    if x == 61 { n += 1; }
+  312   +1   +1   1 (peak)  if    if x == 62 { n += 1; }
+  313   +1   +1   1 (peak)  if    if x == 63 { n += 1; }
+  314   +1   +1   1 (peak)  if    if x == 64 { n += 1; }
+  315   +1   +1   1 (peak)  if    if x == 65 { n += 1; }
+  316   +1   +1   1 (peak)  if    if x == 66 { n += 1; }
+  317   +1   +1   1 (peak)  if    if x == 67 { n += 1; }
+  318   +1   +1   1 (peak)  if    if x == 68 { n += 1; }
+  319   +1   +1   1 (peak)  if    if x == 69 { n += 1; }
+
+f18  dist.rs:226-247
+  cog 18 · cyc 19 · nest 1 · npath 262,144 · exits 1 · lines 22
+
+  line  cog  cyc  depth     role  source
+  228   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  229   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  230   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  231   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  232   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  233   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  234   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  235   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  236   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  237   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  238   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  239   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  240   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  241   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  242   +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+  243   +1   +1   1 (peak)  if    if x == 15 { n += 1; }
+  244   +1   +1   1 (peak)  if    if x == 16 { n += 1; }
+  245   +1   +1   1 (peak)  if    if x == 17 { n += 1; }
+
+f17  dist.rs:205-225
+  cog 17 · cyc 18 · nest 1 · npath 131,072 · exits 1 · lines 21
+
+  line  cog  cyc  depth     role  source
+  207   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  208   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  209   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  210   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  211   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  212   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  213   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  214   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  215   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  216   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  217   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  218   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  219   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  220   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  221   +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+  222   +1   +1   1 (peak)  if    if x == 15 { n += 1; }
+  223   +1   +1   1 (peak)  if    if x == 16 { n += 1; }
+
+f16  dist.rs:185-204
+  cog 16 · cyc 17 · nest 1 · npath 65,536 · exits 1 · lines 20
+
+  line  cog  cyc  depth     role  source
+  187   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  188   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  189   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  190   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  191   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  192   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  193   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  194   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  195   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  196   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  197   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  198   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  199   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  200   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  201   +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+  202   +1   +1   1 (peak)  if    if x == 15 { n += 1; }
+
+f15  dist.rs:166-184
+  cog 15 · cyc 16 · nest 1 · npath 32,768 · exits 1 · lines 19
+
+  line  cog  cyc  depth     role  source
+  168   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  169   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  170   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  171   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  172   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  173   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  174   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  175   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  176   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  177   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  178   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  179   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  180   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  181   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  182   +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+
+f14  dist.rs:148-165
+  cog 14 · cyc 15 · nest 1 · npath 16,384 · exits 1 · lines 18
+
+  line  cog  cyc  depth     role  source
+  150   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  151   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  152   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  153   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  154   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  155   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  156   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  157   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  158   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  159   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  160   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  161   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  162   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  163   +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+
+f13  dist.rs:131-147
+  cog 13 · cyc 14 · nest 1 · npath 8,192 · exits 1 · lines 17
+
+  line  cog  cyc  depth     role  source
+  133   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  134   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  135   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  136   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  137   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  138   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  139   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  140   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  141   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  142   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  143   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  144   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  145   +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+
+f12  dist.rs:115-130
+  cog 12 · cyc 13 · nest 1 · npath 4,096 · exits 1 · lines 16
+
+  line  cog  cyc  depth     role  source
+  117   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  118   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  119   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  120   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  121   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  122   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  123   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  124   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  125   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  126   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  127   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  128   +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+
+f11  dist.rs:100-114
+  cog 11 · cyc 12 · nest 1 · npath 2,048 · exits 1 · lines 15
+
+  line  cog  cyc  depth     role  source
+  102   +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  103   +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  104   +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  105   +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  106   +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  107   +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  108   +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  109   +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  110   +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  111   +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  112   +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+
+f10  dist.rs:86-99
+  cog 10 · cyc 11 · nest 1 · npath 1,024 · exits 1 · lines 14
+
+  line  cog  cyc  depth     role  source
+  88    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  89    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  90    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  91    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  92    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  93    +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  94    +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  95    +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  96    +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  97    +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+
+f09  dist.rs:73-85
+  cog 9 · cyc 10 · nest 1 · npath 512 · exits 1 · lines 13
+
+  line  cog  cyc  depth     role  source
+  75    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  76    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  77    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  78    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  79    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  80    +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  81    +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  82    +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  83    +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+
+f08  dist.rs:61-72
+  cog 8 · cyc 9 · nest 1 · npath 256 · exits 1 · lines 12
+
+  line  cog  cyc  depth     role  source
+  63    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  64    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  65    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  66    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  67    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  68    +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  69    +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  70    +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+
+f07  dist.rs:50-60
+  cog 7 · cyc 8 · nest 1 · npath 128 · exits 1 · lines 11
+
+  line  cog  cyc  depth     role  source
+  52    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  53    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  54    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  55    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  56    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  57    +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  58    +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+
+f06  dist.rs:40-49
+  cog 6 · cyc 7 · nest 1 · npath 64 · exits 1 · lines 10
+
+  line  cog  cyc  depth     role  source
+  42    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  43    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  44    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  45    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  46    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  47    +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+
+f05  dist.rs:31-39
+  cog 5 · cyc 6 · nest 1 · npath 32 · exits 1 · lines 9
+
+  line  cog  cyc  depth     role  source
+  33    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  34    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  35    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  36    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  37    +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+
+f04  dist.rs:23-30
+  cog 4 · cyc 5 · nest 1 · npath 16 · exits 1 · lines 8
+
+  line  cog  cyc  depth     role  source
+  25    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  26    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  27    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  28    +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+
+f03  dist.rs:16-22
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role  source
+  18    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  19    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  20    +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+
+f02  dist.rs:10-15
+  cog 2 · cyc 3 · nest 1 · npath 4 · exits 1 · lines 6
+
+  line  cog  cyc  depth     role  source
+  12    +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  13    +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+
+f01  dist.rs:5-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role  source
+  7     +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+
+f00  dist.rs:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 20,
+    "files": 1,
+    "lines": 321,
+    "duplication": {
+      "clusters": 7,
+      "duplicated_lines": 166,
+      "duplication_pct": 51.71339563862929
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 20,
+        "lines": 321,
+        "avg_cognitive": 12.05,
+        "max_cognitive": 70,
+        "duplication_pct": 51.71339563862929
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 241,
+      "avg": 12.05,
+      "p50": "9",
+      "p95": "18",
+      "max": "70",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "cyclomatic": {
+      "total": 261,
+      "avg": 13.05,
+      "p50": "10",
+      "p95": "19",
+      "max": "71",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.95,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f01",
+      "worst_file": "dist.rs",
+      "worst_line": 5
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "512",
+      "p95": "262144",
+      "max": "1180591620717411303424",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "exits": {
+      "total": 20,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f00",
+      "worst_file": "dist.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 321,
+      "avg": 16.05,
+      "p50": "13",
+      "p95": "22",
+      "max": "74",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    }
+  },
+  "functions": [
+    {
+      "name": "huge",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 248,
+      "end_line": 321,
+      "lines": 74,
+      "cognitive": 70,
+      "cyclomatic": 71,
+      "nesting": 1,
+      "npath": "1180591620717411303424",
+      "exits": 1
+    },
+    {
+      "name": "f18",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 226,
+      "end_line": 247,
+      "lines": 22,
+      "cognitive": 18,
+      "cyclomatic": 19,
+      "nesting": 1,
+      "npath": "262144",
+      "exits": 1
+    },
+    {
+      "name": "f17",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 205,
+      "end_line": 225,
+      "lines": 21,
+      "cognitive": 17,
+      "cyclomatic": 18,
+      "nesting": 1,
+      "npath": "131072",
+      "exits": 1
+    },
+    {
+      "name": "f16",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 185,
+      "end_line": 204,
+      "lines": 20,
+      "cognitive": 16,
+      "cyclomatic": 17,
+      "nesting": 1,
+      "npath": "65536",
+      "exits": 1
+    },
+    {
+      "name": "f15",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 166,
+      "end_line": 184,
+      "lines": 19,
+      "cognitive": 15,
+      "cyclomatic": 16,
+      "nesting": 1,
+      "npath": "32768",
+      "exits": 1
+    },
+    {
+      "name": "f14",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 148,
+      "end_line": 165,
+      "lines": 18,
+      "cognitive": 14,
+      "cyclomatic": 15,
+      "nesting": 1,
+      "npath": "16384",
+      "exits": 1
+    },
+    {
+      "name": "f13",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 131,
+      "end_line": 147,
+      "lines": 17,
+      "cognitive": 13,
+      "cyclomatic": 14,
+      "nesting": 1,
+      "npath": "8192",
+      "exits": 1
+    },
+    {
+      "name": "f12",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 115,
+      "end_line": 130,
+      "lines": 16,
+      "cognitive": 12,
+      "cyclomatic": 13,
+      "nesting": 1,
+      "npath": "4096",
+      "exits": 1
+    },
+    {
+      "name": "f11",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 100,
+      "end_line": 114,
+      "lines": 15,
+      "cognitive": 11,
+      "cyclomatic": 12,
+      "nesting": 1,
+      "npath": "2048",
+      "exits": 1
+    },
+    {
+      "name": "f10",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 86,
+      "end_line": 99,
+      "lines": 14,
+      "cognitive": 10,
+      "cyclomatic": 11,
+      "nesting": 1,
+      "npath": "1024",
+      "exits": 1
+    },
+    {
+      "name": "f09",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 73,
+      "end_line": 85,
+      "lines": 13,
+      "cognitive": 9,
+      "cyclomatic": 10,
+      "nesting": 1,
+      "npath": "512",
+      "exits": 1
+    },
+    {
+      "name": "f08",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 61,
+      "end_line": 72,
+      "lines": 12,
+      "cognitive": 8,
+      "cyclomatic": 9,
+      "nesting": 1,
+      "npath": "256",
+      "exits": 1
+    },
+    {
+      "name": "f07",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 50,
+      "end_line": 60,
+      "lines": 11,
+      "cognitive": 7,
+      "cyclomatic": 8,
+      "nesting": 1,
+      "npath": "128",
+      "exits": 1
+    },
+    {
+      "name": "f06",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 40,
+      "end_line": 49,
+      "lines": 10,
+      "cognitive": 6,
+      "cyclomatic": 7,
+      "nesting": 1,
+      "npath": "64",
+      "exits": 1
+    },
+    {
+      "name": "f05",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 31,
+      "end_line": 39,
+      "lines": 9,
+      "cognitive": 5,
+      "cyclomatic": 6,
+      "nesting": 1,
+      "npath": "32",
+      "exits": 1
+    },
+    {
+      "name": "f04",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 23,
+      "end_line": 30,
+      "lines": 8,
+      "cognitive": 4,
+      "cyclomatic": 5,
+      "nesting": 1,
+      "npath": "16",
+      "exits": 1
+    },
+    {
+      "name": "f03",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 16,
+      "end_line": 22,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "f02",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 10,
+      "end_line": 15,
+      "lines": 6,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "f01",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 5,
+      "end_line": 9,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "f00",
+      "file": "dist.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 20,
+    "files": 1,
+    "lines": 321,
+    "duplication": {
+      "clusters": 7,
+      "duplicated_lines": 166,
+      "duplication_pct": 51.71339563862929
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 20,
+        "lines": 321,
+        "avg_cognitive": 12.05,
+        "max_cognitive": 70,
+        "duplication_pct": 51.71339563862929
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 241,
+      "avg": 12.05,
+      "p50": "9",
+      "p95": "18",
+      "max": "70",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "cyclomatic": {
+      "total": 261,
+      "avg": 13.05,
+      "p50": "10",
+      "p95": "19",
+      "max": "71",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.95,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f01",
+      "worst_file": "dist.rs",
+      "worst_line": 5
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "512",
+      "p95": "262144",
+      "max": "1180591620717411303424",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    },
+    "exits": {
+      "total": 20,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f00",
+      "worst_file": "dist.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 321,
+      "avg": 16.05,
+      "p50": "13",
+      "p95": "22",
+      "max": "74",
+      "worst_function": "huge",
+      "worst_file": "dist.rs",
+      "worst_line": 248
+    }
+  },
+  "files": [
+    {
+      "path": "dist.rs",
+      "language": "rust",
+      "functions": 20,
+      "lines": 321,
+      "code_lines": 321,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 241,
+      "max_cognitive": 70,
+      "max_cyclomatic": 71,
+      "max_nesting": 1,
+      "max_npath": "1180591620717411303424",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 9,
+    "duplicated_lines": 173,
+    "duplication_pct": 53.89408099688473
+  },
+  "duplicates": [
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 104,
+      "lines": 11,
+      "duplicated_tokens": 1040,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 73,
+          "end_line": 83,
+          "function": "f09"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 86,
+          "end_line": 96,
+          "function": "f10"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 100,
+          "end_line": 110,
+          "function": "f11"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 115,
+          "end_line": 125,
+          "function": "f12"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 131,
+          "end_line": 141,
+          "function": "f13"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 148,
+          "end_line": 158,
+          "function": "f14"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 166,
+          "end_line": 176,
+          "function": "f15"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 185,
+          "end_line": 195,
+          "function": "f16"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 205,
+          "end_line": 215,
+          "function": "f17"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 226,
+          "end_line": 236,
+          "function": "f18"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 248,
+          "end_line": 258,
+          "function": "huge"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 94,
+      "lines": 10,
+      "duplicated_tokens": 94,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 61,
+          "end_line": 70,
+          "function": "f08"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 73,
+          "end_line": 82,
+          "function": "f09"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 84,
+      "lines": 9,
+      "duplicated_tokens": 84,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 50,
+          "end_line": 58,
+          "function": "f07"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 61,
+          "end_line": 69,
+          "function": "f08"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 74,
+      "lines": 8,
+      "duplicated_tokens": 74,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 40,
+          "end_line": 47,
+          "function": "f06"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 50,
+          "end_line": 57,
+          "function": "f07"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 64,
+      "lines": 7,
+      "duplicated_tokens": 64,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 31,
+          "end_line": 37,
+          "function": "f05"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 40,
+          "end_line": 46,
+          "function": "f06"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 54,
+      "lines": 6,
+      "duplicated_tokens": 54,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 23,
+          "end_line": 28,
+          "function": "f04"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 31,
+          "end_line": 36,
+          "function": "f05"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 44,
+      "lines": 5,
+      "duplicated_tokens": 44,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 16,
+          "end_line": 20,
+          "function": "f03"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 23,
+          "end_line": 27,
+          "function": "f04"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 34,
+      "lines": 4,
+      "duplicated_tokens": 34,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 10,
+          "end_line": 13,
+          "function": "f02"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 16,
+          "end_line": 19,
+          "function": "f03"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 24,
+      "lines": 3,
+      "duplicated_tokens": 24,
+      "occurrences": [
+        {
+          "file": "dist.rs",
+          "start_line": 5,
+          "end_line": 7,
+          "function": "f01"
+        },
+        {
+          "file": "dist.rs",
+          "start_line": 10,
+          "end_line": 12,
+          "function": "f02"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  11x  104 tokens  11 lines  (Rust)
+      | let mut n = 0;
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | ...
+      dist.rs:73-83  (f09)
+      dist.rs:86-96  (f10)
+      dist.rs:100-110  (f11)
+      dist.rs:115-125  (f12)
+      dist.rs:131-141  (f13)
+      dist.rs:148-158  (f14)
+      dist.rs:166-176  (f15)
+      dist.rs:185-195  (f16)
+      dist.rs:205-215  (f17)
+      dist.rs:226-236  (f18)
+      dist.rs:248-258  (huge)
+
+  2x  350 tokens  35 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      dist.rs:250-284  (huge)
+      dist.rs:285-319  (huge)
+
+  3x  80 tokens  8 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      dist.rs:63-70  (f08)
+      dist.rs:195-202  (f16)
+      dist.rs:215-222  (f17)
+
+  3x  70 tokens  7 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      dist.rs:52-58  (f07)
+      dist.rs:157-163  (f14)
+      dist.rs:175-181  (f15)
+
+  3x  60 tokens  6 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      dist.rs:42-47  (f06)
+      dist.rs:123-128  (f12)
+      dist.rs:139-144  (f13)
+
+  2x  94 tokens  10 lines  (Rust)
+      | let mut n = 0;
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | ...
+      dist.rs:61-70  (f08)
+      dist.rs:73-82  (f09)
+
+  2x  90 tokens  9 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      dist.rs:75-83  (f09)
+      dist.rs:237-245  (f18)
+
+  5x  22 tokens  4 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | n
+      | ...
+      dist.rs:12-15  (f02)
+      dist.rs:96-99  (f10)
+      dist.rs:144-147  (f13)
+      dist.rs:181-184  (f15)
+      dist.rs:222-225  (f17)
+
+  2x  84 tokens  9 lines  (Rust)
+      | let mut n = 0;
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | ...
+      dist.rs:50-58  (f07)
+      dist.rs:61-69  (f08)
+
+  2x  74 tokens  8 lines  (Rust)
+      | let mut n = 0;
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | ...
+      dist.rs:40-47  (f06)
+      dist.rs:50-57  (f07)
+
+Showing 10 of 16 clusters. --all shows every one.
+[exit 0]

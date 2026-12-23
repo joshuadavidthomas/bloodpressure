@@ -1,0 +1,257 @@
+$ bp explain logic.rs
+mixed_ops  logic.rs:6-8
+  cog 2 · cyc 3 · nest 0 · npath 1 · exits 1 · lines 3
+
+  line  cog  cyc  depth  role  source
+  7     +1   +1   0      ||    a && b || c
+  7     +1   +1   0      &&    a && b || c
+
+same_ops  logic.rs:2-4
+  cog 1 · cyc 3 · nest 0 · npath 1 · exits 1 · lines 3
+
+  line  cog  cyc  depth  role  source
+  3     +1   +1   0      &&    a && b && c
+  3     -    +1   0      &&    a && b && c
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 8,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "mixed_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "mixed_ops",
+      "file": "logic.rs",
+      "language": "rust",
+      "line": 6,
+      "end_line": 8,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "same_ops",
+      "file": "logic.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 8,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "mixed_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "same_ops",
+      "worst_file": "logic.rs",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "logic.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 8,
+      "code_lines": 6,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 3,
+      "max_cognitive": 2,
+      "max_cyclomatic": 3,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

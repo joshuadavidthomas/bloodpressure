@@ -1,0 +1,16 @@
+[pack]
+name = "bash"
+version = "0.1.0"
+format = 1
+description = "Bash complexity metrics"
+
+[languages.bash]
+name = "Bash"
+extensions = ["sh", "bash"]
+aliases = ["sh", "shell"]
+query = "bash.scm"
+symbol = "tree_sitter_bash"
+
+[languages.bash.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-bash"
+rev = "v0.25.1"

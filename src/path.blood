@@ -1,0 +1,120 @@
+/// Paths as text: the names in them, and the order reports list them in.
+namespace bp
+
+/// The last part of a path, which is all of it when there is no `/`.
+pub fn file_name(path: str) -> view str { std.path.file_name_view(path) ?? "" }
+
+/// A file name's extension without the dot, or `.None` for `name` and `.name`.
+pub fn extension(name: str) -> Option<view str> { std.path.extension_view(name) }
+
+/// Orders paths part by part, so `a/z` comes before `a-b/c`.
+@overflow(wrap)
+pub fn cmp_paths(a: str, b: str) -> Ordering {
+    let x: [u8] = a
+    let y: [u8] = b
+    let n = std.num.min(x.len, y.len)
+    for i in 0..n {
+        if x[i] != y[i] {
+            // Where a part starts, a `.` or `/` may be one that doesn't count.
+            let dotted = x[i] == '.' || y[i] == '.' || x[i] == '/' || y[i] == '/'
+            if dotted && (i == 0 || x[i - 1] == '/' || x[i - 1] == '.') { return cmp_parts(a, b) }
+            if x[i] == '/' { return .Less }
+            if y[i] == '/' { return .Greater }
+            return x[i].cmp(y[i])
+        }
+    }
+    x.len.cmp(y.len)
+}
+
+/// `cmp_paths` for any spelling: `//` and `/./` count as `/`, and `..` comes before every name.
+priv fn cmp_parts(a: str, b: str) -> Ordering {
+    let x = path_parts(a)
+    let y = path_parts(b)
+    for i in 0..std.num.min(x.len(), y.len()) {
+        if x[i] == y[i] { continue }
+        if x[i] is "/" | ".." { return if y[i] == "/" { .Greater } else { .Less } }
+        if y[i] is "/" | ".." { return .Greater }
+        return x[i].cmp(y[i])
+    }
+    x.len().cmp(y.len())
+}
+
+/// The names in `path`, after a `/` when it is absolute.
+priv fn path_parts(path: str) -> Vec<str> {
+    let out: Vec<str> = if path.starts_with("/") { ["/"] } else { [] }
+    for part in path.split("/") { if !(part is "" | ".") { out.push(part.clone()) } }
+    out
+}
+
+/// One spelling for every way to write `path` with extra `/` and `.` in it. A `..` stays, as it
+/// may follow a symlink.
+pub fn same_path(path: str) -> str {
+    if !path.contains("//") && !path.contains("/./") { return path.clone() }
+    let out: str = if path.starts_with("/") { "/" } else { "" }
+    for part in path.split("/") {
+        if part is "" | "." { continue }
+        if !out.is_empty() && !out.ends_with("/") { out.push("/") }
+        out.push(part)
+    }
+    out
+}
+
+/// Joins `child` onto `base`, or returns `child` when it is absolute.
+pub fn join(base: str, child: str) -> str { std.path.join(base, child) }
+
+/// `path` relative to `dir`, or `.None` when it is not inside it.
+pub fn strip_dir(path: str, dir: str) -> Option<view str> {
+    let root = if dir.len() > 1 && dir.ends_with("/") { dir.len() - 1 } else { dir.len() }
+    if !path.starts_with(dir[0..root]) { return .None }
+    if path.len() == root { return .Some(path[root..root]) }
+    if root == 1 && dir == "/" { return .Some(path[1..path.len()]) }
+    if path.byte(root) != '/' { return .None }
+    .Some(path[root + 1..path.len()])
+}
+
+/// Whether `path` is a regular file, or a link to one.
+pub fn is_file(path: str) -> bool needs { std.sys.Fs } { kind_of(path) is .Some(.File) }
+
+pub fn is_dir(path: str) -> bool needs { std.sys.Fs } { kind_of(path) is .Some(.Dir) }
+
+/// What `path` is once links are followed, or `.None` when nothing is there.
+priv fn kind_of(path: str) -> Option<std.sys.FileKind> needs { std.sys.Fs } {
+    try {
+        let stat = std.sys.Fs.stat(path)?
+        if !(stat.kind is .Symlink) { return .Some(stat.kind) }
+        Option.Some(std.sys.Fs.stat(std.sys.Fs.resolve(path)?)?.kind)
+    } catch {
+        std.sys.IoError { .. } => .None
+    }
+}
+
+/// The directory a path is in: `.None` for `/` and the empty path, and `""` for a bare name.
+pub fn parent(path: str) -> Option<view str> {
+    if path.is_empty() || path == "/" { return .None }
+    let end = path.len()
+    while end > 1 && path.byte(end - 1) == '/' { end -= 1 }
+    while end > 0 && path.byte(end - 1) != '/' { end -= 1 }
+    while end > 1 && path.byte(end - 1) == '/' { end -= 1 }
+    .Some(path[0..end])
+}
+
+test "paths sort by their parts" {
+    let paths = ["a-b/c", "a/z", "a", "a/b", "b"]
+    paths.sort_by { a, b => cmp_paths(a, b) }
+    assert paths == ["a", "a/b", "a/z", "a-b/c", "b"]
+}
+
+test "a path has one spelling and one place" {
+    assert same_path("src/./a//b/../c.py") == "src/a/b/../c.py"
+    assert same_path("//a/./b.py") == "/a/b.py"
+    let paths = ["src/.b", "src/../z", "src/-", "src/./b", "src//a", "/z"]
+    paths.sort_by { a, b => cmp_paths(a, b) }
+    assert paths == ["/z", "src/../z", "src/-", "src/.b", "src//a", "src/./b"]
+}
+
+test "parents" {
+    assert parent("a/b") == Option.Some("a")
+    assert parent("/a") == Option.Some("/")
+    assert parent("a") == Option.Some("")
+    assert parent("/") is .None
+}

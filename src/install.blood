@@ -1,0 +1,456 @@
+/// Installing, updating, and removing language packs.
+namespace bp
+
+/// What installing a pack came to.
+pub enum InstallAction {
+    Installed
+    UpToDate
+    /// Built again over the installed copy, and why.
+    Reinstalled { why: str }
+}
+
+pub struct InstalledPack { name: str, version: str, languages: Vec<str>, dest: str, action: InstallAction }
+
+/// The platform grammars are compiled for, as receipts name it.
+pub fn host_target() -> str { "${if host_is_mac() { "macos" } else { "linux" }}-${host_arch()}" }
+
+pub fn host_arch() -> str { if std.os.host_cpu() == std.os.CpuArch.Aarch64 { "aarch64" } else { "x86_64" } }
+
+/// Installs packs from `sources` in parallel into `root`. With `force`, builds even those that are
+/// up to date.
+pub fn install_packs(root: str, sources: Vec<PackSource>, force: bool) -> Vec<InstalledPack>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error }
+{
+    let unique: Vec<PackSource> = []
+    for source in sources { if !unique.contains(source) { unique.push(source.clone()) } }
+    let labels = [match source { .Catalog { name } => name.clone(), .Path { dir } => dir.clone(), .Git { url } => url.clone() } for source in unique]
+    install_all(root, unique, labels, force)?
+}
+
+/// Installs the packs called `names`, or all of them, from where they came from.
+pub fn update_packs(root: str, names: Vec<str>, force: bool) -> Vec<InstalledPack>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error }
+{
+    let sources: Vec<PackSource> = []
+    let labels: Vec<str> = []
+    for entry in inspect_packs(root)? {
+        if entry.problem is .Some(_) { continue }
+        if !names.is_empty() && !names.contains(entry.name) { continue }
+        labels.push(entry.name.clone())
+        // A pack with no receipt was copied in by hand; update it from the catalog.
+        sources.push(if entry.source is .Some(from) { from.clone() } else { PackSource.Catalog { name: entry.name.clone() } })
+    }
+    for name in names { if !labels.contains(name) { fail not_installed(name) } }
+    if names.is_empty() { return install_all(root, sources, labels, force)? }
+    let order = [labels.find_index({ label => label == name }) ?? 0 for name in names]
+    install_all(root, [sources[i].clone() for i in order], [labels[i].clone() for i in order], force)?
+}
+
+priv fn not_installed(name: str) -> Error { Error { message: "language pack `$name` is not installed" } }
+
+/// Installs from every source, then fails with all that went wrong. `labels` name the sources.
+priv fn install_all(root: str, sources: Vec<PackSource>, labels: Vec<str>, force: bool) -> Vec<InstalledPack>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error }
+{
+    let s = read_surroundings()
+    let outcomes = std.tasks.par_map_dynamic(sources, 1) { (source: PackSource) -> Result<InstalledPack, Error> => try_install(s, root, source, force) }
+    let installed: Vec<InstalledPack> = []
+    let failures: Vec<(str, str)> = []
+    let at = 0u64
+    for outcome in move outcomes {
+        match move outcome {
+            .Ok(pack) => installed.push(move pack)
+            .Err(e) => failures.push((labels[at].clone(), e.message.clone()))
+        }
+        at += 1
+    }
+    if failures.is_empty() { return installed }
+    failures.sort_by { a, b => a.0.cmp(b.0) }
+    let lines = ["  - ${failure.0}: ${failure.1}" for failure in failures]
+    fail Error { message: "multiple pack operations failed:\n${std.text.join(lines, "\n")}" }
+}
+
+priv fn try_install(s: Surroundings, root: str, source: PackSource, force: bool) -> Result<InstalledPack, Error>
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, bp.ts.Native }
+{
+    try { Result<InstalledPack, Error>.Ok(install_pack(s, root, source, force)?) } catch { e => Result<InstalledPack, Error>.Err(e) }
+}
+
+priv fn install_pack(s: Surroundings, root: str, source: PackSource, force: bool) -> InstalledPack
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, bp.ts.Native } fails { Error }
+{
+    let scratch = make_scratch(s.temp, "bp-")?
+    defer discard(scratch)
+    match source {
+        .Path { dir } => {
+            // The receipt keeps the full path, so that `bp lang update` works from anywhere.
+            let full = try { std.sys.Fs.resolve(dir)? } catch { e => fail fs_error(dir, e) }
+            if !is_dir(full) && !is_file(full) { fail fs_error(dir, std.sys.io(.NotFound, dir)) }
+            install_from(s, root, full, PackSource.Path { dir: full.clone() }, .None, force)?
+        }
+        .Git { url } => {
+            let dir = join(scratch, "pack-repo")
+            let _ = fetch_git(s, "", ["clone", "--depth", "1", url.clone(), dir.clone()], url)?
+            install_from(s, root, dir, source, .None, force)?
+        }
+        .Catalog { name } => {
+            let (dir, at) = fetch_official(s, name, scratch)?
+            install_from(s, root, dir, source, at, force)?
+        }
+    }
+}
+
+priv const OFFICIAL_REPO: str = "https://github.com/joshuadavidthomas/backpressure"
+/// Where packs are in the official repository, and in one `BP_LANG_REGISTRY` names.
+priv const PACKS_SUBDIR: str = "langs"
+
+/// Fetches an official pack. Returns its directory and the ref it came from, which is only known
+/// for the official repository.
+priv fn fetch_official(s: Surroundings, name: str, scratch: str) -> (str, Option<str>) needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let unknown = Error { message: "unknown language pack `$name` (run `bp lang list --available` to see catalog packs)" }
+    if s.registry is .Some(registry) {
+        let local = join(registry, name)
+        if is_file(join(local, PACK_MANIFEST)) { return (local, .None) }
+        let dir = fetch_dir(s, registry, "$PACKS_SUBDIR/$name", "", scratch)?
+        if !is_file(join(dir, PACK_MANIFEST)) { fail unknown }
+        return (dir, .None)
+    }
+    let dir = try { fetch_dir(s, OFFICIAL_REPO, "$PACKS_SUBDIR/$name", PACK_REF, scratch)? } catch {
+        Error { message } => {
+            if !message.starts_with("git command ") { fail Error { message } }
+            let detail = message[(find_text(message, "` failed: ") ?? 0) + 10..message.len()].clone()
+            fail Error {
+                message: "could not fetch official pack `$name` at `$PACK_REF`, the source this bp was built from ($detail); if that commit was never pushed, install from a checkout with `bp lang add --path langs/$name`"
+            }
+        }
+    }
+    if !is_file(join(dir, PACK_MANIFEST)) { fail unknown }
+    (dir, .Some(PACK_REF))
+}
+
+/// Installs the pack in `dir`, which came from `source`.
+priv fn install_from(s: Surroundings, root: str, dir: str, source: PackSource, catalog_ref: Option<str>, force: bool) -> InstalledPack
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, bp.ts.Native } fails { Error }
+{
+    let manifest = load_manifest(join(dir, PACK_MANIFEST))?
+    make_dirs(root)?
+    mark_ignored(root)
+    let lock = take_lock(pack_lock(root, manifest.name), manifest.name)?
+    defer std.sys.Fs.close_quiet(move lock)
+    let dest = join(root, manifest.name)
+    let action = plan(dest, dir, manifest, force)
+    if !(action is .UpToDate) {
+        // Build beside the installed copy, so that putting it in place is a single rename.
+        let stage = make_scratch(root, ".installing-")?
+        defer discard(stage)
+        build_pack(s, stage, dir, manifest, source, catalog_ref)?
+        remove_dir_marker_last(dest, PACK_RECEIPT)?
+        try { std.sys.Fs.rename(stage, dest)? } catch { e => fail fs_error(dest, e) }
+    }
+    InstalledPack {
+        name: manifest.name.clone(), version: manifest.version.clone(), languages: [lang.slug.clone() for lang in manifest.languages], dest, action
+    }
+}
+
+priv fn pack_lock(root: str, name: str) -> str { join(root, ".locks/$name.lock") }
+
+/// Removes the pack called `name`, broken or not, and returns where it was.
+pub fn remove_pack(root: str, name: str) -> str needs { std.sys.Fs, std.sys.Stdio } fails { Error } {
+    let lock = take_lock(pack_lock(root, name), name)?
+    defer std.sys.Fs.close_quiet(move lock)
+    let dir = join(root, name)
+    if !is_dir(dir) && !is_file(dir) { fail not_installed(name) }
+    remove_dir_marker_last(dir, PACK_RECEIPT)?
+    dir
+}
+
+/// What installing `source` over `dest` will do.
+priv fn plan(dest: str, source: str, manifest: Manifest, force: bool) -> InstallAction needs { std.sys.Fs, bp.ts.Native } {
+    let path = join(dest, PACK_RECEIPT)
+    if !is_file(path) { return .Installed }
+    if force { return InstallAction.Reinstalled { why: "reinstall requested" } }
+    let why = try { difference(dest, source, manifest, load_receipt(path)?) } catch { Error { .. } => Option.Some(INCOMPATIBLE) }
+    if why is .Some(text) { InstallAction.Reinstalled { why: text } } else { .UpToDate }
+}
+
+priv const INCOMPATIBLE: str = "installed copy is incomplete or from an incompatible bp"
+
+/// The first way the installed pack at `dest` differs from `source`.
+priv fn difference(dest: str, source: str, manifest: Manifest, receipt: Receipt) -> Option<str> needs { std.sys.Fs, bp.ts.Native } {
+    if !is_compatible(dest, receipt) { return .Some(INCOMPATIBLE) }
+    if receipt.version != manifest.version { return .Some("pack version ${receipt.version} -> ${manifest.version}") }
+    // Any edit counts, even without a new version, so the installed copy never lags its source.
+    if !same_bytes(join(dest, PACK_MANIFEST), join(source, PACK_MANIFEST)) { return .Some("$PACK_MANIFEST changed") }
+    if receipt.languages.len() != manifest.languages.len() { return .Some("languages changed") }
+    for lang in manifest.languages {
+        let .Some(at) = receipt.languages.find_index({ l => l.slug == lang.slug }) else { return .Some("language ${lang.slug} added") }
+        let query = try { sha256_hex(std.sys.Fs.read(join(source, lang.query))?) } catch { std.sys.IoError { .. } => "" }
+        if query != receipt.languages[at].query_sha256 { return .Some("query for ${lang.slug} changed") }
+        match lang.grammar {
+            .Build { repo, rev, .. } => {
+                if canonical_repo(repo) != receipt.languages[at].repo || rev != receipt.languages[at].rev {
+                    return .Some("grammar for ${lang.slug} changed")
+                }
+            }
+            // Its author may have compiled it again in place.
+            .Prebuilt { .. } => return .Some("prebuilt grammar for ${lang.slug} always reinstalls")
+        }
+    }
+    .None
+}
+
+priv fn is_compatible(dest: str, r: Receipt) -> bool needs { std.sys.Fs, bp.ts.Native } {
+    let (min, max) = bp.ts.abi_range()
+    if r.schema != RECEIPT_SCHEMA || r.target != host_target() || r.languages.is_empty() { return false }
+    if r.abi < min.to_u64() || r.abi > max.to_u64() { return false }
+    for lang in r.languages { if !is_file(join(dest, lang.library)) { return false } }
+    true
+}
+
+priv fn same_bytes(a: str, b: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.read(a)? == std.sys.Fs.read(b)? } catch { std.sys.IoError { .. } => false }
+}
+
+/// Fills `stage` with the pack in `dir`: its manifest, queries, grammars, and at last its receipt.
+priv fn build_pack(s: Surroundings, stage: str, dir: str, manifest: Manifest, source: PackSource, catalog_ref: Option<str>)
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, bp.ts.Native } fails { Error }
+{
+    copy_to(join(dir, PACK_MANIFEST), join(stage, PACK_MANIFEST))?
+    let receipt = Receipt {
+        source: source.clone(), version: manifest.version.clone(), catalog_ref: catalog_ref.clone(), target: host_target(), abi: 0, languages: []
+    }
+    for lang in manifest.languages {
+        let built = build_language(s, stage, dir, lang)?
+        receipt.abi = built.abi
+        receipt.languages.push(built)
+    }
+    write_file(join(stage, PACK_RECEIPT), receipt.to_toml())?
+}
+
+priv fn build_language(s: Surroundings, stage: str, dir: str, lang: PackLanguage) -> InstalledLanguage
+    needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, bp.ts.Native } fails { Error }
+{
+    let query_path = join(dir, lang.query)
+    let query = try { std.sys.Fs.read(query_path)? } catch { e => fail read_error(query_path, e) }
+    let query_sha256 = sha256_hex(query)
+    let installed_query = join(stage, lang.query)
+    write_file(installed_query, query)?
+
+    let (repo, rev, key) = match lang.grammar {
+        .Prebuilt { path } => ("prebuilt", path.clone(), "prebuilt:$path:$query_sha256")
+        .Build { repo, rev, path } => {
+            let name = canonical_repo(repo)
+            (name.clone(), rev.clone(), "$name:$rev:$path:$query_sha256")
+        }
+    }
+    // A directory of its own per version, so that a bp that has the old library open keeps it.
+    let library = "lib/${short_sha256(key)}/${library_name(lang.slug)}"
+    let out = join(stage, library)
+    make_dirs((parent(out) ?? "").to_owned())?
+    match lang.grammar {
+        .Prebuilt { path } => copy_to(join(dir, path), out)?
+        .Build { repo, rev, path } => {
+            let sources = if is_dir(repo) && (rev.is_empty() || rev == "HEAD") { repo.clone() } else { cached_checkout(s, s.cache ?? fail no_cache_dir(), repo, rev)? }
+            compile_grammar(s, lang.display, join(sources, path), out)?
+        }
+    }
+
+    let grammar = load_grammar(lang.display, out, lang.symbol)?
+    let abi = grammar.abi().to_u64()
+    let _ = compile_language(lang.display, grammar, read_text(installed_query)?)?
+    InstalledLanguage { slug: lang.slug.clone(), library, repo, rev, query_sha256, abi }
+}
+
+// Compiling ------------------------------------------------------------------------------------
+
+priv fn compile_grammar(s: Surroundings, language: str, sources: str, out: str) needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let parser = join(sources, "parser.c")
+    if !is_file(parser) { fail Error { message: "failed to compile Tree-sitter grammar for `$language`: missing $parser" } }
+    let compiler = find_compiler(s)?
+    let cmd = compiler_command(compiler)
+    cmd.args.push("-O2")
+    cmd.args.push("-fPIC")
+    if host_is_mac() {
+        // Otherwise the library would keep the path of the directory it is built in.
+        for arg in ["-dynamiclib", "-install_name", "@rpath/${file_name(out)}"] { cmd.args.push(arg.clone()) }
+    } else {
+        cmd.args.push("-shared")
+    }
+    for arg in ["-I", sources.clone(), parser] { cmd.args.push(arg.clone()) }
+    let scanner = join(sources, "scanner.c")
+    if is_file(scanner) { cmd.args.push(scanner) }
+    cmd.args.push("-o")
+    cmd.args.push(out.clone())
+    let done = try {
+        let r = std.sys.run_bytes(cmd, 0)?
+        if r.spawn is .Some(e) { fail e.clone() }
+        r
+    } catch {
+        std.sys.IoError { kind, .. } => {
+            fail Error { message: "failed to launch C compiler `$compiler` for `$language`: ${io_text(kind)}" }
+        }
+    }
+    if !(done.status is .Code { code: 0 }) {
+        fail Error { message: "failed to compile Tree-sitter grammar for `$language`: ${std.text.from_utf8_lossy(done.stderr).trim()}" }
+    }
+}
+
+/// The first of `CC`, cc, clang, gcc, and zig cc that builds for this processor, which is the only
+/// kind of library bp can load.
+priv fn find_compiler(s: Surroundings) -> str needs { std.sys.Fs, std.sys.Process } fails { Error } {
+    let candidates: Vec<str> = []
+    if s.compiler is .Some(cc) { candidates.push(cc.clone()) }
+    for name in ["cc", "clang", "gcc", "zig cc"] { candidates.push(name.clone()) }
+    let others: Vec<str> = []
+    for candidate in candidates {
+        let cmd = compiler_command(candidate)
+        cmd.args.push("-dumpmachine")
+        let target = try {
+            let r = std.sys.run_bytes(cmd, 0)?
+            if !(r.spawn is .None) || !(r.status is .Code { code: 0 }) { continue }
+            std.text.from_utf8_lossy(r.stdout).trim().clone()
+        } catch { std.sys.IoError { .. } => continue }
+        if targets_arch(target, host_arch()) { return candidate.clone() }
+        others.push("$candidate ($target)")
+    }
+    if others.is_empty() { fail Error { message: "no C compiler found (set CC, or install cc, clang, gcc, or zig)" } }
+    fail Error {
+        message: "no C compiler builds for ${host_arch()}, which bp needs to load a grammar; found ${std.text.join(others, ", ")} (set CC to one that does)"
+    }
+}
+
+/// The command for a compiler: a program's path, which may have spaces in it, or a program and
+/// its first arguments, like `zig cc`.
+priv fn compiler_command(compiler: str) -> std.sys.Command needs { std.sys.Fs } {
+    if is_file(compiler) { return std.sys.command(compiler) }
+    let words: Vec<str> = [word.clone() for word in compiler.split(" ") if !word.is_empty()]
+    let cmd = std.sys.command(if words.is_empty() { compiler.clone() } else { words[0].clone() })
+    for i in 1..words.len() { cmd.args.push(words[i].clone()) }
+    cmd
+}
+
+/// Whether a target triple like `arm64-apple-darwin25` is for `arch`.
+priv fn targets_arch(target: str, arch: str) -> bool {
+    target.starts_with("$arch-") || target == arch || (arch == "aarch64" && target.starts_with("arm64-"))
+}
+
+// Listing, the cache, and new packs -------------------------------------------------------------
+
+/// A pack's directory and what is in it, or why it can't be read.
+pub struct PackEntry {
+    name: str
+    path: str
+    problem: Option<str>
+    version: str = ""
+    extensions: Vec<str> = []
+    source: Option<PackSource> = .None
+    catalog_ref: Option<str> = .None
+}
+
+/// Every pack in `root`, sorted by name.
+pub fn inspect_packs(root: str) -> Vec<PackEntry> needs { std.sys.Fs } fails { Error } {
+    let out: Vec<PackEntry> = []
+    for dir in pack_dirs(root)? {
+        out.push(try { inspect_pack(dir)? } catch {
+            Error { message } => PackEntry { name: file_name(dir).to_owned(), path: dir.clone(), problem: .Some(message) }
+        })
+    }
+    out.sort_by { a, b => a.name.cmp(b.name) }
+    out
+}
+
+priv fn inspect_pack(dir: str) -> PackEntry needs { std.sys.Fs } fails { Error } {
+    let manifest = load_manifest(join(dir, PACK_MANIFEST))?
+    let out = PackEntry { name: manifest.name.clone(), path: dir.clone(), problem: .None, version: manifest.version.clone() }
+    for lang in manifest.languages { for ext in lang.extensions { push_new(mut out.extensions, ext) } }
+    let receipt_path = join(dir, PACK_RECEIPT)
+    if is_file(receipt_path) {
+        let receipt = load_receipt(receipt_path)?
+        out.source = .Some(receipt.source.clone())
+        out.catalog_ref = receipt.catalog_ref.clone()
+    }
+    out
+}
+
+/// Removes everything in the cache at `root`, or with `only_old` just what older versions of bp
+/// left there. Returns how many entries that was.
+pub fn clean_cache(root: str, only_old: bool) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { Error } {
+    if !is_dir(root) { return 0 }
+    let lock = take_lock(join(root, ".lock"), "cache")?
+    defer std.sys.Fs.close_quiet(move lock)
+    let removed = 0u64
+    for entry in try { std.sys.Fs.list(root)? } catch { e => fail fs_error(root, e) } {
+        if entry.name is ".lock" | "CACHEDIR.TAG" | ".gitignore" { continue }
+        if only_old && entry.name == GIT_CACHE { continue }
+        remove_all(join(root, entry.name))?
+        removed += 1
+    }
+    mark_cache(root)
+    mark_ignored(root)
+    removed
+}
+
+/// Writes a starter manifest and query for a pack called `name` in `dir`, and returns the
+/// manifest's path.
+pub fn init_pack(dir: str, name: str) -> str needs { std.sys.Fs } fails { Error } {
+    make_dirs(dir)?
+    let manifest = join(dir, PACK_MANIFEST)
+    write_file(manifest, starter_manifest(name))?
+    write_file(join(dir, "$name.scm"), "; Tree-sitter metrics query for $name.$STARTER_QUERY")?
+    manifest
+}
+
+priv fn starter_manifest(name: str) -> str {
+    let ident = c_ident(name)
+    r#"[pack]
+name = "NAME"
+version = "0.1.0"
+# Pack format this manifest and its query are written for; bp refuses formats it doesn't know.
+format = FORMAT
+description = "NAME complexity metrics"
+
+[languages.NAME]
+name = "DISPLAY"
+extensions = ["NAME"]
+aliases = []
+query = "NAME.scm"
+symbol = "tree_sitter_IDENT"
+
+# Either point to a prebuilt shared library:
+# grammar = "lib/libtree_sitter_IDENT.dylib"
+# Or build from a Tree-sitter grammar repository on `bp lang add`:
+[languages.NAME.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-NAME"
+rev = "main"
+path = "src"
+"#.replace("NAME", name).replace("FORMAT", "$PACK_FORMAT").replace("DISPLAY", default_display(name)).replace("IDENT", ident)
+}
+
+priv const STARTER_QUERY: str = r#"
+; Map your grammar's CST nodes to backpressure's capture vocabulary:
+;   @function, @function.name, @lambda, @block
+;   @branch.if, @branch.elif, @branch.else
+;   @branch.switch, @branch.arm, @branch.arm.default
+;   @branch.ternary, @branch.catch
+;   @loop, @logical.and, @logical.or
+;   @exit, @jump.labeled, @comment
+; Any other capture name is an error unless it starts with `_` (a helper for predicates).
+
+; Example:
+; (function_item name: (identifier) @function.name) @function
+; (if_expression) @branch.if
+; (for_expression) @loop
+; (return_expression) @exit
+; (line_comment) @comment
+"#
+
+test "compilers are matched to the processor" {
+    assert targets_arch("arm64-apple-darwin25.0.0", "aarch64")
+    assert targets_arch("x86_64-linux-gnu", "x86_64")
+    assert !targets_arch("x86_64-w64-mingw32", "aarch64")
+}
+
+test "a starter manifest is a valid one" {
+    let m = parse_manifest(starter_manifest("my-lang"), "pack.toml")?
+    assert m.name == "my-lang" && m.languages[0].symbol == "tree_sitter_my_lang" && m.languages[0].display == "My-lang"
+}

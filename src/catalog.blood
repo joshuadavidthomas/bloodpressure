@@ -1,0 +1,81 @@
+/// The official language packs this bp knows about, from the manifests in `langs/`.
+namespace bp
+
+/// One official pack: its main language comes first, and its other languages are aliases.
+pub struct CatalogPack {
+    name: str
+    display: str
+    description: str
+    extensions: Vec<str>
+    aliases: Vec<str>
+    required: Vec<str>
+}
+
+pub struct Catalog {
+    packs: Vec<CatalogPack>
+    /// Lowercase extension, or name or alias, to a place in `packs`.
+    by_extension: Map<str, u64>
+    by_name: Map<str, u64>
+}
+
+pub fn Catalog.load() -> Catalog {
+    let c = Catalog { packs: [], by_extension: Map.new(), by_name: Map.new() }
+    for (name, text) in OFFICIAL_PACKS {
+        let manifest = try { parse_manifest(text, "langs/$name/$PACK_MANIFEST")? } catch { Error { .. } => continue }
+        let pack = summarize(manifest)
+        let at = c.packs.len()
+        c.by_name.insert(lowered(pack.name), at)
+        for alias in pack.aliases { c.by_name.insert(lowered(alias), at) }
+        for ext in pack.extensions { c.by_extension.insert(lowered(ext), at) }
+        c.packs.push(pack)
+    }
+    c
+}
+
+priv fn summarize(manifest: Manifest) -> CatalogPack {
+    let main = manifest.languages.find_index { lang => lang.slug == manifest.name }
+    let out = CatalogPack {
+        name: manifest.name.clone()
+        display: if manifest.display is .Some(text) { text.clone() } else if main is .Some(i) { manifest.languages[i].display.clone() } else { manifest.name.clone() }
+        description: manifest.description.clone()
+        extensions: [], aliases: []
+        required: manifest.required.clone()
+    }
+    if main is .Some(i) { out.absorb(manifest.languages[i]) }
+    for lang in manifest.languages { if lang.slug != manifest.name { out.absorb(lang) } }
+    out
+}
+
+priv fn CatalogPack.absorb(mut p: CatalogPack, lang: PackLanguage) {
+    if lang.slug != p.name { push_new(mut p.aliases, lang.slug) }
+    for alias in lang.aliases { push_new(mut p.aliases, alias) }
+    for ext in lang.extensions { push_new(mut p.extensions, ext) }
+}
+
+/// Adds a copy of `value` unless it is there already.
+pub fn push_new(mut values: Vec<str>, value: str) { if !values.contains(value) { values.push(value.clone()) } }
+
+pub fn lowered(text: str) -> str { text.ascii_lower_str().clone() }
+
+/// Finds a pack by name or alias, ignoring case.
+pub fn Catalog.find(c: Catalog, name: str) -> Option<view CatalogPack> {
+    let key: str = ""
+    push_lower(mut key, name)
+    let .Some(at) = c.by_name.get_cloned(key) else { return .None }
+    .Some(c.packs[at])
+}
+
+/// The pack that reads files with extension `ext`.
+pub fn Catalog.for_extension(c: Catalog, ext: str) -> Option<view CatalogPack> {
+    let key: str = ""
+    push_lower(mut key, ext)
+    let .Some(at) = c.by_extension.get_cloned(key) else { return .None }
+    .Some(c.packs[at])
+}
+
+test "every pack in langs is in the catalog" {
+    let c = Catalog.load()
+    assert c.packs.len() == OFFICIAL_PACKS.len
+    assert c.find("RS") is .Some(rust) && rust.name == "rust"
+    assert c.for_extension("Py") is .Some(python) && python.name == "python"
+}

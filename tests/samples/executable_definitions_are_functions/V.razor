@@ -1,0 +1,5 @@
+
+@code {
+    public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+    public static explicit operator int(V v) { if (v == null) { return 0; } return 1; }
+}

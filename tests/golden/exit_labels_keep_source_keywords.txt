@@ -1,0 +1,587 @@
+$ bp explain a.dart
+f  a.dart:1-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 3 · lines 7
+
+  line  cog  cyc  depth     role     source
+  3     -    -    0         return   return x;
+  4     +1   +1   1 (peak)  catch    } catch (e) {
+  5     -    -    1         rethrow  rethrow;
+[exit 0]
+
+$ bp explain a.gdshader
+fragment  a.gdshader:2-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role     source
+  3     +1   +1   1 (peak)  if       if (ALPHA < 0.5) { discard; }
+  3     -    -    1         discard  if (ALPHA < 0.5) { discard; }
+[exit 0]
+
+$ bp explain a.hlsl
+f  a.hlsl:1-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role     source
+  2     +1   +1   1 (peak)  if       if (x < 0) { discard; }
+  2     -    -    1         discard  if (x < 0) { discard; }
+  3     -    -    0         return   return x;
+[exit 0]
+
+$ bp explain a.php
+f  a.php:2-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if ($x) { exit(1); }
+  3     -    -    1         exit    if ($x) { exit(1); }
+  4     -    -    0         return  return 2;
+[exit 0]
+
+$ bp explain a.ps1
+f  a.ps1:1-5
+  cog 2 · cyc 3 · nest 1 · npath 4 · exits 3 · lines 5
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      if ($x) { return 1 }
+  2     -    -    1         return  if ($x) { return 1 }
+  3     +1   +1   1 (peak)  if      if ($x -gt 2) { throw 'no' }
+  3     -    -    1         throw   if ($x -gt 2) { throw 'no' }
+  4     -    -    0         exit    exit 3
+[exit 0]
+
+$ bp explain a.sh
+f  a.sh:1-6
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      if [ -z "$1" ]; then
+  3     -    -    1         return  return 1
+  5     -    -    0         exit    exit 2
+[exit 0]
+
+$ bp explain a.wgsl
+f  a.wgsl:1-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role     source
+  2     +1   +1   1 (peak)  if       if (x < 0.0) { discard; }
+  2     -    -    1         discard  if (x < 0.0) { discard; }
+  3     -    -    0         return   return x;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 7,
+    "lines": 35,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "bash",
+        "display_name": "Bash",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "dart",
+        "display_name": "Dart",
+        "files": 1,
+        "functions": 1,
+        "lines": 7,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 1,
+        "lines": 5,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "powershell",
+        "display_name": "PowerShell",
+        "files": 1,
+        "functions": 1,
+        "lines": 5,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.1428571428571428,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.142857142857143,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 16,
+      "avg": 2.2857142857142856,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 33,
+      "avg": 4.714285714285714,
+      "p50": "4",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "a.ps1",
+      "language": "powershell",
+      "line": 1,
+      "end_line": 5,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "4",
+      "exits": 3
+    },
+    {
+      "name": "f",
+      "file": "a.dart",
+      "language": "dart",
+      "line": 1,
+      "end_line": 7,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 3
+    },
+    {
+      "name": "fragment",
+      "file": "a.gdshader",
+      "language": "gdshader",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "f",
+      "file": "a.hlsl",
+      "language": "hlsl",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "f",
+      "file": "a.php",
+      "language": "php",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "f",
+      "file": "a.sh",
+      "language": "bash",
+      "line": 1,
+      "end_line": 6,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "f",
+      "file": "a.wgsl",
+      "language": "wgsl",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 7,
+    "lines": 35,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "bash",
+        "display_name": "Bash",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "dart",
+        "display_name": "Dart",
+        "files": 1,
+        "functions": 1,
+        "lines": 7,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 1,
+        "lines": 5,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "powershell",
+        "display_name": "PowerShell",
+        "files": 1,
+        "functions": 1,
+        "lines": 5,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.1428571428571428,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.142857142857143,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.ps1",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 16,
+      "avg": 2.2857142857142856,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 33,
+      "avg": 4.714285714285714,
+      "p50": "4",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "f",
+      "worst_file": "a.dart",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "a.ps1",
+      "language": "powershell",
+      "functions": 1,
+      "lines": 5,
+      "code_lines": 5,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 2,
+      "max_cognitive": 2,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "4",
+      "max_exits": 3
+    },
+    {
+      "path": "a.dart",
+      "language": "dart",
+      "functions": 1,
+      "lines": 7,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 3
+    },
+    {
+      "path": "a.gdshader",
+      "language": "gdshader",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "a.hlsl",
+      "language": "hlsl",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "a.php",
+      "language": "php",
+      "functions": 1,
+      "lines": 5,
+      "code_lines": 5,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "a.sh",
+      "language": "bash",
+      "functions": 1,
+      "lines": 6,
+      "code_lines": 6,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "a.wgsl",
+      "language": "wgsl",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 7,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

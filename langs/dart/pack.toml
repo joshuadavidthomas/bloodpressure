@@ -1,0 +1,16 @@
+[pack]
+name = "dart"
+version = "0.1.0"
+format = 1
+description = "Dart complexity metrics"
+
+[languages.dart]
+name = "Dart"
+extensions = ["dart"]
+aliases = []
+query = "dart.scm"
+symbol = "tree_sitter_dart"
+
+[languages.dart.grammar]
+repo = "https://github.com/UserNobody14/tree-sitter-dart"
+rev = "0038280b774b65c1b89ba7fec50624d8baed9fe1"

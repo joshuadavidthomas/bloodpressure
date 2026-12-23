@@ -1,0 +1,270 @@
+$ bp explain cost.go
+costBad  cost.go:4-18
+  cog 9 · cyc 4 · nest 3 · npath 4 · exits 5 · lines 15
+
+  line  cog       cyc  depth     role    source
+  5     +1        +1   1         if      if paid {
+  6     +2 (1+1)  +1   2         if      if inStock {
+  7     +3 (1+2)  +1   3 (peak)  if      if express {
+  8     -         -    3         return  return 20
+  9     +1        -    3         else    } else {
+  10    -         -    3         return  return 5
+  12    +1        -    2         else    } else {
+  13    -         -    2         return  return 0
+  15    +1        -    1         else    } else {
+  16    -         -    1         return  return 0
+
+costGood  cost.go:20-29
+  cog 4 · cyc 4 · nest 1 · npath 4 · exits 4 · lines 10
+
+  line  cog  cyc  depth     role    source
+  21    +1   +1   1 (peak)  if      if !paid || !inStock {
+  21    +1   +1   1         ||      if !paid || !inStock {
+  22    -    -    1         return  return 0
+  24    +1   +1   1 (peak)  if      if express {
+  25    -    -    1         return  return 20
+  26    +1   -    1         else    } else {
+  27    -    -    1         return  return 5
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 29,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 2,
+        "lines": 29,
+        "avg_cognitive": 6.5,
+        "max_cognitive": 9,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 13,
+      "avg": 6.5,
+      "p50": "4",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "exits": {
+      "total": 9,
+      "avg": 4.5,
+      "p50": "4",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "lines": {
+      "total": 25,
+      "avg": 12.5,
+      "p50": "10",
+      "p95": "15",
+      "max": "15",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    }
+  },
+  "functions": [
+    {
+      "name": "costBad",
+      "file": "cost.go",
+      "language": "go",
+      "line": 4,
+      "end_line": 18,
+      "lines": 15,
+      "cognitive": 9,
+      "cyclomatic": 4,
+      "nesting": 3,
+      "npath": "4",
+      "exits": 5
+    },
+    {
+      "name": "costGood",
+      "file": "cost.go",
+      "language": "go",
+      "line": 20,
+      "end_line": 29,
+      "lines": 10,
+      "cognitive": 4,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "4",
+      "exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 29,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 2,
+        "lines": 29,
+        "avg_cognitive": 6.5,
+        "max_cognitive": 9,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 13,
+      "avg": 6.5,
+      "p50": "4",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "exits": {
+      "total": 9,
+      "avg": 4.5,
+      "p50": "4",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    },
+    "lines": {
+      "total": 25,
+      "avg": 12.5,
+      "p50": "10",
+      "p95": "15",
+      "max": "15",
+      "worst_function": "costBad",
+      "worst_file": "cost.go",
+      "worst_line": 4
+    }
+  },
+  "files": [
+    {
+      "path": "cost.go",
+      "language": "go",
+      "functions": 2,
+      "lines": 29,
+      "code_lines": 26,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 13,
+      "max_cognitive": 9,
+      "max_cyclomatic": 4,
+      "max_nesting": 3,
+      "max_npath": "4",
+      "max_exits": 5
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

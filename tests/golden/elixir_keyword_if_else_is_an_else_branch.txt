@@ -1,0 +1,372 @@
+$ bp explain m.ex
+nested  m.ex:19-21
+  cog 5 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  20    +1        +1   1         if    if x, do: 1, else: if(y, do: 2, else: 3)
+  20    +1        -    1         else  if x, do: 1, else: if(y, do: 2, else: 3)
+  20    +2 (1+1)  +1   2 (peak)  if    if x, do: 1, else: if(y, do: 2, else: 3)
+  20    +1        -    2         else  if x, do: 1, else: if(y, do: 2, else: 3)
+
+block_nested  m.ex:23-33
+  cog 5 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 11
+
+  line  cog       cyc  depth     role  source
+  24    +1        +1   1         if    if x do
+  26    +1        -    1         else  else
+  27    +2 (1+1)  +1   2 (peak)  if    if y do
+  29    +1        -    2         else  else
+
+parens  m.ex:3-5
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  if    if(x, do: 1, else: 2)
+  4     +1   -    1         else  if(x, do: 1, else: 2)
+
+bare  m.ex:7-9
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  8     +1   +1   1 (peak)  if    if x, do: 1, else: 2
+  8     +1   -    1         else  if x, do: 1, else: 2
+
+negated  m.ex:11-13
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  12    +1   +1   1 (peak)  if    unless x, do: 1, else: 2
+  12    +1   -    1         else  unless x, do: 1, else: 2
+
+block  m.ex:35-41
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role  source
+  36    +1   +1   1 (peak)  if    if x do
+  38    +1   -    1         else  else
+
+no_else  m.ex:15-17
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  16    +1   +1   1 (peak)  if    if x, do: 1
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 1,
+    "lines": 42,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 7,
+        "lines": 42,
+        "avg_cognitive": 2.7142857142857144,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 19,
+      "avg": 2.7142857142857144,
+      "p50": "2",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "cyclomatic": {
+      "total": 16,
+      "avg": 2.2857142857142856,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.2857142857142858,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "parens",
+      "worst_file": "m.ex",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 33,
+      "avg": 4.714285714285714,
+      "p50": "3",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "block_nested",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    }
+  },
+  "functions": [
+    {
+      "name": "nested",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 19,
+      "end_line": 21,
+      "lines": 3,
+      "cognitive": 5,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "block_nested",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 23,
+      "end_line": 33,
+      "lines": 11,
+      "cognitive": 5,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "parens",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 3,
+      "end_line": 5,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "negated",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 11,
+      "end_line": 13,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "block",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 35,
+      "end_line": 41,
+      "lines": 7,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "no_else",
+      "file": "m.ex",
+      "language": "elixir",
+      "line": 15,
+      "end_line": 17,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 1,
+    "lines": 42,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 7,
+        "lines": 42,
+        "avg_cognitive": 2.7142857142857144,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 19,
+      "avg": 2.7142857142857144,
+      "p50": "2",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "cyclomatic": {
+      "total": 16,
+      "avg": 2.2857142857142856,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.2857142857142858,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "nested",
+      "worst_file": "m.ex",
+      "worst_line": 19
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "parens",
+      "worst_file": "m.ex",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 33,
+      "avg": 4.714285714285714,
+      "p50": "3",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "block_nested",
+      "worst_file": "m.ex",
+      "worst_line": 23
+    }
+  },
+  "files": [
+    {
+      "path": "m.ex",
+      "language": "elixir",
+      "functions": 7,
+      "lines": 42,
+      "code_lines": 35,
+      "comment_lines": 0,
+      "blank_lines": 7,
+      "total_cognitive": 19,
+      "max_cognitive": 5,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  15 tokens  4 lines  (Elixir)
+      |   if(x, do: 1, else: 2)
+      | end
+      | def bare(x) do
+      m.ex:4-7  (parens)
+      m.ex:20-23  (nested)
+
+  2x  15 tokens  4 lines  (Elixir)
+      | end
+      | def bare(x) do
+      |   if x, do: 1, else: 2
+      m.ex:5-8  (parens)
+      m.ex:9-12  (bare)
+[exit 0]

@@ -1,0 +1,155 @@
+/// Writes indented JSON in serde_json's layout.
+namespace bp
+
+/// JSON being written, one value at a time. Inside an object, call `key` before each value.
+pub struct JsonWriter {
+    text: str = ""
+    /// Whether each open array or object has something in it yet.
+    open_: Vec<bool> = []
+    after_key: bool = false
+}
+
+priv fn JsonWriter.start_value(mut w: JsonWriter) {
+    if w.after_key {
+        w.after_key = false
+        return
+    }
+    let depth = w.open_.len()
+    if depth == 0 { return }
+    w.text.push(if w.open_[depth - 1] { ",\n" } else { "\n" })
+    w.open_[depth - 1] = true
+    w.indent()
+}
+
+priv fn JsonWriter.indent(mut w: JsonWriter) { for _ in 0..w.open_.len() { w.text.push("  ") } }
+
+priv fn JsonWriter.close(mut w: JsonWriter, bracket: str) {
+    let filled = w.open_.try_pop() ?? false
+    if filled {
+        w.text.push("\n")
+        w.indent()
+    }
+    w.text.push(bracket)
+}
+
+pub fn JsonWriter.key(mut w: JsonWriter, name: str) {
+    w.string(name)
+    w.text.push(": ")
+    w.after_key = true
+}
+
+/// Writes an object whose fields `body` writes.
+pub fn JsonWriter.object(mut w: JsonWriter, body: (mut JsonWriter) -> ()) {
+    w.start_value()
+    w.text.push("{")
+    w.open_.push(false)
+    body(mut w)
+    w.close("}")
+}
+
+/// Writes an array whose items `body` writes.
+pub fn JsonWriter.array(mut w: JsonWriter, body: (mut JsonWriter) -> ()) {
+    w.start_value()
+    w.text.push("[")
+    w.open_.push(false)
+    body(mut w)
+    w.close("]")
+}
+
+pub fn JsonWriter.string(mut w: JsonWriter, value: str) {
+    w.start_value()
+    w.text.push("\"")
+    let plain = 0u64
+    for i in 0..value.len() {
+        let b = value.byte(i)
+        if b >= 0x20 && b != '"' && b != '\\' { continue }
+        w.text.push(value[plain..i])
+        plain = i + 1
+        w.text.push(match b {
+            '"' => "\\\""
+            '\\' => "\\\\"
+            '\n' => "\\n"
+            '\r' => "\\r"
+            '\t' => "\\t"
+            8 => "\\b"
+            12 => "\\f"
+            _ => {
+                w.text.push("\\u00")
+                w.text.push(HEX[(b >> 4).to_u64()..(b >> 4).to_u64() + 1])
+                HEX[(b & 15).to_u64()..(b & 15).to_u64() + 1]
+            }
+        })
+    }
+    w.text.push(value[plain..value.len()])
+    w.text.push("\"")
+}
+
+const HEX: str = "0123456789abcdef"
+
+pub fn JsonWriter.number(mut w: JsonWriter, value: u64) {
+    w.start_value()
+    w.text.push_u64(value)
+}
+
+pub fn JsonWriter.signed(mut w: JsonWriter, value: i64) {
+    w.start_value()
+    w.text.push("$value")
+}
+
+pub fn JsonWriter.float(mut w: JsonWriter, value: f64) {
+    w.start_value()
+    let digits = ""
+    std.text.push_f64_shortest(mut digits, value)
+    w.text.push(digits)
+    if !digits.contains(".") && !digits.contains("e") { w.text.push(".0") }
+}
+
+pub fn JsonWriter.null(mut w: JsonWriter) {
+    w.start_value()
+    w.text.push("null")
+}
+
+pub fn JsonWriter.text_field(mut w: JsonWriter, name: str, value: str) {
+    w.key(name)
+    w.string(value)
+}
+
+pub fn JsonWriter.number_field(mut w: JsonWriter, name: str, value: u64) {
+    w.key(name)
+    w.number(value)
+}
+
+pub fn JsonWriter.float_field(mut w: JsonWriter, name: str, value: f64) {
+    w.key(name)
+    w.float(value)
+}
+
+pub fn JsonWriter.strings_field(mut w: JsonWriter, name: str, values: Vec<str>) {
+    w.key(name)
+    w.array { mut w => for value in values { w.string(value) } }
+}
+
+/// The finished document, with a newline at its end.
+pub fn JsonWriter.finish(move w: JsonWriter) -> str {
+    w.text.push("\n")
+    w.text
+}
+
+test "json layout matches serde_json's pretty printer" {
+    let w = JsonWriter {}
+    w.object { mut w =>
+        w.text_field("name", "a\"b\\\n\u{1}é")
+        w.key("empty")
+        w.array { mut _w => () }
+        w.key("list")
+        w.array { mut w =>
+            w.number(1)
+            w.float(2.0)
+            w.float(0.5)
+            w.null()
+        }
+        w.key("nested")
+        w.object { mut w => w.key("ok"); w.null() }
+    }
+    assert w.finish() == "{\n  \"name\": \"a\\\"b\\\\\\n\\u0001é\",\n  \"empty\": [],\n  \"list\": [\n    1,\n    2.0,\n    0.5,\n    null\n  ],\n  \"nested\": {\n    \"ok\": null\n  }\n}\n"
+}

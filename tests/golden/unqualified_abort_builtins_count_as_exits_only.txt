@@ -1,0 +1,920 @@
+$ bp explain a.ex
+bare  a.ex:2-5
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role  source
+  3     -    -    0      exit  exit(:a)
+  4     -    -    0      exit  exit :b
+
+qualified  a.ex:7-10
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.go
+bare  a.go:3-6
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role   source
+  4     -    -    0      panic  panic("a")
+  5     -    -    0      panic  panic("b")
+
+qualified  a.go:8-11
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.jl
+bare  a.jl:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role   source
+  2     -    -    0      error  error("a")
+  3     -    -    0      throw  throw(ErrorException("b"))
+
+qualified  a.jl:6-9
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.kt
+bare  a.kt:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role   source
+  2     -    -    0      error  error("a")
+  3     -    -    0      TODO   TODO("b")
+
+qualified  a.kt:5-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.ml
+bare  a.ml:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 1
+
+  line  cog  cyc  depth  role      source
+  1     -    -    0      raise     let bare x = raise Not_found; failwith "a"
+  1     -    -    0      failwith  let bare x = raise Not_found; failwith "a"
+
+qualified  a.ml:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.php
+bare  a.php:2-5
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role  source
+  3     -    -    0      die   die("a");
+  4     -    -    0      exit  exit(1);
+
+qualified  a.php:6-9
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.rb
+bare  a.rb:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role   source
+  2     -    -    0      raise  raise ArgumentError, "a"
+  3     -    -    0      fail   fail
+
+qualified  a.rb:6-10
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 5
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.rs
+bare  a.rs:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role   source
+  2     -    -    0      panic  panic!("a");
+  3     -    -    0      todo   todo!();
+
+qualified  a.rs:5-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.swift
+bare  a.swift:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role                 source
+  2     -    -    0      fatalError           fatalError("a")
+  3     -    -    0      preconditionFailure  preconditionFailure("b")
+
+qualified  a.swift:5-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.zig
+bare  a.zig:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 4
+
+  line  cog  cyc  depth  role         source
+  2     -    -    0      unreachable  _ = x orelse unreachable;
+  3     -    -    0      panic        @panic("a");
+
+qualified  a.zig:5-8
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 20,
+    "files": 10,
+    "lines": 84,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "julia",
+        "display_name": "Julia",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "kotlin",
+        "display_name": "Kotlin",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ocaml",
+        "display_name": "OCaml",
+        "files": 1,
+        "functions": 2,
+        "lines": 2,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 2,
+        "lines": 10,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 20,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 30,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 75,
+      "avg": 3.75,
+      "p50": "4",
+      "p95": "4",
+      "max": "5",
+      "worst_function": "qualified",
+      "worst_file": "a.rb",
+      "worst_line": 6
+    }
+  },
+  "functions": [
+    {
+      "name": "bare",
+      "file": "a.ex",
+      "language": "elixir",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.ex",
+      "language": "elixir",
+      "line": 7,
+      "end_line": 10,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.go",
+      "language": "go",
+      "line": 3,
+      "end_line": 6,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.go",
+      "language": "go",
+      "line": 8,
+      "end_line": 11,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.jl",
+      "language": "julia",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.jl",
+      "language": "julia",
+      "line": 6,
+      "end_line": 9,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.kt",
+      "language": "kotlin",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.kt",
+      "language": "kotlin",
+      "line": 5,
+      "end_line": 8,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.ml",
+      "language": "ocaml",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.ml",
+      "language": "ocaml",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.php",
+      "language": "php",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.php",
+      "language": "php",
+      "line": 6,
+      "end_line": 9,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.rb",
+      "language": "ruby",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.rb",
+      "language": "ruby",
+      "line": 6,
+      "end_line": 10,
+      "lines": 5,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.rs",
+      "language": "rust",
+      "line": 5,
+      "end_line": 8,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.swift",
+      "language": "swift",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.swift",
+      "language": "swift",
+      "line": 5,
+      "end_line": 8,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "bare",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    },
+    {
+      "name": "qualified",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 5,
+      "end_line": 8,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 20,
+    "files": 10,
+    "lines": 84,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "elixir",
+        "display_name": "Elixir",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "julia",
+        "display_name": "Julia",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "kotlin",
+        "display_name": "Kotlin",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ocaml",
+        "display_name": "OCaml",
+        "files": 1,
+        "functions": 2,
+        "lines": 2,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "php",
+        "display_name": "PHP",
+        "files": 1,
+        "functions": 2,
+        "lines": 9,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 2,
+        "lines": 10,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 2,
+        "lines": 8,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 20,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 30,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "bare",
+      "worst_file": "a.ex",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 75,
+      "avg": 3.75,
+      "p50": "4",
+      "p95": "4",
+      "max": "5",
+      "worst_function": "qualified",
+      "worst_file": "a.rb",
+      "worst_line": 6
+    }
+  },
+  "files": [
+    {
+      "path": "a.ex",
+      "language": "elixir",
+      "functions": 2,
+      "lines": 11,
+      "code_lines": 10,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.go",
+      "language": "go",
+      "functions": 2,
+      "lines": 11,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.jl",
+      "language": "julia",
+      "functions": 2,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.kt",
+      "language": "kotlin",
+      "functions": 2,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.ml",
+      "language": "ocaml",
+      "functions": 2,
+      "lines": 2,
+      "code_lines": 2,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.php",
+      "language": "php",
+      "functions": 2,
+      "lines": 9,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.rb",
+      "language": "ruby",
+      "functions": 2,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.swift",
+      "language": "swift",
+      "functions": 2,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    },
+    {
+      "path": "a.zig",
+      "language": "zig",
+      "functions": 2,
+      "lines": 8,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 10,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

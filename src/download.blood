@@ -1,0 +1,128 @@
+/// HTTPS requests to GitHub, made with `curl` and only to the hosts that releases come from.
+namespace bp
+
+/// Fails unless `url` is one that releases are served from.
+pub fn check_url(url: str) fails { Error } {
+    let at = find_text(url, "://") ?? fail unsafe_url(url, "not an absolute URL")
+    let rest = url[at + 3..url.len()]
+    let end = 0u64
+    while end < rest.len() && !(rest.byte(end) == '/' || rest.byte(end) == '?' || rest.byte(end) == '#') { end += 1 }
+    let authority = rest[0..end]
+    if authority.contains("@") { fail unsafe_url(url, "it has credentials") }
+    if url.contains("#") { fail unsafe_url(url, "it has a fragment") }
+    if url[0..at] != "https" { fail unsafe_url(url, "it is not HTTPS") }
+    let host = lowered(authority[0..find_text(authority, ":") ?? authority.len()].clone())
+    if host != "github.com" && host != "api.github.com" && !host.ends_with(".githubusercontent.com") {
+        fail unsafe_url(url, "it is not a GitHub host")
+    }
+}
+
+priv fn unsafe_url(url: str, why: str) -> Error { Error { message: "refusing to fetch $url: $why" } }
+
+pub struct Reply { status: u64, headers: Vec<(str, str)>, body: Vec<u8> }
+
+/// The value of the header `name`, given in lower case, unless it is empty.
+pub fn Reply.header(r: Reply, name: str) -> Option<str> {
+    for (key, value) in r.headers { if key == name && !value.is_empty() { return .Some(value.clone()) } }
+    .None
+}
+
+/// Room for the headers that `curl --include` prints before the body.
+priv const HEADER_ROOM: u64 = 262144
+
+/// GETs `url` without following redirects. The body stops soon after `limit` bytes, so a caller
+/// can tell that it was longer. `headers` go to curl on its standard input, out of sight of `ps`.
+pub fn fetch_url(url: str, headers: Vec<str>, limit: u64) -> Reply needs { std.sys.Process } fails { Error } {
+    check_url(url)?
+    // curl reads quotes and backslashes in its config as TOML does.
+    let config = "url = ${toml_quoted(url)}\n"
+    for header in headers { config.push("header = ${toml_quoted(header)}\n") }
+    let cmd = std.sys.command("curl")
+    // `--disable`, which must come first, keeps the user's own curl settings out of it.
+    let args: Vec<str> = [
+        "--disable", "--silent", "--show-error", "--globoff", "--proto", "=https", "--tlsv1.2", "--include", "--suppress-connect-headers"
+        "--connect-timeout", "30", "--speed-limit", "1", "--speed-time", "30", "--config", "-"
+    ]
+    cmd.args = args
+    let out = std.bytes.Bytes.new()
+    let complaint = std.bytes.Bytes.new()
+    let child = try { std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())? } catch {
+        e => fail Error { message: "failed to run curl, which bp downloads releases with: ${io_text(e.kind)}" }
+    }
+    let cut = false
+    let trouble: Option<std.sys.IoError> = try {
+        child.write_all(config)?
+        child.close_stdin()
+        while child.read_stdout_some(mut out)? > 0 {
+            if out.len() > limit + HEADER_ROOM {
+                cut = true
+                break
+            }
+        }
+        if !cut { while child.read_stderr_some(mut complaint)? > 0 {} }
+        Option<std.sys.IoError>.None
+    } catch { e => Option.Some(e) }
+    if cut {
+        child.abort()
+    } else {
+        let status = try { child.close_exit()? } catch { e => fail request_error(url, io_text(e.kind)) }
+        if !(status is .Code { code: 0 }) { fail request_error(url, complaint.into_str_lossy().trim()) }
+    }
+    if trouble is .Some(e) { fail request_error(url, io_text(e.kind)) }
+    parse_reply(out.into_vec()) ?? fail request_error(url, "the response has no HTTP header")
+}
+
+pub fn request_error(url: str, why: str) -> Error { Error { message: "request to $url failed: $why" } }
+
+pub fn status_error(url: str, status: u64) -> Error { request_error(url, "HTTP $status") }
+
+/// Splits what `curl --include` printed, after any `1xx` replies before the real one.
+priv fn parse_reply(bytes: Vec<u8>) -> Option<Reply> {
+    let at = 0u64
+    loop {
+        let end = at
+        while end + 4 <= bytes.len() && bytes[end..end + 4] != b"\r\n\r\n" { end += 1 }
+        if end + 4 > bytes.len() { return .None }
+        let lines: Vec<str> = [line.trim().clone() for line in std.text.from_utf8_lossy(bytes[at..end]).split("\n")]
+        at = end + 4
+        let words: Vec<str> = [word.clone() for word in lines[0].split(" ")]
+        if !words[0].starts_with("HTTP/") || words.len() < 2 { return .None }
+        let status = try { whole(words[1])? } catch { Refused { .. } => return .None }
+        if status < 200 { continue }
+        let headers: Vec<(str, str)> = []
+        for line in lines[1..lines.len()] {
+            let colon = find_text(line, ":") ?? continue
+            headers.push((lowered(line[0..colon].clone()), line[colon + 1..line.len()].trim().clone()))
+        }
+        return .Some(Reply { status, headers, body: bytes[at..bytes.len()].to_vec() })
+    }
+}
+
+test "fetches only from GitHub" {
+    for url in [
+        "https://github.com/a/b", "https://api.github.com/x", "https://API.github.com:443/x"
+        "https://release-assets.githubusercontent.com/x?sig=1"
+    ] { check_url(url)? }
+    for (url, why) in [
+        ("github.com/a", "not an absolute URL"), ("http://github.com/a", "it is not HTTPS")
+        ("https://user@github.com/a", "it has credentials"), ("https://github.com/a#b", "it has a fragment")
+        ("https://github.com.evil.test/a", "it is not a GitHub host"), ("https://evilgithub.com/", "it is not a GitHub host")
+        ("https://evil.test/?.githubusercontent.com", "it is not a GitHub host"), ("https://githubusercontent.com/", "it is not a GitHub host")
+    ] {
+        let message = try {
+            check_url(url)?
+            ""
+        } catch { Error { message } => message }
+        assert message == "refusing to fetch $url: $why"
+    }
+}
+
+test "splits a reply" {
+    let bytes = std.bytes.of_str("HTTP/1.1 103 Early Hints\r\nlink: x\r\n\r\nHTTP/2 302 \r\nLocation:  https://github.com/x \r\nempty:\r\n\r\nbody\r\n\r\n")
+    let .Some(reply) = parse_reply(bytes) else { fail Error { message: "no reply" } }
+    assert reply.status == 302
+    assert reply.header("location") is .Some("https://github.com/x")
+    assert reply.header("empty") is .None
+    assert reply.body == std.bytes.of_str("body\r\n\r\n")
+    assert parse_reply(std.bytes.of_str("HTTP/1.1 200 OK\r\n")) is .None
+}

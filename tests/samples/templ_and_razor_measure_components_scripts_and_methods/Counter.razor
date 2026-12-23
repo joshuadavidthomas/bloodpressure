@@ -1,0 +1,22 @@
+@page "/counter"
+
+<h1>Counter</h1>
+
+@code {
+    private int Compute(int n, bool active)
+    {
+        if (!active || n <= 0)
+        {
+            return 0;
+        }
+        int total = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (i > 2)
+            {
+                total += i;
+            }
+        }
+        return total;
+    }
+}

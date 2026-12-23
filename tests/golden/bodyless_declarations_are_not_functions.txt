@@ -1,0 +1,700 @@
+$ bp explain Shape.java
+empty  Shape.java:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      default boolean empty() { if (area() == 0) { return true; } return false; }
+  4     -    -    1         return  default boolean empty() { if (area() == 0) { return true; } return false; }
+  4     -    -    0         return  default boolean empty() { if (area() == 0) { return true; } return false; }
+[exit 0]
+
+$ bp explain c.zig
+c  c.zig:5-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      if (x > 0) return x;
+  6     -    -    1         return  if (x > 0) return x;
+  7     -    -    0         return  return 0;
+[exit 0]
+
+$ bp explain p.go
+body  p.go:8-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      if x > 0 {
+  10    -    -    1         return  return x
+  12    -    -    0         return  return 0
+[exit 0]
+
+$ bp explain p.templ
+body  p.templ:8-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      if x > 0 {
+  10    -    -    1         return  return x
+  12    -    -    0         return  return 0
+[exit 0]
+
+$ bp explain s.cpp
+run  s.cpp:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    1         return  int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    0         return  int run(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.cu
+run  s.cu:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    1         return  int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    0         return  int run(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.hlsl
+run  s.hlsl:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    1         return  int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    0         return  int run(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.slang
+run  s.slang:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  9     +1   +1   1 (peak)  if      int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    1         return  int run(int x) { if (x) { return 1; } return 0; }
+  9     -    -    0         return  int run(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.swift
+init  s.swift:7-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  8     +1   +1   1 (peak)  if    if size > 0 { }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 9,
+    "files": 9,
+    "lines": 94,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "cpp",
+        "display_name": "C++",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cuda",
+        "display_name": "CUDA",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 1,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "templ",
+        "display_name": "Templ",
+        "files": 1,
+        "functions": 1,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 9,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "exits": {
+      "total": 17,
+      "avg": 1.8888888888888888,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "lines": {
+      "total": 24,
+      "avg": 2.6666666666666665,
+      "p50": "1",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "body",
+      "worst_file": "p.go",
+      "worst_line": 8
+    }
+  },
+  "functions": [
+    {
+      "name": "empty",
+      "file": "Shape.java",
+      "language": "java",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "c",
+      "file": "c.zig",
+      "language": "zig",
+      "line": 5,
+      "end_line": 8,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "body",
+      "file": "p.go",
+      "language": "go",
+      "line": 8,
+      "end_line": 13,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "body",
+      "file": "p.templ",
+      "language": "templ",
+      "line": 8,
+      "end_line": 13,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "run",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "run",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "run",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "run",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "init",
+      "file": "s.swift",
+      "language": "swift",
+      "line": 7,
+      "end_line": 9,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 9,
+    "files": 9,
+    "lines": 94,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "cpp",
+        "display_name": "C++",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cuda",
+        "display_name": "CUDA",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "go",
+        "display_name": "Go",
+        "files": 1,
+        "functions": 1,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "templ",
+        "display_name": "Templ",
+        "files": 1,
+        "functions": 1,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 9,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "exits": {
+      "total": 17,
+      "avg": 1.8888888888888888,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "empty",
+      "worst_file": "Shape.java",
+      "worst_line": 4
+    },
+    "lines": {
+      "total": 24,
+      "avg": 2.6666666666666665,
+      "p50": "1",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "body",
+      "worst_file": "p.go",
+      "worst_line": 8
+    }
+  },
+  "files": [
+    {
+      "path": "Shape.java",
+      "language": "java",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "c.zig",
+      "language": "zig",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 6,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "p.go",
+      "language": "go",
+      "functions": 1,
+      "lines": 13,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "p.templ",
+      "language": "templ",
+      "functions": 1,
+      "lines": 13,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.cpp",
+      "language": "cpp",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.cu",
+      "language": "cuda",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.hlsl",
+      "language": "hlsl",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.slang",
+      "language": "slang",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.swift",
+      "language": "swift",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 9,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

@@ -1,0 +1,1820 @@
+$ bp explain Range.java
+Range  Range.java:3-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role   source
+  4     +1   +1   1 (peak)  if     if (lo > hi) { throw new IllegalArgumentException(); }
+  4     -    -    1         throw  if (lo > hi) { throw new IllegalArgumentException(); }
+[exit 0]
+
+$ bp explain V.cs
++  V.cs:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+  3     -    -    1         return  public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+  3     -    -    0         return  public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+
+==  V.cs:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  ?:    public static bool operator ==(V a, V b) => a is null ? b is null : true;
+
+int  V.cs:5-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      public static implicit operator int(V v) { if (v == null) { return 0; } return 1; }
+  5     -    -    1         return  public static implicit operator int(V v) { if (v == null) { return 0; } return 1; }
+  5     -    -    0         return  public static implicit operator int(V v) { if (v == null) { return 0; } return 1; }
+[exit 0]
+
+$ bp explain V.razor
++  V.razor:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+  3     -    -    1         return  public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+  3     -    -    0         return  public static V operator +(V a, V b) { if (a == null) { return b; } return a; }
+
+int  V.razor:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      public static explicit operator int(V v) { if (v == null) { return 0; } return 1; }
+  4     -    -    1         return  public static explicit operator int(V v) { if (v == null) { return 0; } return 1; }
+  4     -    -    0         return  public static explicit operator int(V v) { if (v == null) { return 0; } return 1; }
+[exit 0]
+
+$ bp explain f.jl
+f  f.jl:2-2
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  2     +1   +1   1 (peak)  ?:    f(x::T) where T = x > 0 ? x : -x
+
+g  f.jl:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  ?:    g(x::T)::T where T = x > 0 ? x : -x
+
+h  f.jl:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  ?:    h(x)::Int = x > 0 ? x : -x
+[exit 0]
+
+$ bp explain h.swift
+deinit  h.swift:3-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  if    if open { close() }
+[exit 0]
+
+$ bp explain p.c
+two  p.c:2-2
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      int **two(int x) { if (x) { return 0; } return 0; }
+  2     -    -    1         return  int **two(int x) { if (x) { return 0; } return 0; }
+  2     -    -    0         return  int **two(int x) { if (x) { return 0; } return 0; }
+
+three  p.c:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      int ***three(int x) { if (x) { return 0; } return 0; }
+  3     -    -    1         return  int ***three(int x) { if (x) { return 0; } return 0; }
+  3     -    -    0         return  int ***three(int x) { if (x) { return 0; } return 0; }
+
+pick  p.c:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+  4     -    -    1         return  int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+  4     -    -    0         return  int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+[exit 0]
+
+$ bp explain p.m
+two  p.m:2-2
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      int **two(int x) { if (x) { return 0; } return 0; }
+  2     -    -    1         return  int **two(int x) { if (x) { return 0; } return 0; }
+  2     -    -    0         return  int **two(int x) { if (x) { return 0; } return 0; }
+
+three  p.m:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      int ***three(int x) { if (x) { return 0; } return 0; }
+  3     -    -    1         return  int ***three(int x) { if (x) { return 0; } return 0; }
+  3     -    -    0         return  int ***three(int x) { if (x) { return 0; } return 0; }
+
+pick  p.m:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+  4     -    -    1         return  int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+  4     -    -    0         return  int (*pick(int x))(int) { if (x) { return 0; } return 0; }
+[exit 0]
+
+$ bp explain s.cpp
+~S  s.cpp:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    ~S() { if (p) { release(); } }
+
+operator==  s.cpp:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    1         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    0         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+
+self  s.cpp:5-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    1         return  S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    0         return  S& self(int x) { if (x) { return *this; } return *this; }
+
+pp  s.cpp:6-6
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    1         return  int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    0         return  int **pp(int x) { if (x) { return 0; } return 0; }
+
+bool  s.cpp:7-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    1         return  explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    0         return  explicit operator bool() const { if (p) { return true; } return false; }
+
+~S  s.cpp:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  9     +1   +1   1 (peak)  if    S::~S() { if (p) { release(); } }
+
+operator<  s.cpp:10-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    1         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    0         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+
+ref  s.cpp:11-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    1         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    0         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+
+twice  s.cpp:12-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  12    +1   +1   1 (peak)  if      int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    1         return  int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    0         return  int **twice(int x) { if (x) { return 0; } return 0; }
+
+free_ref  s.cpp:13-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  13    +1   +1   1 (peak)  if      int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    1         return  int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    0         return  int &free_ref(int x) { if (x) { return g; } return g; }
+
+nested  s.cpp:14-14
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    1         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    0         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.cu
+~S  s.cu:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    ~S() { if (p) { release(); } }
+
+operator==  s.cu:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    1         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    0         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+
+self  s.cu:5-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    1         return  S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    0         return  S& self(int x) { if (x) { return *this; } return *this; }
+
+pp  s.cu:6-6
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    1         return  int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    0         return  int **pp(int x) { if (x) { return 0; } return 0; }
+
+bool  s.cu:7-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    1         return  explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    0         return  explicit operator bool() const { if (p) { return true; } return false; }
+
+~S  s.cu:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  9     +1   +1   1 (peak)  if    S::~S() { if (p) { release(); } }
+
+operator<  s.cu:10-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    1         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    0         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+
+ref  s.cu:11-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    1         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    0         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+
+twice  s.cu:12-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  12    +1   +1   1 (peak)  if      int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    1         return  int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    0         return  int **twice(int x) { if (x) { return 0; } return 0; }
+
+free_ref  s.cu:13-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  13    +1   +1   1 (peak)  if      int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    1         return  int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    0         return  int &free_ref(int x) { if (x) { return g; } return g; }
+
+nested  s.cu:14-14
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    1         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    0         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.hlsl
+~S  s.hlsl:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    ~S() { if (p) { release(); } }
+
+operator==  s.hlsl:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    1         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    0         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+
+self  s.hlsl:5-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    1         return  S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    0         return  S& self(int x) { if (x) { return *this; } return *this; }
+
+pp  s.hlsl:6-6
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    1         return  int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    0         return  int **pp(int x) { if (x) { return 0; } return 0; }
+
+bool  s.hlsl:7-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    1         return  explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    0         return  explicit operator bool() const { if (p) { return true; } return false; }
+
+~S  s.hlsl:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  9     +1   +1   1 (peak)  if    S::~S() { if (p) { release(); } }
+
+operator<  s.hlsl:10-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    1         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    0         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+
+ref  s.hlsl:11-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    1         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    0         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+
+twice  s.hlsl:12-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  12    +1   +1   1 (peak)  if      int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    1         return  int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    0         return  int **twice(int x) { if (x) { return 0; } return 0; }
+
+free_ref  s.hlsl:13-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  13    +1   +1   1 (peak)  if      int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    1         return  int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    0         return  int &free_ref(int x) { if (x) { return g; } return g; }
+
+nested  s.hlsl:14-14
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    1         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    0         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp explain s.slang
+~S  s.slang:3-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    ~S() { if (p) { release(); } }
+
+operator==  s.slang:4-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    1         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+  4     -    -    0         return  bool operator==(const S& o) const { if (p) { return true; } return false; }
+
+self  s.slang:5-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    1         return  S& self(int x) { if (x) { return *this; } return *this; }
+  5     -    -    0         return  S& self(int x) { if (x) { return *this; } return *this; }
+
+pp  s.slang:6-6
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  6     +1   +1   1 (peak)  if      int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    1         return  int **pp(int x) { if (x) { return 0; } return 0; }
+  6     -    -    0         return  int **pp(int x) { if (x) { return 0; } return 0; }
+
+bool  s.slang:7-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    1         return  explicit operator bool() const { if (p) { return true; } return false; }
+  7     -    -    0         return  explicit operator bool() const { if (p) { return true; } return false; }
+
+~S  s.slang:9-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  9     +1   +1   1 (peak)  if    S::~S() { if (p) { release(); } }
+
+operator<  s.slang:10-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    1         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+  10    -    -    0         return  bool S::operator<(const S& o) const { if (p) { return true; } return false; }
+
+ref  s.slang:11-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    1         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+  11    -    -    0         return  S& S::ref(int x) { if (x) { return *this; } return *this; }
+
+twice  s.slang:12-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  12    +1   +1   1 (peak)  if      int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    1         return  int **twice(int x) { if (x) { return 0; } return 0; }
+  12    -    -    0         return  int **twice(int x) { if (x) { return 0; } return 0; }
+
+free_ref  s.slang:13-13
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  13    +1   +1   1 (peak)  if      int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    1         return  int &free_ref(int x) { if (x) { return g; } return g; }
+  13    -    -    0         return  int &free_ref(int x) { if (x) { return g; } return g; }
+
+nested  s.slang:14-14
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    1         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+  14    -    -    0         return  int ns::S::nested(int x) { if (x) { return 1; } return 0; }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 60,
+    "files": 11,
+    "lines": 92,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "c",
+        "display_name": "C",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cpp",
+        "display_name": "C++",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "csharp",
+        "display_name": "C#",
+        "files": 1,
+        "functions": 3,
+        "lines": 7,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cuda",
+        "display_name": "CUDA",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "julia",
+        "display_name": "Julia",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "objc",
+        "display_name": "Objective-C",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 2,
+        "lines": 5,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 60,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 120,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 107,
+      "avg": 1.7833333333333334,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 64,
+      "avg": 1.0666666666666667,
+      "p50": "1",
+      "p95": "1",
+      "max": "3",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    }
+  },
+  "functions": [
+    {
+      "name": "Range",
+      "file": "Range.java",
+      "language": "java",
+      "line": 3,
+      "end_line": 5,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "+",
+      "file": "V.cs",
+      "language": "csharp",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "==",
+      "file": "V.cs",
+      "language": "csharp",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "int",
+      "file": "V.cs",
+      "language": "csharp",
+      "line": 5,
+      "end_line": 5,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "+",
+      "file": "V.razor",
+      "language": "razor",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "int",
+      "file": "V.razor",
+      "language": "razor",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "f",
+      "file": "f.jl",
+      "language": "julia",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "g",
+      "file": "f.jl",
+      "language": "julia",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "h",
+      "file": "f.jl",
+      "language": "julia",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "deinit",
+      "file": "h.swift",
+      "language": "swift",
+      "line": 3,
+      "end_line": 5,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "two",
+      "file": "p.c",
+      "language": "c",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "three",
+      "file": "p.c",
+      "language": "c",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pick",
+      "file": "p.c",
+      "language": "c",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "two",
+      "file": "p.m",
+      "language": "objc",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "three",
+      "file": "p.m",
+      "language": "objc",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pick",
+      "file": "p.m",
+      "language": "objc",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator==",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "self",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 5,
+      "end_line": 5,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pp",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 6,
+      "end_line": 6,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "bool",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator<",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 10,
+      "end_line": 10,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ref",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 11,
+      "end_line": 11,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "twice",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 12,
+      "end_line": 12,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "free_ref",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 13,
+      "end_line": 13,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "nested",
+      "file": "s.cpp",
+      "language": "cpp",
+      "line": 14,
+      "end_line": 14,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator==",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "self",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 5,
+      "end_line": 5,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pp",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 6,
+      "end_line": 6,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "bool",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator<",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 10,
+      "end_line": 10,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ref",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 11,
+      "end_line": 11,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "twice",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 12,
+      "end_line": 12,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "free_ref",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 13,
+      "end_line": 13,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "nested",
+      "file": "s.cu",
+      "language": "cuda",
+      "line": 14,
+      "end_line": 14,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator==",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "self",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 5,
+      "end_line": 5,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pp",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 6,
+      "end_line": 6,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "bool",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator<",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 10,
+      "end_line": 10,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ref",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 11,
+      "end_line": 11,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "twice",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 12,
+      "end_line": 12,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "free_ref",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 13,
+      "end_line": 13,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "nested",
+      "file": "s.hlsl",
+      "language": "hlsl",
+      "line": 14,
+      "end_line": 14,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator==",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "self",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 5,
+      "end_line": 5,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "pp",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 6,
+      "end_line": 6,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "bool",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "~S",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 9,
+      "end_line": 9,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "operator<",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 10,
+      "end_line": 10,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ref",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 11,
+      "end_line": 11,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "twice",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 12,
+      "end_line": 12,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "free_ref",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 13,
+      "end_line": 13,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "nested",
+      "file": "s.slang",
+      "language": "slang",
+      "line": 14,
+      "end_line": 14,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 60,
+    "files": 11,
+    "lines": 92,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "c",
+        "display_name": "C",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cpp",
+        "display_name": "C++",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "csharp",
+        "display_name": "C#",
+        "files": 1,
+        "functions": 3,
+        "lines": 7,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "cuda",
+        "display_name": "CUDA",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "julia",
+        "display_name": "Julia",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "objc",
+        "display_name": "Objective-C",
+        "files": 1,
+        "functions": 3,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 2,
+        "lines": 5,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 11,
+        "lines": 14,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "swift",
+        "display_name": "Swift",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 60,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 120,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 107,
+      "avg": 1.7833333333333334,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 64,
+      "avg": 1.0666666666666667,
+      "p50": "1",
+      "p95": "1",
+      "max": "3",
+      "worst_function": "Range",
+      "worst_file": "Range.java",
+      "worst_line": 3
+    }
+  },
+  "files": [
+    {
+      "path": "s.cpp",
+      "language": "cpp",
+      "functions": 11,
+      "lines": 14,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 11,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.cu",
+      "language": "cuda",
+      "functions": 11,
+      "lines": 14,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 11,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.hlsl",
+      "language": "hlsl",
+      "functions": 11,
+      "lines": 14,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 11,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "s.slang",
+      "language": "slang",
+      "functions": 11,
+      "lines": 14,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 11,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "V.cs",
+      "language": "csharp",
+      "functions": 3,
+      "lines": 7,
+      "code_lines": 6,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "f.jl",
+      "language": "julia",
+      "functions": 3,
+      "lines": 4,
+      "code_lines": 3,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    },
+    {
+      "path": "p.c",
+      "language": "c",
+      "functions": 3,
+      "lines": 4,
+      "code_lines": 3,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "p.m",
+      "language": "objc",
+      "functions": 3,
+      "lines": 4,
+      "code_lines": 3,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "V.razor",
+      "language": "razor",
+      "functions": 2,
+      "lines": 5,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "Range.java",
+      "language": "java",
+      "functions": 1,
+      "lines": 6,
+      "code_lines": 5,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "h.swift",
+      "language": "swift",
+      "functions": 1,
+      "lines": 6,
+      "code_lines": 5,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 11,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

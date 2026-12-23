@@ -1,0 +1,282 @@
+$ bp explain d.ps1
+Get-Label  d.ps1:2-9
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 8
+
+  line  cog  cyc  depth     role    source
+  4     +1   -    1 (peak)  switch  switch ($N) {
+  5     -    +1   1         arm     0 { return 0 }
+  5     -    -    1         return  0 { return 0 }
+  6     -    +1   1         arm     1 { return 1 }
+  6     -    -    1         return  1 { return 1 }
+  7     -    -    1         return  Default { return 2 }
+[exit 0]
+
+$ bp explain k.ps1
+Get-Kind  k.ps1:2-9
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 8
+
+  line  cog  cyc  depth     role    source
+  4     +1   -    1 (peak)  switch  switch ($Name) {
+  5     -    +1   1         arm     "a" { return 1 }
+  5     -    -    1         return  "a" { return 1 }
+  6     -    +1   1         arm     "default" { return 2 }
+  6     -    -    1         return  "default" { return 2 }
+  7     -    -    1         return  default { return 0 }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "powershell",
+        "display_name": "PowerShell",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "Get-Label",
+      "file": "d.ps1",
+      "language": "powershell",
+      "line": 2,
+      "end_line": 9,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "Get-Kind",
+      "file": "k.ps1",
+      "language": "powershell",
+      "line": 2,
+      "end_line": 9,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "powershell",
+        "display_name": "PowerShell",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "Get-Label",
+      "worst_file": "d.ps1",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "d.ps1",
+      "language": "powershell",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "k.ps1",
+      "language": "powershell",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

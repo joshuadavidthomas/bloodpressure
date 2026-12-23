@@ -1,0 +1,454 @@
+$ bp explain G.cs
+guarded  G.cs:3-7
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  int guarded(int n) => n switch {
+  4     -    +1   1         arm     0 => 0,
+  5     -    +1   1         arm     _ when n > 0 => 1,
+
+plain  G.cs:9-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role    source
+  9     +1   -    1 (peak)  switch  int plain(int n) => n switch {
+  10    -    +1   1         arm     0 => 0,
+[exit 0]
+
+$ bp explain G.razor
+guarded  G.razor:3-7
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  int guarded(int n) => n switch {
+  4     -    +1   1         arm     0 => 0,
+  5     -    +1   1         arm     _ when n > 0 => 1,
+
+plain  G.razor:9-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role    source
+  9     +1   -    1 (peak)  switch  int plain(int n) => n switch {
+  10    -    +1   1         arm     0 => 0,
+[exit 0]
+
+$ bp explain g.dart
+guarded  g.dart:2-6
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role    source
+  2     +1   -    1 (peak)  switch  int guarded(int n) => switch (n) {
+  3     -    +1   1         arm     0 => 0,
+  4     -    +1   1         when    _ when n > 0 => 1,
+
+plain  g.dart:8-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role    source
+  8     +1   -    1 (peak)  switch  int plain(int n) => switch (n) {
+  9     -    +1   1         arm     0 => 0,
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 37,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "csharp",
+        "display_name": "C#",
+        "files": 1,
+        "functions": 2,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "dart",
+        "display_name": "Dart",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 2,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 27,
+      "avg": 4.5,
+      "p50": "4",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    }
+  },
+  "functions": [
+    {
+      "name": "guarded",
+      "file": "G.cs",
+      "language": "csharp",
+      "line": 3,
+      "end_line": 7,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "G.cs",
+      "language": "csharp",
+      "line": 9,
+      "end_line": 12,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "G.razor",
+      "language": "razor",
+      "line": 3,
+      "end_line": 7,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "G.razor",
+      "language": "razor",
+      "line": 9,
+      "end_line": 12,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "g.dart",
+      "language": "dart",
+      "line": 2,
+      "end_line": 6,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "g.dart",
+      "language": "dart",
+      "line": 8,
+      "end_line": 11,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 37,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "csharp",
+        "display_name": "C#",
+        "files": 1,
+        "functions": 2,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "dart",
+        "display_name": "Dart",
+        "files": 1,
+        "functions": 2,
+        "lines": 11,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 2,
+        "lines": 13,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 15,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 27,
+      "avg": 4.5,
+      "p50": "4",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "guarded",
+      "worst_file": "G.cs",
+      "worst_line": 3
+    }
+  },
+  "files": [
+    {
+      "path": "G.cs",
+      "language": "csharp",
+      "functions": 2,
+      "lines": 13,
+      "code_lines": 11,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "G.razor",
+      "language": "razor",
+      "functions": 2,
+      "lines": 13,
+      "code_lines": 11,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "g.dart",
+      "language": "dart",
+      "functions": 2,
+      "lines": 11,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 3,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 6,
+    "duplication_pct": 16.216216216216218
+  },
+  "duplicates": [
+    {
+      "language": "dart",
+      "language_display": "Dart",
+      "tokens": 15,
+      "lines": 3,
+      "duplicated_tokens": 15,
+      "occurrences": [
+        {
+          "file": "g.dart",
+          "start_line": 2,
+          "end_line": 4,
+          "function": "guarded"
+        },
+        {
+          "file": "g.dart",
+          "start_line": 8,
+          "end_line": 10,
+          "function": "plain"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  15 tokens  3 lines  (C#)
+      | int guarded(int n) => n switch {
+      |     0 => 0,
+      |     _ when n > 0 => 1,
+      G.cs:3-5  (guarded)
+      G.cs:9-11  (plain)
+
+  2x  15 tokens  3 lines  (Razor)
+      | int guarded(int n) => n switch {
+      |     0 => 0,
+      |     _ when n > 0 => 1,
+      G.razor:3-5  (guarded)
+      G.razor:9-11  (plain)
+
+  2x  15 tokens  3 lines  (Dart)
+      | 0 => 0,
+      | _ when n > 0 => 1,
+      g.dart:2-4  (guarded)
+      g.dart:8-10  (plain)
+[exit 0]

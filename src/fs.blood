@@ -1,0 +1,132 @@
+/// Changing files safely: locks, scratch directories, and removal.
+namespace bp
+
+/// Creates `dir` and those above it.
+pub fn make_dirs(dir: str) needs { std.sys.Fs } fails { Error } {
+    if dir.is_empty() { return }
+    try { std.sys.Fs.make_dir_all(dir)? } catch { e => fail fs_error(dir, e) }
+}
+
+/// Takes the lock file at `path`, which is never removed, for this process alone. Says so when it
+/// has to wait for another process; `what` names the thing it guards. Closing it lets go.
+pub fn take_lock(path: str, what: str) -> std.os.Fd needs { std.sys.Fs, std.sys.Stdio } fails { Error } {
+    make_dirs((parent(path) ?? "").to_owned())?
+    let fd = try { std.sys.Fs.open(path, .ReadWriteCreateNoFollow)? } catch { e => fail lock_error(path, what, e) }
+    let refused: Option<std.sys.IoError> = try {
+        let locked = try {
+            std.sys.Fs.lock(fd, .ExclusiveNonBlocking)?
+            true
+        } catch { std.sys.IoError { kind, .. } => {
+            if kind is .WouldBlock { std.sys.Stdio.eprintln("Waiting to acquire exclusive lock for `$what` at $path...") }
+            false
+        } }
+        if !locked { std.sys.Fs.lock(fd, .Exclusive)? }
+        Option<std.sys.IoError>.None
+    } catch { e => Option.Some(e) }
+    if refused is .Some(e) {
+        std.sys.Fs.close_quiet(move fd)
+        fail lock_error(path, what, e)
+    }
+    fd
+}
+
+priv fn lock_error(path: str, what: str, e: std.sys.IoError) -> Error {
+    Error { message: "failed to acquire exclusive lock for `$what` at $path: ${io_text(e.kind)}" }
+}
+
+/// Makes an empty directory in `base`, for this process alone, and returns its path.
+pub fn make_scratch(base: str, prefix: str) -> str needs { std.sys.Fs } fails { Error } {
+    let (pid, nonce) = std.sys.Fs.temp_seed(prefix)
+    for i in 0u64..64 {
+        let path = join(base, "$prefix$pid-$nonce-$i")
+        try {
+            std.sys.Fs.create_dir_mode(path, 0o700)?
+            return path
+        } catch {
+            e => if !(e.kind is .Exists) { fail fs_error(base, e) }
+        }
+    }
+    fail fs_error(base, std.sys.io(.Exists, base))
+}
+
+/// Removes whatever is at `path`, if anything is, without following links.
+pub fn remove_all(path: str) needs { std.sys.Fs } fails { Error } {
+    try { std.sys.Fs.remove_tree(path)? } catch { e => fail fs_error(path, e) }
+}
+
+/// Removes `path` if it can.
+pub fn discard(path: str) needs { std.sys.Fs } { try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => () } }
+
+/// Removes the directory `dir`, and the file `marker` in it last, so that a removal cut short
+/// leaves a directory that is still known for what it was.
+pub fn remove_dir_marker_last(dir: str, marker: str) needs { std.sys.Fs } fails { Error } {
+    let kind = try { std.sys.Fs.stat(dir)?.kind } catch { std.sys.IoError { .. } => return }
+    if kind is .Dir {
+        for entry in try { std.sys.Fs.list(dir)? } catch { e => fail fs_error(dir, e) } {
+            if entry.name != marker { remove_all(join(dir, entry.name))? }
+        }
+    }
+    remove_all(dir)?
+}
+
+/// Writes the file at `path` in one step, so no reader sees half of it, and makes its directory.
+pub fn write_file(path: str, bytes: [u8]) needs { std.sys.Fs } fails { Error } {
+    make_dirs((parent(path) ?? "").to_owned())?
+    try { std.sys.Fs.write_durable(path, bytes, .Ordered)? } catch { e => fail fs_error(path, e) }
+}
+
+pub fn copy_to(from: str, to: str) needs { std.sys.Fs } fails { Error } {
+    make_dirs((parent(to) ?? "").to_owned())?
+    try { std.sys.Fs.write(to, std.sys.Fs.read(from)?)? } catch { e => fail fs_error(to, e) }
+}
+
+/// Keeps git out of `dir`.
+pub fn mark_ignored(dir: str) needs { std.sys.Fs } { write_if_missing(join(dir, ".gitignore"), "*\n") }
+
+/// Tells backup tools that `dir` is a cache.
+pub fn mark_cache(dir: str) needs { std.sys.Fs } {
+    write_if_missing(
+        join(dir, "CACHEDIR.TAG")
+        "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by backpressure (bp).\n"
+    )
+}
+
+/// Does its best: neither marker matters enough to stop for.
+priv fn write_if_missing(path: str, text: str) needs { std.sys.Fs } {
+    try { if !std.sys.Fs.exists(path)? { std.sys.Fs.write_atomic(path, text)? } } catch { std.sys.IoError { .. } => () }
+}
+
+/// The SHA-256 of `bytes` in hexadecimal.
+pub fn sha256_hex(bytes: [u8]) -> str {
+    let digest = std.crypto.sha256(bytes)
+    let out = ""
+    for b in digest {
+        out.push(HEX_DIGITS[(b >> 4).to_u64()..(b >> 4).to_u64() + 1])
+        out.push(HEX_DIGITS[(b & 15).to_u64()..(b & 15).to_u64() + 1])
+    }
+    out
+}
+
+const HEX_DIGITS: str = "0123456789abcdef"
+
+/// A short key for a directory name.
+pub fn short_sha256(text: str) -> str { sha256_hex(text)[0..16].clone() }
+
+test "hashes" {
+    assert sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert short_sha256("abc") == "ba7816bf8f01cfea"
+}
+
+test "scratch directories, markers, and removal" {
+    provide { std.sys.Host } {
+        let dir = make_scratch(std.sys.temp_dir_for(std.path.host_flavor()), "bp-test-")?
+        mark_ignored(dir)
+        write_file(join(dir, "a/b.txt"), "text")?
+        copy_to(join(dir, "a/b.txt"), join(dir, "c/d.txt"))?
+        assert read_text(join(dir, "c/d.txt"))? == "text"
+        let lock = take_lock(join(dir, "locks/x.lock"), "x")?
+        std.sys.Fs.close_quiet(move lock)
+        remove_dir_marker_last(dir, ".gitignore")?
+        assert !is_dir(dir)
+    }
+}

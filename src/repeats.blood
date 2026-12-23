@@ -1,0 +1,285 @@
+/// Finding every maximal repeat of a long enough run of tokens, by the hash of its first window.
+///
+/// Suffixes that share `min_tokens` tokens share their first window, so the windows split into
+/// groups that are sorted apart from each other, on many cores, and only repeated code takes
+/// memory. A group whose members all follow the same token is the inside of a longer repeat, and is
+/// dropped before anything is sorted.
+namespace bp
+
+/// Consecutive runs, by index.
+@derive(Copy)
+priv struct Share { from: u64, to: u64 }
+
+/// Splits `runs`, which hold `windows` windows, into about `wanted` shares of the same size.
+priv fn even_shares(runs: Vec<Run>, window: u64, windows: u64, wanted: u64) -> Vec<Share> {
+    let out: Vec<Share> = []
+    let each = windows / wanted + 1
+    let from = 0u64
+    let held = 0u64
+    for i in 0..runs.len() {
+        held += runs[i].windows(window)
+        if held >= each {
+            out.push(Share { from, to: i + 1 })
+            from = i + 1
+            held = 0
+        }
+    }
+    if from < runs.len() { out.push(Share { from, to: runs.len() }) }
+    out
+}
+
+/// Suffixes, in order within each group, and the candidates that point at them.
+pub struct Repeats { places: Vec<u32>, candidates: Vec<Candidate> }
+
+/// The low half of a word: a place in the stream, below what it is sorted by.
+const PLACE: u64 = 0xffffffff
+
+/// The same candidates as `find_candidates` takes from a suffix array, or `.None` when the code
+/// repeats itself so much that a suffix array is cheaper.
+pub fn find_repeats(g: Group, layout: Layout, stream: [u32], w: Window, workers: u64) -> Option<Repeats> needs { std.tasks.Tasks } {
+    let runs: Vec<Run> = [s.run for s in layout.segments]
+    let windows = 0u64
+    for run in runs { windows += run.windows(w.len) }
+    let small = windows < 65536
+    let parts = if small { 8u64 } else { 128 }
+    let shares = even_shares(runs, w.len, windows, if small { 1 } else { 32 })
+    let scattered = std.tasks.for_n_bounded(shares.len(), workers) { i => scatter(g, layout, shares[i], w, parts) }
+    let found = std.tasks.for_n_bounded(parts, workers) { part => repeats_in(scattered, part, stream, w.len) }
+    let out = Repeats { places: [], candidates: [] }
+    for one in move found {
+        let .Some(repeats) = move one else { return .None }
+        let base = out.places.len().to_u32()
+        for c in repeats.candidates { out.candidates.push(Candidate { lo: c.lo + base, hi: c.hi + base, ..c }) }
+        out.places.append_copy(repeats.places)
+    }
+    .Some(out)
+}
+
+/// The windows of a share in `parts` lists by hash, each as the top half of its hash above its
+/// place. Different windows that share that half are told apart later, by their tokens.
+priv fn scatter(g: Group, layout: Layout, share: Share, w: Window, parts: u64) -> Vec<Vec<u64>> {
+    let windows = 0u64
+    for i in share.from..share.to { windows += layout.segments[i].run.windows(w.len) }
+    let out: Vec<Vec<u64>> = []
+    for _ in 0..parts { out.push(Vec.with_capacity(windows / parts + windows / parts / 4 + 4)) }
+    for i in share.from..share.to {
+        let s = layout.segments[i]
+        w.each(g.hashes(s.run.file)[s.run.start..s.run.end]) { offset, hash =>
+            let mixed = mix(hash)
+            out[mixed & (parts - 1)].push(((mixed >> 32) << 32) | (s.at + offset))
+        }
+    }
+    out
+}
+
+/// A range of places whose suffixes share `depth` tokens.
+@derive(Copy)
+priv struct Split { lo: u32, hi: u32, depth: u32 }
+
+/// The repeats among the windows of one part, or `.None` when comparing them takes too long.
+priv fn repeats_in(scattered: Vec<Vec<Vec<u64>>>, part: u64, stream: [u32], min_tokens: u64) -> Option<Repeats> {
+    let total = 0u64
+    for share in scattered { total += share[part].len() }
+    let windows: Vec<u64> = Vec.with_capacity(total)
+    for share in scattered { windows.append_copy(share[part]) }
+    windows.sort_unstable()
+    let out = Repeats { places: [], candidates: [] }
+    let left: Vec<Split> = []
+    let at = 0u64
+    while at < total {
+        let hash = windows[at] >> 32
+        let before = token_before(stream, (windows[at] & PLACE).to_u32())
+        let differ = false
+        let end = at + 1
+        while end < total && windows[end] >> 32 == hash {
+            if token_before(stream, (windows[end] & PLACE).to_u32()) != before { differ = true }
+            end += 1
+        }
+        if differ {
+            let lo = out.places.len().to_u32()
+            for i in at..end { out.places.push((windows[i] & PLACE).to_u32()) }
+            left.push(Split { lo, hi: out.places.len().to_u32(), depth: 0 })
+        }
+        at = end
+    }
+    let work = 0u64
+    let limit = 1000000 + total * 64
+    let keyed: Vec<u64> = []
+    while left.try_pop() is .Some(split) {
+        let lo = split.lo.to_u64()
+        let hi = split.hi.to_u64()
+        let depth = split.depth.to_u64()
+        // How many tokens they all share, and whether they all follow the same one.
+        let first = out.places[lo].to_u64()
+        let before = token_before(stream, first.to_u32())
+        let shared = PLACE
+        let least = first
+        let alike = true
+        for i in lo + 1..hi {
+            let pos = out.places[i].to_u64()
+            least = std.num.min(least, pos)
+            if token_before(stream, pos.to_u32()) != before { alike = false }
+            let k = depth
+            while k < shared && stream[first + k] == stream[pos + k] { k += 1 }
+            shared = k
+            work += k - depth + 1
+            if work > limit { return .None }
+        }
+        if alike { continue }
+        if shared >= min_tokens {
+            out.candidates.push(Candidate { lo: split.lo, hi: split.hi - 1, len: shared.to_u32(), first: least.to_u32() })
+        }
+        if hi - lo == 2 { continue }
+        // Split them by the first token they do not share.
+        keyed.clear()
+        for i in lo..hi {
+            let pos = out.places[i]
+            keyed.push((stream[pos.to_u64() + shared].to_u64() << 32) | pos.to_u64())
+        }
+        keyed.sort_unstable()
+        let from = 0u64
+        for i in 0..keyed.len() {
+            out.places[lo + i] = (keyed[i] & PLACE).to_u32()
+            if i + 1 == keyed.len() || keyed[i + 1] >> 32 != keyed[i] >> 32 {
+                if i > from { left.push(Split { lo: (lo + from).to_u32(), hi: (lo + i + 1).to_u32(), depth: shared.to_u32() }) }
+                from = i + 1
+            }
+        }
+    }
+    .Some(out)
+}
+
+// The first pass over all windows, on many cores -------------------------------------------------
+
+/// Words of the filter that one core fills at a time: 128 KB, which stays in its cache.
+const PART_WORDS: u64 = 16384
+
+/// The parts of `within` covered by windows that occur more than once. A filter word depends only
+/// on the windows that land in it, in order, so each part of the filter is filled apart from the
+/// others, with the same result as one window at a time.
+pub fn repeated_runs_split(g: Group, within: Vec<Run>, windows: u64, w: Window, workers: u64) -> Vec<Run> needs { std.tasks.Tasks } {
+    let shares = even_shares(within, w.len, windows, 64)
+    let keep = Bloom.new(windows * 8)
+    let words = keep.words.len()
+    let parts = (words + PART_WORDS - 1) / PART_WORDS
+    let probes = std.tasks.for_n_bounded(shares.len(), workers) { i => scatter_probes(g, within, shares[i], w, words, parts) }
+    let filled = std.tasks.for_n_bounded(parts, workers) { part => fill_part(probes, part, std.num.min(words, PART_WORDS)) }
+    keep.words.clear()
+    for part in filled { keep.words.append_copy(part) }
+    let found = std.tasks.for_n_bounded(shares.len(), workers) { i =>
+        let out: Vec<Run> = []
+        for at in shares[i].from..shares[i].to { push_runs_in(g, within[at], w, keep, mut out) }
+        out
+    }
+    let out: Vec<Run> = []
+    for runs in found { out.append_copy(runs) }
+    out
+}
+
+/// Each window's probe of the filter, by part: its word within the part, above its three bits.
+priv fn scatter_probes(g: Group, within: Vec<Run>, share: Share, w: Window, words: u64, parts: u64) -> Vec<Vec<u32>> {
+    let windows = 0u64
+    for i in share.from..share.to { windows += within[i].windows(w.len) }
+    let out: Vec<Vec<u32>> = []
+    for _ in 0..parts { out.push(Vec.with_capacity(windows / parts + windows / parts / 8 + 4)) }
+    for i in share.from..share.to {
+        let run = within[i]
+        w.each(g.hashes(run.file)[run.start..run.end]) { _, hash =>
+            let mixed = mix(hash)
+            let at = mixed & PLACE & (words - 1)
+            out[at / PART_WORDS].push((((at % PART_WORDS) << 18) | ((mixed >> 40) & 0x3ffff)).to_u32())
+        }
+    }
+    out
+}
+
+/// One part of the filter: the bits of every probe that found all of its bits set before.
+priv fn fill_part(probes: Vec<Vec<Vec<u32>>>, part: u64, words: u64) -> Vec<u64> {
+    let seen: Vec<u64> = std.Vec.filled(words, 0u64)
+    let out: Vec<u64> = std.Vec.filled(words, 0u64)
+    for share in probes {
+        for probe in share[part] {
+            let at = (probe >> 18).to_u64()
+            // `bloom_bits` takes the same 18 bits, from 40 up.
+            let bits = bloom_bits((probe & 0x3ffff).to_u64() << 40)
+            let before = seen[at]
+            if before & bits == bits { out[at] |= bits } else { seen[at] = before | bits }
+        }
+    }
+    out
+}
+
+/// Files of made-up tokens: few kinds of token, so that some runs repeat, and some files copied.
+priv fn made_up_files(seed: u64, count: u64, len: u64, kinds: u64) -> Vec<FileMetrics> {
+    let state = seed
+    let out: Vec<FileMetrics> = []
+    for f in 0..count {
+        let tokens = TokenStream {}
+        if f % 3 == 2 { tokens.hashes = out[f - 1].tokens.hashes.clone() }
+        for _ in 0..len {
+            state = mix(state + 1)
+            tokens.hashes.push(mix(state % kinds + 1))
+        }
+        out.push(FileMetrics { path: "$f", language: "", display: "", tokens })
+    }
+    out
+}
+
+/// Each candidate as its length and sorted places, in a fixed order.
+priv fn describe(places: Vec<u32>, found: Vec<Candidate>) -> Vec<str> {
+    let out: Vec<str> = []
+    for c in found {
+        let at: Vec<u32> = places[c.lo.to_u64()..c.hi.to_u64() + 1].to_vec()
+        at.sort()
+        assert at[0] == c.first
+        out.push("${c.len}: ${std.text.join(["$p" for p in at], " ")}")
+    }
+    out.sort()
+    out
+}
+
+test "the windows' groups give the same repeats as a suffix array" {
+    let compared = 0u64
+    for seed in 1u64..25 {
+        let kinds = 2 + seed % 5
+        let files = made_up_files(seed, 7, 40 + seed * 9, kinds)
+        let members: Vec<u32> = [i.to_u32() for i in 0..files.len()]
+        let g = Group { files, members, verbatim: false }
+        let layout = Layout { segments: [], uncovered: [], next_branch: [] }
+        let stream: Vec<u32> = []
+        for f in 0..files.len() {
+            let len = files[f].tokens.len()
+            layout.segments.push(Segment { at: stream.len(), run: Run { file: f.to_u32(), start: 0, end: len } })
+            for hash in files[f].tokens.hashes { stream.push([k.to_u32() + 1 for k in 0..kinds if mix(k + 1) == hash][0]) }
+            stream.push((kinds + 1 + f).to_u32())
+        }
+        let window = 3 + seed % 4
+        for workers in [1u64, 4] {
+            let .Some(got) = provide { std.tasks.PoolTasks } { find_repeats(g, layout, stream, Window.new(window), workers) } else { continue }
+            let mine = describe(got.places, got.candidates)
+            let copy = stream.clone()
+            let sa = suffix_array(mut copy, (kinds + files.len()).to_u32())
+            assert mine == describe(sa, find_candidates(stream, sa, window))
+            compared += mine.len()
+        }
+    }
+    assert compared > 1000
+}
+
+test "splitting the first pass over cores finds the same runs" {
+    for seed in 1u64..12 {
+        let files = made_up_files(seed, 9, 300, 3 + seed)
+        let members: Vec<u32> = [i.to_u32() for i in 0..files.len()]
+        let g = Group { files, members, verbatim: false }
+        let whole: Vec<Run> = [Run { file: f.to_u32(), start: 0, end: files[f].tokens.len() } for f in 0..files.len()]
+        let w = Window.new(4 + seed % 3)
+        let windows = 0u64
+        for run in whole { windows += run.windows(w.len) }
+        provide { std.tasks.PoolTasks } {
+            let one = repeated_runs(g, whole, w, 1)
+            let many = repeated_runs_split(g, whole, windows, w, 4)
+            assert ["${r.file} ${r.start} ${r.end}" for r in one] == ["${r.file} ${r.start} ${r.end}" for r in many]
+            assert !one.is_empty()
+        }
+    }
+}

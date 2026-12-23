@@ -1,0 +1,129 @@
+/// Running the commands that analyze a codebase, from their parsed arguments.
+namespace bp
+
+/// Rows a ranked table shows in text without `--top` or `--all`.
+priv const DEFAULT_TOP: u64 = 10
+
+pub fn Matches.paths(m: Matches) -> Vec<str> {
+    let paths = m.texts("PATH")
+    if paths.is_empty() { ["."] } else { paths }
+}
+
+/// How many rows to show: `--top`, or 10 in text without `--all`.
+pub fn Matches.limit(m: Matches) -> Option<u64> {
+    if m.number("top") is .Some(n) { return .Some(n) }
+    if m.given("all") || m.given("json") { .None } else { .Some(DEFAULT_TOP) }
+}
+
+pub fn Matches.metric(m: Matches) -> MetricKind {
+    match m.text("sort") ?? "cognitive" {
+        "cyclomatic" => .Cyclomatic
+        "nesting" => .Nesting
+        "npath" => .NPath
+        "exits" => .Exits
+        "lines" => .Lines
+        _ => .Cognitive
+    }
+}
+
+pub fn failed(e: Error) -> Failure { Failure { message: e.message.clone() } }
+
+/// The config that applies to `paths`: the nearest `.bp.toml` above the first, plus `--config`.
+pub fn Matches.config(m: Matches, paths: Vec<str>) -> Config
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, bp.ts.Native } fails { Failure }
+{
+    let start: str = if paths.is_empty() { "." } else { paths[0].clone() }
+    try { load_config(start, m.text("config"))? } catch { e => fail failed(e) }
+}
+
+/// Scan options from the flags the analysis commands share and from `config`.
+pub fn Matches.scan_options(m: Matches, config: Config) -> ScanOptions fails { Failure } {
+    let languages: Vec<u64> = []
+    for name in m.texts("lang") { languages.push(try { config.registry.find(name)? } catch { e => fail usage_failure(e.message) }) }
+    let globs = m.texts("glob")
+    for pattern in m.texts("exclude") { globs.push(if pattern.starts_with("!") { pattern.clone() } else { "!$pattern" }) }
+    ScanOptions { languages, globs, excludes: config.excludes.clone(), dupes: .Some(m.dupe_config(config)), threads: m.number("threads") }
+}
+
+/// The language called `name`, or an error that lists the ones there are.
+pub fn Registry.find(r: Registry, name: str) -> u64 fails { Error } {
+    if r.resolve(name) is .Some(i) { return i }
+    if r.languages.is_empty() {
+        fail Error { message: "unknown language `$name` (no language packs installed — run `bp lang add $name`)" }
+    }
+    fail Error { message: "unknown language `$name` (installed: ${std.text.join(r.slugs(), ", ")}; try `bp lang add $name`)" }
+}
+
+priv fn Matches.dupe_config(m: Matches, config: Config) -> DupeConfig {
+    let out = config.dupes
+    out.threads = m.number("threads")
+    // `bp report` has a `--min-lines` of its own, for functions.
+    if m.path[0] == "report" { return out }
+    if m.number("min-tokens") is .Some(n) { out.min_tokens = n }
+    if m.number("min-lines") is .Some(n) { out.min_lines = n }
+    if m.given("normalized") { out.normalization = .Normalized }
+    out
+}
+
+/// Fails for the first option in `names` that was given, as one that only fits other units.
+priv fn Matches.reject(m: Matches, names: [str], needs_: str) fails { Failure } {
+    for name in names { if m.given(name) { fail usage_failure("`--$name` needs `$needs_`") } }
+}
+
+priv fn run_scan(m: Matches, wants_dupes: bool) -> Report
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    let paths = m.paths()
+    let config = m.config(paths)?
+    let options = m.scan_options(config)?
+    if !wants_dupes { options.dupes = .None }
+    try { scan(paths, mut config.registry, options)? } catch { e => fail failed(e) }
+}
+
+pub fn run_report(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    let view_: View = match m.text("by") ?? "" {
+        "dir" => .Dirs
+        "file" => .Files
+        "function" => .Functions
+        "range" => .Ranges
+        _ => .Overview
+    }
+    if view_ is .Ranges { m.reject(["sort", "top", "all"], "--by dir`, `--by file`, or `--by function")? }
+    if !(view_ is .Dirs) { m.reject(["depth"], "--by dir")? }
+    if view_ is .Dirs {
+        m.reject(["min-cognitive", "min-cyclomatic", "min-nesting", "min-exits", "min-lines"], "--by file`, `--by function`, or `--by range")?
+    }
+    let filters = Filters {
+        cognitive: m.number("min-cognitive") ?? 0, cyclomatic: m.number("min-cyclomatic") ?? 0, nesting: m.number("min-nesting") ?? 0
+        exits: m.number("min-exits") ?? 0, lines: m.number("min-lines") ?? 0
+        any_given: ["min-cognitive", "min-cyclomatic", "min-nesting", "min-exits", "min-lines"].any({ name => m.given(name) })
+    }
+    let options = ReportOptions { view: view_, sort: m.metric(), top: m.limit(), depth: m.number("depth") ?? 2, filters }
+    let json = m.given("json")
+    let report = run_scan(m, json || view_ is .Overview | .Dirs)?
+    if json { return Output { text: report_json(report, options) } }
+    let page = Page { color: m.color().on() }
+    page.report(report, options)
+    Output { text: page.text }
+}
+
+pub fn run_duplicates(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    let by_file = (m.text("by") ?? "") == "file"
+    if by_file { m.reject(["sort", "snippet"], "--by cluster")? }
+    let sort: DupeSort = match m.text("sort") ?? "" {
+        "tokens" => .Tokens
+        "lines" => .Lines
+        "count" => .Count
+        _ => .Impact
+    }
+    let options = DupeOptions { by_file, sort, top: m.limit(), snippet: m.given("snippet") }
+    let report = run_scan(m, true)?
+    if m.given("json") { return Output { text: duplicates_json(report, options) } }
+    let page = Page { color: m.color().on() }
+    page.duplicates(report, options)
+    Output { text: page.text }
+}

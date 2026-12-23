@@ -1,0 +1,281 @@
+$ bp explain l.rs
+chain  l.rs:7-12
+  cog 2 · cyc 4 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  8     +1   +1   1 (peak)  if      if let Some(x) = v && x > 0 && let Some(y) = w {
+  8     +1   +1   1         &&      if let Some(x) = v && x > 0 && let Some(y) = w {
+  8     -    +1   1         let     if let Some(x) = v && x > 0 && let Some(y) = w {
+  9     -    -    1         return  return x + y;
+
+plain  l.rs:14-19
+  cog 2 · cyc 4 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      if a && b && c {
+  15    +1   +1   1         &&      if a && b && c {
+  15    -    +1   1         &&      if a && b && c {
+  16    -    -    1         return  return 1;
+
+let_else  l.rs:2-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      let Some(x) = v else { return 0; };
+  3     -    -    1         return  let Some(x) = v else { return 0; };
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 19,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 3,
+        "lines": 19,
+        "avg_cognitive": 1.6666666666666667,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 3.3333333333333335,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 5.333333333333333,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    }
+  },
+  "functions": [
+    {
+      "name": "chain",
+      "file": "l.rs",
+      "language": "rust",
+      "line": 7,
+      "end_line": 12,
+      "lines": 6,
+      "cognitive": 2,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "plain",
+      "file": "l.rs",
+      "language": "rust",
+      "line": 14,
+      "end_line": 19,
+      "lines": 6,
+      "cognitive": 2,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "let_else",
+      "file": "l.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 19,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 3,
+        "lines": 19,
+        "avg_cognitive": 1.6666666666666667,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 3.3333333333333335,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 6,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "let_else",
+      "worst_file": "l.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 5.333333333333333,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "chain",
+      "worst_file": "l.rs",
+      "worst_line": 7
+    }
+  },
+  "files": [
+    {
+      "path": "l.rs",
+      "language": "rust",
+      "functions": 3,
+      "lines": 19,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 5,
+      "max_cognitive": 2,
+      "max_cyclomatic": 4,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

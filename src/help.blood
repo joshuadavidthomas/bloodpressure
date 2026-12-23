@@ -1,0 +1,235 @@
+/// The text that follows the options in each command's `--help`.
+namespace bp
+
+pub const ROOT_HELP: str = r#"While writing code:
+  Run `bp diff` after each function or piece of a feature, not just at the end. It shows how the functions you touched changed and which duplicates you introduced. Simplify each sharp complexity jump or new duplicate while the code is fresh, or tell the user the tradeoff.
+
+When reviewing a branch:
+  `bp diff main...HEAD` shows only what the branch changed. `bp diff main` also counts whatever main gained since the branch started.
+
+When auditing or refactoring:
+  1. `bp report` gives the overall picture, then `bp report --by function` the worst functions and `bp report --by range` how many there are. `bp hotspots` ranks the complex files that change most often, and `bp duplicates` finds repeated code.
+  2. Read the flagged code, using `bp explain` to see which lines drive a function's score, to separate accidental complexity or duplication from inherent structure.
+  3. Simplify accidental complexity and consolidate repeated blocks using the moves below, checking each step with `bp diff`.
+
+Refactoring moves:
+  - Flatten nesting with guard clauses and early returns; a higher `exits` count is expected and healthy.
+  - Collapse branching state into enums, unions, or structs with exhaustive `match`/`switch` dispatch.
+  - Use declarative pipelines (`filter`, `map`, iterators) for collection transforms.
+  - Extract a cohesive sub-operation at `nesting >= 4` or high cognitive complexity; leave clear linear code inline.
+  - When identical setup or context blocks repeat across call sites, push that work into the callee or context manager instead of copying it at each site.
+
+Keeping bp current:
+  `bp self check` says whether a newer release exists; `bp self update` installs it and updates your language packs. bp never checks on its own.
+
+Exit status:
+  bp exits 0 whenever analysis succeeds, whatever the numbers say: the metrics are advisory. A non-zero exit means bp itself failed, such as an invalid argument, an invalid config file, or a failed git command. `bp self check` is the exception: its exit status says whether an update is available.
+
+Run `bp help <COMMAND>` for a command's options, output, and examples."#
+
+pub const REPORT_HELP: str = r#"Output:
+  Without --by, totals: file, function, and line counts per language, with each language's average and maximum cognitive complexity and duplication share; then for each metric its total, average, median (p50), 95th percentile (p95), maximum, and worst function; `lines` there is function length. Nesting has no total and NPath has neither total nor average, shown as `-`: a sum of depths means nothing, and NPath values span so many orders of magnitude that the largest one decides both.
+  --by dir       Total and maximum cognitive and cyclomatic complexity, maximum nesting, duplicated lines and their share, and file, function, and line counts. Files are grouped by their first --depth path components; top-level files are under `.`.
+  --by file      The highest value of each metric among the file's functions, plus function and line counts. --sort lines ranks by the file's own length.
+  --by function  Every metric and the function's `file:line`, ready for `bp explain`.
+  --by range     How many functions, and what share of them, fall in each of five ranges of each metric: how much is complex, not where it is.
+  When rows are left out, a last line says how many there are. --json has every row unless --top is given.
+  --json always includes the totals in `overview` and `complexity`, plus the rows of --by in `dirs`, `files`, `functions`, or `ranges`.
+
+Missing language packs:
+  Files whose official language pack is not installed cannot be analyzed. The output counts them per language and gives the `bp lang add` command to run: in place of the report when no file could be analyzed, otherwise in a `Skipped` line after it. --json lists them in `uninstalled_packs`, left out when empty. None are counted when --lang is given. The exit status stays 0.
+
+PATHs default to the current directory. bp respects `.gitignore`, skips hidden directories, and skips `exclude` patterns from `.bp.toml` except for paths named on the command line.
+
+Examples:
+  bp report
+  bp report --by function
+  bp report --by function --sort nesting src
+  bp report --by function --min-nesting 4 --all
+  bp report --by range --min-lines 30
+  bp report --by file --lang rust
+  bp report --by dir --depth 1
+  bp report -g 'src/**' --exclude 'src/generated/**'"#
+
+pub const DUPLICATES_HELP: str = r#"Duplicates are maximal runs of Tree-sitter leaf tokens, ignoring comments and whitespace, that occur at least twice and meet --min-tokens and --min-lines. --normalized also matches copies that differ only in identifier names or literal values, as long as they contain a branch, loop, exception handler, boolean operator, or jump: renamed imports, lists, tables, and dictionaries all look alike once names and values are ignored, so those still have to match exactly. A `[duplicates]` table in `.bp.toml` sets the defaults.
+
+Output:
+  --by cluster  Each repeated block's copy count, token count, line span, and language, followed by every location and its enclosing function. --snippet adds the block's first 3 lines.
+  --by file     One row per file with duplicates: duplicated lines, total lines, their share, and cluster count, most duplicated lines first.
+  When clusters or files are left out, a last line says how many there are. --json has every one unless --top is given.
+  --json gives the number of `files` analyzed and `duplication` totals, with the clusters in `duplicates` or the rows of --by file in `duplicate_files`.
+
+Missing language packs:
+  Files whose official language pack is not installed cannot be searched. The output counts them per language and gives the `bp lang add` command to run: in place of the duplicates when no file could be analyzed, otherwise in a `Skipped` line after them. --json lists them in `uninstalled_packs`, left out when empty. None are counted when --lang is given. The exit status stays 0.
+
+PATHs default to the current directory, and only copies within them are found. bp respects `.gitignore`, skips hidden directories, and skips `exclude` patterns from `.bp.toml` except for paths named on the command line.
+
+Examples:
+  bp duplicates
+  bp duplicates src --snippet
+  bp duplicates --sort lines --top 5
+  bp duplicates --by file tests
+  bp duplicates --normalized"#
+
+pub const HOTSPOTS_HELP: str = r#"Ranks files by score = commits * max_cog: how many commits touched the file within --since, times the cognitive complexity of its most complex function. Complex code that changes often costs the most to maintain; complex code nobody touches can usually wait.
+
+Output:
+  score     commits * max_cog.
+  commits   Commits that touched the file within the --since window.
+  max_cog   Cognitive complexity of the file's most complex function.
+  tot_cog   Total cognitive complexity of all the file's functions.
+  max_nest  Deepest control-flow nesting in the file.
+  lines     Total lines in the file.
+  When rows are left out, a last line says how many there are. --json has every row unless --top is given.
+
+Missing language packs:
+  Files whose official language pack is not installed cannot be ranked. The output counts them per language and gives the `bp lang add` command to run: in place of the table when no file could be analyzed, otherwise in a `Skipped` line after it. --json lists them in `uninstalled_packs`, left out when empty. None are counted when --lang is given. The exit status stays 0.
+
+--since accepts a number followed by d, w, m, or y (days, weeks, months, years), or any date `git log --since` understands.
+
+Examples:
+  bp hotspots
+  bp hotspots --since 1y src
+  bp hotspots --sort churn --top 20
+  bp hotspots --since 2026-01-01 --json"#
+
+pub const EXPLAIN_HELP: str = r#"TARGET is a file, or `FILE:LINE` to explain the innermost function spanning that line. A file alone explains every function in it, sorted by --sort; --function NAME selects functions by name.
+
+Output:
+  Each function prints its location and metric totals, then one row per line that contributes to them:
+  cog     Cognitive increment. `+N (1+P)` is 1 for the construct plus P for the nesting around it; `-` adds nothing.
+  cyc     Cyclomatic increment, or `-`.
+  depth   Control-flow nesting depth of the construct; `(peak)` marks the deepest level, which is the function's nesting score.
+  role    The construct as written in the source: if, else, match, case, for, catch, &&, return, and so on.
+  source  The line's code, truncated to 100 characters.
+  The cog column sums to the function's cognitive score and the cyc column to its cyclomatic score minus 1. Return, throw, and similar rows make up the exits count, which is at least 1. NPath is reported as a total only.
+
+Examples:
+  bp explain src/metrics.rs:780
+  bp explain src/metrics.rs --top 5
+  bp explain src/metrics.rs --function walk_flow
+  bp explain script --lang rust --json"#
+
+pub const DIFF_HELP: str = r#"What is compared:
+  REF           The working tree, including untracked files that are not ignored, against REF (default: HEAD). When REF is a branch that has moved on, this also counts what it gained; use REF...HEAD for a branch's own changes.
+  BASE..HEAD    Commit HEAD against commit BASE, ignoring the working tree.
+  BASE...HEAD   Commit HEAD against the merge base of BASE and HEAD: only the branch's own changes, as in a pull request. Ignores the working tree.
+Pass PATHs after `--` to limit the comparison.
+
+Output:
+  A summary line of added, changed, and removed functions with the net change in cognitive and cyclomatic complexity, then one row per touched function sorted by --sort, every one unless --top is given. Added functions show `+value`, removed functions `-value`, and changed functions `before->after (delta)`.
+  Duplicates introduced: clusters the change creates, whether the block repeats within changed files or copies code from files the change did not touch, listed as in `bp duplicates`. --snippet adds each block's first 3 lines, and --normalized also matches copies of logic that differ only in identifier names or literal values, as in `bp duplicates`.
+  --json names the comparison in `range` (`working_tree`, `two_dot`, or `three_dot`) with `base_ref`, `head_ref` for commit ranges, and `merge_base` for the commit a three-dot range compared against.
+
+Missing language packs:
+  Changed files whose official language pack is not installed cannot be compared. The output counts them per language and gives the `bp lang add` command to run: in place of the comparison when no changed file could be compared, otherwise in a `Skipped` line after it. --json lists them in `uninstalled_packs`, left out when empty. Only files the comparison would have covered count, and none do when --lang is given. The exit status stays 0.
+
+Examples:
+  bp diff
+  bp diff main --top 20
+  bp diff main...HEAD
+  bp diff v1.2.0..v1.3.0
+  bp diff main -- src
+  bp diff --normalized --snippet
+  bp diff --json"#
+
+pub const LANG_ADD_HELP: str = r#"Official packs come from the backpressure repository at the release or commit this bp was built from, so they always match this version of bp (`bp --version` names the commit when it is not a release). Installing fetches the pack with git and compiles its grammar with the first C compiler that builds for bp's architecture: CC, then cc, clang, gcc, or zig cc. CC may include arguments, such as `zig cc`; analysis runs afterwards stay offline.
+
+--path and --git install a pack from a directory or git repository instead. Setting BP_LANG_REGISTRY to a directory or git URL makes official pack names install from there; a git URL is read at its default branch.
+
+Examples:
+  bp lang add rust typescript
+  bp lang add --path ./my-lang
+  bp lang add --git https://github.com/me/my-lang-pack
+  bp lang add --reinstall python"#
+
+pub const LANG_LIST_HELP: str = r#"Views:
+  (default)    Installed packs: pack, version, extensions, and source.
+  --available  Every official pack: pack, status (installed, available, or corrupt), extensions, and description.
+  --active     Every language active here: language, origin (pack, or config for one defined in `.bp.toml` or --config), display name, and extensions.
+
+Source:
+  catalog:<name>@<ref>  An official pack, fetched at <ref>: the release tag or commit of the bp that installed it. `bp lang update` reinstalls only packs that changed, so an unchanged pack keeps the ref it was installed at; `bp lang update --reinstall` fetches every official pack again at this bp's ref.
+  catalog:<name>        An official pack installed by a bp that didn't record the ref, or from BP_LANG_REGISTRY.
+  path:<dir>            Installed with --path.
+  git:<url>             Installed with --git.
+  local                 A pack directory with no install receipt, such as one copied in by hand.
+
+A pack that can't be read is listed as corrupt, with its path, followed by a warning naming the commands to reinstall or remove it.
+
+Examples:
+  bp lang list
+  bp lang list --available
+  bp lang list --active --config ./bp.toml"#
+
+pub const LANG_UPDATE_HELP: str = r#"Reinstalls each pack from where it was installed: official packs from the release or commit this bp was built from, --path packs from their directory, and --git packs from their repository. After upgrading bp, run it to get the packs that match the new version.
+
+A pack whose manifest, query, and grammar are unchanged is skipped; --reinstall rebuilds it anyway. Each reinstalled pack's line ends with why, such as `(query for rust changed)` or `(reinstall requested)`.
+
+Examples:
+  bp lang update
+  bp lang update rust python
+  bp lang update --reinstall"#
+
+pub const LANG_INIT_HELP: str = r#"Writes two files into DIR: `pack.toml`, the manifest, and `<name>.scm`, the Tree-sitter query that marks the nodes bp measures. Edit both, then install the pack with `bp lang add --path DIR`, which compiles the grammar and checks the query.
+
+pack.toml:
+  [pack] format    The pack format the manifest and query are written for. bp refuses a pack whose format is newer than it understands, and says to upgrade bp. Keep the value the scaffold writes.
+  [pack] version   The pack's own version. Change it when you change the pack; `bp lang update` reinstalls a pack whose manifest or query changed.
+  [pack] requires  Optional list of official pack names installed alongside this pack (for languages using injections, such as `svelte` requiring `javascript` and `typescript`).
+  [languages.<slug>]  One table per language: its extensions, aliases, query file, and grammar (a prebuilt shared library, or a grammar repository and rev to compile).
+
+Query captures:
+  @function, @function.name   A function and its name.
+  @lambda                     An anonymous function. Exits inside it end the lambda, not the enclosing function.
+  @block                      A block that nests like @lambda, but whose exits end the enclosing function (a Ruby block passed to a method).
+  @branch.if, @branch.elif, @branch.else
+  @branch.switch, @branch.arm, @branch.arm.default
+  @branch.ternary, @branch.catch
+  @loop                       Any loop.
+  @logical.and, @logical.or   Boolean operators.
+  @exit                       return, throw, and other early exits.
+  @jump.labeled               break or continue to a label.
+  @comment                    Comments.
+  @injection.content          Node range to re-parse with an embedded language (set via @injection.language or `#set! injection.language "..."`).
+  @injection.language         Node whose text names the embedded language (resolved by slug or alias).
+A capture whose name starts with `_` is a helper (for example, one a predicate tests) and is ignored. Any other name is an error when the pack is installed.
+
+Examples:
+  bp lang init ./my-lang
+  bp lang init ./grammars/forma --name forma
+  bp lang add --path ./my-lang"#
+
+pub const SELF_HELP: str = r#"bp never checks for updates on its own: only these commands go online. Pre-releases are never offered.
+
+Examples:
+  bp self check
+  bp self update"#
+
+pub const SELF_CHECK_HELP: str = r#"Asks GitHub for the latest stable release of bp and compares its version with this one. A pre-release, or a development build such as one built from a git checkout (`bp --version` names its commit), has no stable version to compare.
+
+When a newer release is available, bp says to run `bp self update`. A bp that cargo, mise, or a package manager manages (detection is best effort) updates with that tool instead, so bp prints the command that updates it, followed by `bp lang update`.
+
+If GITHUB_TOKEN or GH_TOKEN is set (GITHUB_TOKEN takes precedence), bp sends it to api.github.com to raise GitHub's API rate limit on shared runners, CI fleets, and VPNs.
+
+Exit status:
+  0  This bp is the latest release, or newer.
+  1  A newer release is available.
+  2  This bp is a pre-release or development build, so the versions can't be compared.
+  3  The check failed, for example because GitHub couldn't be reached or rate-limited the request.
+
+Examples:
+  bp self check"#
+
+pub const SELF_UPDATE_HELP: str = r#"Downloads the latest stable release's archive for this platform from GitHub, checks it against the SHA-256 digest GitHub reports for it, and replaces this executable with the `bp` inside. Then it runs the new bp's `bp lang update`, so installed packs match the new version.
+
+bp leaves alone a bp that cargo, mise, or a package manager manages (detection is best effort), and instead prints the command that updates it with that tool, followed by `bp lang update`. For cargo and mise, it first asks GitHub for the latest release and exits 0 if this bp is already that release or newer. A package manager's build of bp is refused without going online. A standalone pre-release or development build can't update itself.
+
+If GITHUB_TOKEN or GH_TOKEN is set (GITHUB_TOKEN takes precedence), bp sends it to api.github.com (never to asset download redirects) to raise GitHub's API rate limit on shared runners, CI fleets, and VPNs.
+
+Exit status:
+  0  bp was updated, or is already the latest release (whether bp or another tool manages it).
+  1  The update or the pack update failed, or another tool manages this bp and must update it.
+
+Examples:
+  bp self update"#

@@ -1,0 +1,346 @@
+$ bp explain a.odin
+f  a.odin:3-6
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+
+  line  cog  cyc  depth  role    source
+  5     -    -    0      return  return x, true
+[exit 0]
+
+$ bp explain a.rs
+f  a.rs:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain a.zig
+f  a.zig:1-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 4
+
+  line  cog  cyc  depth  role    source
+  3     -    -    0      return  return x;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 3,
+    "lines": 14,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "odin",
+        "display_name": "Odin",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "a.odin",
+      "language": "odin",
+      "line": 3,
+      "end_line": 6,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "a.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 3,
+    "lines": 14,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "odin",
+        "display_name": "Odin",
+        "files": 1,
+        "functions": 1,
+        "lines": 6,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.odin",
+      "worst_line": 3
+    }
+  },
+  "files": [
+    {
+      "path": "a.odin",
+      "language": "odin",
+      "functions": 1,
+      "lines": 6,
+      "code_lines": 5,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "a.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "a.zig",
+      "language": "zig",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 3,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

@@ -1,0 +1,258 @@
+$ bp explain nested.rs
+outer  nested.rs:1-20
+  cog 3 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 20
+
+  line  cog       cyc  depth     role     source
+  11    -         -    1         closure  .map(|&v| {
+  12    +2 (1+1)  +1   2 (peak)  if       if v > 1 {
+  14    +1        -    2         else     } else {
+
+inner  nested.rs:2-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if x > 0 {
+  4     -    -    1         return  return x;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 20,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "inner",
+      "worst_file": "nested.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 26,
+      "avg": 13.0,
+      "p50": "6",
+      "p95": "20",
+      "max": "20",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "outer",
+      "file": "nested.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 20,
+      "lines": 20,
+      "cognitive": 3,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "inner",
+      "file": "nested.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 7,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 20,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "inner",
+      "worst_file": "nested.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 26,
+      "avg": 13.0,
+      "p50": "6",
+      "p95": "20",
+      "max": "20",
+      "worst_function": "outer",
+      "worst_file": "nested.rs",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "nested.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 20,
+      "code_lines": 19,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 4,
+      "max_cognitive": 3,
+      "max_cyclomatic": 2,
+      "max_nesting": 2,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

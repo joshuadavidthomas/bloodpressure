@@ -1,0 +1,302 @@
+$ bp explain c.gd
+classify  c.gd:2-8
+  cog 3 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if x < 0:
+  4     -    -    1         return  return -1
+  5     +1   +1   1 (peak)  elif    elif x == 0:
+  6     -    -    1         return  return 0
+  7     +1   -    1         else    else:
+  8     -    -    1         return  return 1
+[exit 0]
+
+$ bp explain c.gdshader
+classify  c.gdshader:2-10
+  cog 3 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 9
+
+  line  cog  cyc  depth     role     source
+  3     +1   +1   1 (peak)  if       if (x < 0) {
+  4     -    -    1         return   return -1;
+  5     +1   +1   1 (peak)  else if  } else if (x == 0) {
+  6     -    -    1         return   return 0;
+  7     +1   -    1         else     } else {
+  8     -    -    1         return   return 1;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "7",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "classify",
+      "worst_file": "c.gdshader",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "classify",
+      "file": "c.gd",
+      "language": "gdscript",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "classify",
+      "file": "c.gdshader",
+      "language": "gdshader",
+      "line": 2,
+      "end_line": 10,
+      "lines": 9,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 10,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "classify",
+      "worst_file": "c.gd",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "7",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "classify",
+      "worst_file": "c.gdshader",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "c.gd",
+      "language": "gdscript",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "c.gdshader",
+      "language": "gdshader",
+      "functions": 1,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

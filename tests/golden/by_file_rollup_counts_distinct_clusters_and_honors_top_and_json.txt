@@ -1,0 +1,410 @@
+$ bp explain clean.py
+clean  clean.py:1-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  2     -    -    0      return  return x * 2
+[exit 0]
+
+$ bp explain heavy.py
+h1  heavy.py:1-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+  (no control-flow contributors)
+
+h2  heavy.py:9-10
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+  (no control-flow contributors)
+
+h3  heavy.py:17-18
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain light.py
+l1  light.py:1-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+  (no control-flow contributors)
+
+unique  light.py:9-10
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  10    -    -    0      return  return p5 * 2
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 35,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 16,
+      "duplication_pct": 45.714285714285715
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 3,
+        "functions": 6,
+        "lines": 35,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 45.714285714285715
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "clean",
+      "file": "clean.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 2,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "h1",
+      "file": "heavy.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 2,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "h2",
+      "file": "heavy.py",
+      "language": "python",
+      "line": 9,
+      "end_line": 10,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "h3",
+      "file": "heavy.py",
+      "language": "python",
+      "line": 17,
+      "end_line": 18,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "l1",
+      "file": "light.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 2,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "unique",
+      "file": "light.py",
+      "language": "python",
+      "line": 9,
+      "end_line": 10,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 3,
+    "lines": 35,
+    "duplication": {
+      "clusters": 2,
+      "duplicated_lines": 16,
+      "duplication_pct": 45.714285714285715
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 3,
+        "functions": 6,
+        "lines": 35,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 45.714285714285715
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "clean",
+      "worst_file": "clean.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "clean.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 2,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "heavy.py",
+      "language": "python",
+      "functions": 3,
+      "lines": 23,
+      "code_lines": 21,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "light.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 10,
+      "code_lines": 9,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 3,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 16,
+    "duplication_pct": 45.714285714285715
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 58,
+      "lines": 4,
+      "duplicated_tokens": 58,
+      "occurrences": [
+        {
+          "file": "heavy.py",
+          "start_line": 19,
+          "end_line": 22
+        },
+        {
+          "file": "light.py",
+          "start_line": 3,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 54,
+      "lines": 4,
+      "duplicated_tokens": 54,
+      "occurrences": [
+        {
+          "file": "heavy.py",
+          "start_line": 3,
+          "end_line": 6
+        },
+        {
+          "file": "heavy.py",
+          "start_line": 11,
+          "end_line": 14
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  58 tokens  4 lines  (Python)
+      | beta_1 = build_audit_record(actor.id, actor.role, target.kind, target.id)
+      |     beta_2 = sign_audit_record(beta_1, signer.key, signer.version)
+      |     beta_3 = enqueue_audit_record(beta_2, queue.name, queue.priority)
+      | ...
+      heavy.py:19-22
+      light.py:3-6
+
+  2x  54 tokens  4 lines  (Python)
+      | alpha_1 = load_primary_data(request.user, request.tenant, config.mode)
+      |     alpha_2 = normalize_primary(alpha_1, config.strict, config.region)
+      |     alpha_3 = validate_primary(alpha_2, config.timeout, config.retries)
+      | ...
+      heavy.py:3-6
+      heavy.py:11-14
+[exit 0]

@@ -1,0 +1,311 @@
+$ bp explain sample.gd
+check  sample.gd:23-31
+  cog 8 · cyc 8 · nest 2 · npath 9 · exits 4 · lines 9
+
+  line  cog       cyc  depth     role    source
+  24    +1        +1   1         if      if x < 0 or not active:
+  24    +1        +1   1         or      if x < 0 or not active:
+  25    -         -    1         return  return -1
+  26    +1        +1   1         elif    elif x == 0 && active:
+  26    +1        +1   1         &&      elif x == 0 && active:
+  27    -         -    1         return  return 0
+  28    +1        +1   1         for     for i in range(x):
+  29    +2 (1+1)  +1   2 (peak)  while   while i > 2 and active:
+  29    +1        +1   2         and     while i > 2 and active:
+  30    -         -    2         return  return i
+  31    -         -    0         return  return 1
+
+_init  sample.gd:10-21
+  cog 3 · cyc 6 · nest 2 · npath 6 · exits 1 · lines 12
+
+  line  cog       cyc  depth     role   source
+  11    +1        -    1         match  match n:
+  12    -         +1   1         arm    0:
+  14    -         +1   1         arm    1, _:
+  16    -         +1   1         arm    _, 2:
+  18    -         +1   1         arm    _ when n < 0:
+  18    +2 (1+1)  +1   2 (peak)  when   _ when n < 0:
+
+filter_positive  sample.gd:33-38
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 6
+
+  line  cog       cyc  depth     role     source
+  34    -         -    0         return   return items.filter(func(v):
+  34    -         -    1         closure  return items.filter(func(v):
+  35    +2 (1+1)  +1   2 (peak)  if       if v > 0:
+
+clamp_sign  sample.gd:6-7
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 2
+
+  line  cog  cyc  depth     role    source
+  7     -    -    0         return  return 1 if x > 0 else -1
+  7     +1   +1   1 (peak)  if      return 1 if x > 0 else -1
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 38,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 4,
+        "lines": 38,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 8,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 4.5,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.75,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "_init",
+      "worst_file": "sample.gd",
+      "worst_line": 10
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.75,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "lines": {
+      "total": 29,
+      "avg": 7.25,
+      "p50": "6",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "_init",
+      "worst_file": "sample.gd",
+      "worst_line": 10
+    }
+  },
+  "functions": [
+    {
+      "name": "check",
+      "file": "sample.gd",
+      "language": "gdscript",
+      "line": 23,
+      "end_line": 31,
+      "lines": 9,
+      "cognitive": 8,
+      "cyclomatic": 8,
+      "nesting": 2,
+      "npath": "9",
+      "exits": 4
+    },
+    {
+      "name": "_init",
+      "file": "sample.gd",
+      "language": "gdscript",
+      "line": 10,
+      "end_line": 21,
+      "lines": 12,
+      "cognitive": 3,
+      "cyclomatic": 6,
+      "nesting": 2,
+      "npath": "6",
+      "exits": 1
+    },
+    {
+      "name": "filter_positive",
+      "file": "sample.gd",
+      "language": "gdscript",
+      "line": 33,
+      "end_line": 38,
+      "lines": 6,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "clamp_sign",
+      "file": "sample.gd",
+      "language": "gdscript",
+      "line": 6,
+      "end_line": 7,
+      "lines": 2,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 38,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 4,
+        "lines": 38,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 8,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 4.5,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.75,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "_init",
+      "worst_file": "sample.gd",
+      "worst_line": 10
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.75,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "check",
+      "worst_file": "sample.gd",
+      "worst_line": 23
+    },
+    "lines": {
+      "total": 29,
+      "avg": 7.25,
+      "p50": "6",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "_init",
+      "worst_file": "sample.gd",
+      "worst_line": 10
+    }
+  },
+  "files": [
+    {
+      "path": "sample.gd",
+      "language": "gdscript",
+      "functions": 4,
+      "lines": 38,
+      "code_lines": 31,
+      "comment_lines": 2,
+      "blank_lines": 5,
+      "total_cognitive": 14,
+      "max_cognitive": 8,
+      "max_cyclomatic": 8,
+      "max_nesting": 2,
+      "max_npath": "9",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

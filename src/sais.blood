@@ -1,0 +1,204 @@
+/// Suffix arrays by induced sorting (SA-IS, Nong–Zhang–Chan 2009), in linear time.
+namespace bp
+
+const EMPTY: u32 = 4294967295
+
+/// The suffix array of `stream`, whose symbols lie in `1..=max_symbol`.
+///
+/// Appends a `0` sentinel to `stream` while it works, rather than copying it.
+pub fn suffix_array(mut stream: Vec<u32>, max_symbol: u32) -> Vec<u32> {
+    let n = stream.len()
+    if n == 0 { return [] }
+    if n == 1 { return [0u32] }
+    stream.push(0)
+    let sa = sort_suffixes(stream, max_symbol.to_u64() + 1)
+    let _ = stream.try_pop()
+    // `sa[0]` is always the sentinel's position.
+    sa.copy_within(0, 1, n)
+    let _ = sa.try_pop()
+    sa
+}
+
+/// One bit per position: whether its suffix is smaller than the next one (S-type).
+priv struct SuffixTypes { words: Vec<u64> }
+
+priv fn SuffixTypes.of(s: [u32]) -> SuffixTypes {
+    let t = SuffixTypes { words: std.Vec.filled((s.len + 63) / 64, 0u64) }
+    let i = s.len - 1
+    let small = true
+    t.words[i >> 6] |= 1u64 << (i & 63)
+    while i > 0 {
+        i -= 1
+        if s[i] != s[i + 1] { small = s[i] < s[i + 1] }
+        if small { t.words[i >> 6] |= 1u64 << (i & 63) }
+    }
+    t
+}
+
+@inline
+priv fn SuffixTypes.small(t: SuffixTypes, i: u64) -> bool { t.words[i >> 6] & (1u64 << (i & 63)) != 0 }
+
+/// Whether `i` is a leftmost S-type position.
+@inline
+priv fn SuffixTypes.leftmost(t: SuffixTypes, i: u64) -> bool { i > 0 && t.small(i) && !t.small(i - 1) }
+
+/// Sorts the suffixes of `s`, whose last symbol is a unique 0 and whose others lie in
+/// `1..alphabet`.
+priv fn sort_suffixes(s: [u32], alphabet: u64) -> Vec<u32> {
+    let m = s.len
+    if m == 1 { return [0u32] }
+    if m == 2 { return [1u32, 0u32] }
+
+    let types = SuffixTypes.of(s)
+    let sizes: Vec<u32> = std.Vec.filled(alphabet, 0u32)
+    for symbol in s { sizes[symbol.to_u64()] += 1 }
+    let cursors: Vec<u32> = std.Vec.filled(alphabet, 0u32)
+    let sa: Vec<u32> = std.Vec.filled(m, EMPTY)
+
+    // Place the leftmost S-type positions at their buckets' tails and sort their substrings.
+    bucket_tails(sizes, mut cursors)
+    for pos in 1..m {
+        if types.leftmost(pos) { place_at_tail(s, pos, mut cursors, mut sa) }
+    }
+    induce(s, types, sizes, mut cursors, mut sa)
+
+    // Name each distinct substring in sorted order, which reduces the problem to a shorter one.
+    let reduced = name_substrings(s, types, sa)
+    let count = reduced.positions.len()
+    let order: Vec<u32> = if reduced.names == count {
+        let direct: Vec<u32> = std.Vec.filled(count, 0u32)
+        for i in 0..count { direct[reduced.symbols[i].to_u64()] = i.to_u32() }
+        direct
+    } else {
+        sort_suffixes(reduced.symbols, reduced.names)
+    }
+
+    // Place those positions in their exact order, and induce the rest from them.
+    for i in 0..m { sa[i] = EMPTY }
+    bucket_tails(sizes, mut cursors)
+    let i = count
+    while i > 0 {
+        i -= 1
+        place_at_tail(s, reduced.positions[order[i].to_u64()].to_u64(), mut cursors, mut sa)
+    }
+    induce(s, types, sizes, mut cursors, mut sa)
+    sa
+}
+
+@inline
+priv fn place_at_tail(s: [u32], pos: u64, mut cursors: [u32], mut sa: [u32]) {
+    let bucket = s[pos].to_u64()
+    cursors[bucket] -= 1
+    sa[cursors[bucket].to_u64()] = pos.to_u32()
+}
+
+priv fn bucket_heads(sizes: [u32], mut heads: [u32]) {
+    let offset = 0u32
+    for i in 0..sizes.len {
+        heads[i] = offset
+        offset += sizes[i]
+    }
+}
+
+priv fn bucket_tails(sizes: [u32], mut tails: [u32]) {
+    let offset = 0u32
+    for i in 0..sizes.len {
+        offset += sizes[i]
+        tails[i] = offset
+    }
+}
+
+priv fn induce(s: [u32], types: SuffixTypes, sizes: [u32], mut cursors: [u32], mut sa: [u32]) {
+    let m = s.len
+    // L-type suffixes, left to right.
+    bucket_heads(sizes, mut cursors)
+    for i in 0..m {
+        let pos = sa[i]
+        if pos == EMPTY || pos == 0 { continue }
+        let prev = (pos - 1).to_u64()
+        if types.small(prev) { continue }
+        let bucket = s[prev].to_u64()
+        sa[cursors[bucket].to_u64()] = pos - 1
+        cursors[bucket] += 1
+    }
+    // S-type suffixes, right to left.
+    bucket_tails(sizes, mut cursors)
+    let i = m
+    while i > 0 {
+        i -= 1
+        let pos = sa[i]
+        if pos == EMPTY || pos == 0 { continue }
+        let prev = (pos - 1).to_u64()
+        if types.small(prev) { place_at_tail(s, prev, mut cursors, mut sa) }
+    }
+}
+
+/// The shorter problem: one symbol per leftmost S-type position, in text order.
+priv struct Reduced { symbols: Vec<u32>, positions: Vec<u32>, names: u64 }
+
+priv fn name_substrings(s: [u32], types: SuffixTypes, sa: [u32]) -> Reduced {
+    // Two leftmost S-type positions are never adjacent, so `pos / 2` is distinct for each.
+    let by_position: Vec<u32> = std.Vec.filled(s.len / 2 + 1, EMPTY)
+    let before = EMPTY.to_u64()
+    let name = 0u32
+    for slot in sa {
+        let pos = slot.to_u64()
+        if !types.leftmost(pos) { continue }
+        if before != EMPTY.to_u64() && !same_substring(s, types, before, pos) { name += 1 }
+        by_position[pos / 2] = name
+        before = pos
+    }
+    let out = Reduced { symbols: [], positions: [], names: name.to_u64() + 1 }
+    for pos in 1..s.len {
+        if types.leftmost(pos) {
+            out.symbols.push(by_position[pos / 2])
+            out.positions.push(pos.to_u32())
+        }
+    }
+    out
+}
+
+priv fn same_substring(s: [u32], types: SuffixTypes, a: u64, b: u64) -> bool {
+    let sentinel = s.len - 1
+    if a == sentinel || b == sentinel { return false }
+    let i = 0u64
+    loop {
+        if s[a + i] != s[b + i] || types.small(a + i) != types.small(b + i) { return false }
+        if i > 0 {
+            let a_ends = types.leftmost(a + i)
+            let b_ends = types.leftmost(b + i)
+            if a_ends && b_ends { return true }
+            if a_ends || b_ends { return false }
+        }
+        i += 1
+    }
+}
+
+priv fn naive_suffix_array(s: Vec<u32>) -> Vec<u32> {
+    let out: Vec<u32> = [i.to_u32() for i in 0..s.len()]
+    out.sort_by { a, b => cmp_suffixes(s, a.to_u64(), b.to_u64()) }
+    out
+}
+
+priv fn cmp_suffixes(s: [u32], a: u64, b: u64) -> Ordering {
+    let i = 0u64
+    while a + i < s.len && b + i < s.len {
+        if s[a + i] != s[b + i] { return s[a + i].cmp(s[b + i]) }
+        i += 1
+    }
+    b.cmp(a)
+}
+
+test "suffix arrays match a plain sort" {
+    let seed = 12345u64
+    for len in 0u64..60 {
+        for symbols in 1u64..6 {
+            let s: Vec<u32> = []
+            for _ in 0..len {
+                seed = (seed * 1103515245 + 12345) % 2147483648
+                s.push((seed / 65536 % symbols).to_u32() + 1)
+            }
+            assert suffix_array(mut s, 5) == naive_suffix_array(s)
+        }
+    }
+}

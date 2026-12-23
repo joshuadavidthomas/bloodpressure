@@ -1,0 +1,262 @@
+$ bp explain repeat.rs
+many  repeat.rs:1-202
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 202
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 202,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 200,
+      "duplication_pct": 99.00990099009901
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 202,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 99.00990099009901
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 202,
+      "avg": 202.0,
+      "p50": "202",
+      "p95": "202",
+      "max": "202",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "many",
+      "file": "repeat.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 202,
+      "lines": 202,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 202,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 200,
+      "duplication_pct": 99.00990099009901
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 202,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 99.00990099009901
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 202,
+      "avg": 202.0,
+      "p50": "202",
+      "p95": "202",
+      "max": "202",
+      "worst_function": "many",
+      "worst_file": "repeat.rs",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "repeat.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 202,
+      "code_lines": 202,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 200,
+    "duplication_pct": 99.00990099009901
+  },
+  "duplicates": [
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 1200,
+      "lines": 100,
+      "duplicated_tokens": 1200,
+      "occurrences": [
+        {
+          "file": "repeat.rs",
+          "start_line": 2,
+          "end_line": 101,
+          "function": "many"
+        },
+        {
+          "file": "repeat.rs",
+          "start_line": 102,
+          "end_line": 201,
+          "function": "many"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  1,200 tokens  100 lines  (Rust)
+      | let x = compute_value(1, 2, 3);
+      | let x = compute_value(1, 2, 3);
+      | let x = compute_value(1, 2, 3);
+      | ...
+      repeat.rs:2-101  (many)
+      repeat.rs:102-201  (many)
+[exit 0]

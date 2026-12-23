@@ -1,0 +1,23 @@
+<!doctype html>
+<script type=application/json>
+function notRealJs() { if (a && b) { return 1; } }
+</script>
+<script type=importmap>
+function alsoNotJs() { return 1; }
+</script>
+<script lang=ts>
+function typed<T>(flag: T): number {
+  if (flag) {
+    return 1;
+  }
+  return 0;
+}
+</script>
+<script type=module>
+function moduleFn(open) {
+  if (open) {
+    return 1;
+  }
+  return 0;
+}
+</script>

@@ -1,0 +1,320 @@
+$ bp explain s.rb
+brace_block  s.rb:2-5
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 2 · lines 4
+
+  line  cog       cyc  depth     role    source
+  3     -         -    1         block   items.each { |x| return x if x > 0 }
+  3     +2 (1+1)  +1   2 (peak)  if      items.each { |x| return x if x > 0 }
+  3     -         -    2         return  items.each { |x| return x if x > 0 }
+
+do_block  s.rb:7-11
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 2 · lines 5
+
+  line  cog       cyc  depth     role    source
+  8     -         -    1         block   items.each do |x|
+  9     +2 (1+1)  +1   2 (peak)  if      return x if x > 0
+  9     -         -    2         return  return x if x > 0
+
+index_block  s.rb:13-15
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 2 · lines 3
+
+  line  cog       cyc  depth     role    source
+  14    -         -    1         block   items[0] { return 1 if ok }
+  14    +2 (1+1)  +1   2 (peak)  if      items[0] { return 1 if ok }
+  14    -         -    2         return  items[0] { return 1 if ok }
+
+proc_block  s.rb:17-19
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 2 · lines 3
+
+  line  cog       cyc  depth     role    source
+  18    -         -    1         block   proc { return 1 if ok }
+  18    +2 (1+1)  +1   2 (peak)  if      proc { return 1 if ok }
+  18    -         -    2         return  proc { return 1 if ok }
+
+ends_in_block  s.rb:21-23
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 2 · lines 3
+
+  line  cog  cyc  depth  role    source
+  22    -    -    0      return  items.each { |x| return x }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 5,
+    "files": 1,
+    "lines": 23,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 5,
+        "lines": 23,
+        "avg_cognitive": 1.6,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 9,
+      "avg": 1.8,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 10,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 18,
+      "avg": 3.6,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "do_block",
+      "worst_file": "s.rb",
+      "worst_line": 7
+    }
+  },
+  "functions": [
+    {
+      "name": "brace_block",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "do_block",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 7,
+      "end_line": 11,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "index_block",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 13,
+      "end_line": 15,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "proc_block",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 17,
+      "end_line": 19,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ends_in_block",
+      "file": "s.rb",
+      "language": "ruby",
+      "line": 21,
+      "end_line": 23,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 5,
+    "files": 1,
+    "lines": 23,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "ruby",
+        "display_name": "Ruby",
+        "files": 1,
+        "functions": 5,
+        "lines": 23,
+        "avg_cognitive": 1.6,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 9,
+      "avg": 1.8,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 10,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "brace_block",
+      "worst_file": "s.rb",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 18,
+      "avg": 3.6,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "do_block",
+      "worst_file": "s.rb",
+      "worst_line": 7
+    }
+  },
+  "files": [
+    {
+      "path": "s.rb",
+      "language": "ruby",
+      "functions": 5,
+      "lines": 23,
+      "code_lines": 18,
+      "comment_lines": 0,
+      "blank_lines": 5,
+      "total_cognitive": 8,
+      "max_cognitive": 2,
+      "max_cyclomatic": 2,
+      "max_nesting": 2,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

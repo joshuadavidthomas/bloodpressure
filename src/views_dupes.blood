@@ -1,0 +1,187 @@
+/// What `bp duplicates` prints, as text and as JSON.
+namespace bp
+
+@derive(Copy)
+pub struct DupeOptions {
+    by_file: bool = false
+    sort: DupeSort = .Impact
+    top: Option<u64> = .None
+    snippet: bool = false
+}
+
+/// The clusters' places in the report, largest first by `sort`.
+pub fn sorted_clusters(clusters: Vec<Cluster>, sort: DupeSort) -> Vec<u64> {
+    let order: Vec<u64> = [i for i in 0..clusters.len()]
+    order.sort_by { a, b => clusters[a].cmp_desc(clusters[b], sort) }
+    order
+}
+
+pub fn Page.duplicates(mut p: Page, r: Report, o: DupeOptions) needs { std.sys.Fs } {
+    p.with_pack_hints(r.files.len(), r.skipped, "files found in this directory") { mut p =>
+        if r.dupes.clusters.is_empty() {
+            p.put("No duplicate blocks found.\n")
+        } else if o.by_file {
+            p.duplicate_files(r, o.top)
+        } else {
+            let order = sorted_clusters(r.dupes.clusters, o.sort)
+            let total = cut_rows(mut order, o.top)
+            p.clusters(r.dupes.clusters, order, o.snippet, ".")
+            p.cut(order.len(), total, "clusters")
+        }
+    }
+}
+
+/// Writes the clusters at `order`. Snippets come from the files below `base`.
+pub fn Page.clusters(mut p: Page, clusters: Vec<Cluster>, order: Vec<u64>, snippet: bool, base: str) needs { std.sys.Fs } {
+    for at in 0..order.len() {
+        let c: view Cluster = clusters[order[at]]
+        if at > 0 { p.put("\n") }
+        p.put("  ")
+        p.cyan("${c.occurrences.len()}x")
+        p.put("  ${count(c.tokens)} tokens  ${count(c.lines)} ${plural(c.lines, "line", "lines")}  ")
+        p.dim("(${c.display})\n")
+        if snippet { p.snippet(c.occurrences[0], base) }
+        for o in c.occurrences {
+            p.put("      ")
+            p.dim("${o.file}:${o.start_line}-${o.end_line}")
+            if o.function is .Some(name) {
+                p.put("  ")
+                p.cyan("($name)")
+            }
+            p.put("\n")
+        }
+    }
+}
+
+priv const SNIPPET_LINES: u64 = 3
+
+/// Writes the first lines of a copy that aren't blank, without the indentation they share.
+priv fn Page.snippet(mut p: Page, o: Occurrence, base: str) needs { std.sys.Fs } {
+    let path = if base == "." { o.file.clone() } else { join(base, o.file) }
+    let source = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return }
+    let text = std.text.from_utf8_lossy(source)
+    // A partial first line starts with code that differs between the copies.
+    let first = if o.partial_first_line && o.start_line < o.end_line { o.start_line + 1 } else { o.start_line }
+    let lines: Vec<str> = []
+    let more = false
+    let number = 0u64
+    for line in std.text.lines(text) {
+        number += 1
+        if number < first { continue }
+        if number > o.end_line { break }
+        let kept: str = line.trim_end().clone()
+        if kept.is_empty() { continue }
+        if lines.len() == SNIPPET_LINES {
+            more = true
+            break
+        }
+        lines.push(kept)
+    }
+    if lines.is_empty() { return }
+    let shared = indent_of(lines[0])
+    for line in lines { shared = std.num.min(shared, indent_of(line)) }
+    for line in lines {
+        p.put("      ")
+        p.dim("| ")
+        p.put("${line[shared..line.len()]}\n")
+    }
+    if more {
+        p.put("      ")
+        p.dim("| ...\n")
+    }
+}
+
+priv fn indent_of(line: str) -> u64 { line.len() - line.trim_start().len() }
+
+struct DupeFileRow { path: str, lines: u64, duplicated_lines: u64, clusters: u64 }
+
+priv fn dupe_file_rows(r: Report) -> Vec<DupeFileRow> {
+    let clusters: Map<str, u64> = Map.new()
+    for c in r.dupes.clusters {
+        let seen: Set<str> = Set.new()
+        for o in c.occurrences {
+            if seen.insert(o.file.clone()) { clusters.insert(o.file.clone(), (clusters.get_cloned(o.file) ?? 0) + 1) }
+        }
+    }
+    let rows: Vec<DupeFileRow> = []
+    for (path, copied) in move duplicated_lines_by_file(r.dupes.clusters).into_entries() {
+        let lines = if find_file(r.files, path) is .Some(i) { r.files[i].lines } else { 0 }
+        let duplicated_lines = if lines > 0 { std.num.min(copied, lines) } else { copied }
+        rows.push(DupeFileRow { lines, duplicated_lines, clusters: clusters.get_cloned(path) ?? 0, path })
+    }
+    rows.sort_by { a, b => b.duplicated_lines.cmp(a.duplicated_lines).then(b.clusters.cmp(a.clusters)).then(cmp_paths(a.path, b.path)) }
+    rows
+}
+
+priv fn Page.duplicate_files(mut p: Page, r: Report, top: Option<u64>) {
+    let rows = dupe_file_rows(r)
+    let total = cut_rows(mut rows, top)
+    let table = p.sheet()
+    table.dim("  duped lines\tlines\tdupe %\tclusters\tfile\n")
+    for row in rows {
+        table.cells(["  ${count(row.duplicated_lines)}", count(row.lines), "${fixed(percent(row.duplicated_lines, row.lines), 1)}%", count(row.clusters), "${row.path}\n"])
+    }
+    p.table(table)
+    p.cut(rows.len(), total, "files")
+}
+
+pub fn duplicates_json(r: Report, o: DupeOptions) -> str {
+    let w = JsonWriter {}
+    w.object { mut w =>
+        w.number_field("schema_version", 1)
+        w.number_field("files", r.files.len())
+        w.duplication_field(r.dupes)
+        if o.by_file {
+            w.dupe_files_field(r, o.top)
+        } else {
+            let order = sorted_clusters(r.dupes.clusters, o.sort)
+            let _ = cut_rows(mut order, o.top)
+            w.clusters_field("duplicates", r.dupes.clusters, order)
+        }
+        w.skipped_field(r.skipped)
+    }
+    w.finish()
+}
+
+pub fn JsonWriter.clusters_field(mut w: JsonWriter, name: str, clusters: Vec<Cluster>, order: Vec<u64>) {
+    w.key(name)
+    w.array { mut w => for at in order { w.cluster(clusters[at]) } }
+}
+
+priv fn JsonWriter.cluster(mut w: JsonWriter, c: Cluster) {
+    w.object { mut w =>
+        w.text_field("language", c.language)
+        w.text_field("language_display", c.display)
+        w.number_field("tokens", c.tokens)
+        w.number_field("lines", c.lines)
+        w.number_field("duplicated_tokens", c.duplicated_tokens)
+        w.key("occurrences")
+        w.array { mut w =>
+            for o in c.occurrences {
+                w.object { mut w =>
+                    w.text_field("file", o.file)
+                    w.number_field("start_line", o.start_line)
+                    w.number_field("end_line", o.end_line)
+                    if o.function is .Some(name) { w.text_field("function", name) }
+                }
+            }
+        }
+    }
+}
+
+priv fn JsonWriter.dupe_files_field(mut w: JsonWriter, r: Report, top: Option<u64>) {
+    let rows = dupe_file_rows(r)
+    let _ = cut_rows(mut rows, top)
+    w.key("duplicate_files")
+    w.array { mut w =>
+        for row in rows {
+            w.object { mut w =>
+                w.text_field("path", row.path)
+                w.number_field("duplicated_lines", row.duplicated_lines)
+                w.number_field("lines", row.lines)
+                w.float_field("duplication_pct", percent(row.duplicated_lines, row.lines))
+                w.number_field("clusters", row.clusters)
+            }
+        }
+    }
+}

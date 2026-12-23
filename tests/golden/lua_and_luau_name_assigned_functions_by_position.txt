@@ -1,0 +1,549 @@
+$ bp explain m.lua
+local_second  m.lua:18-22
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  19    -         -    1         closure  local a, b = 1, function(x)
+  20    +2 (1+1)  +1   2 (peak)  if       if x then return 1 end
+
+global_second  m.lua:24-28
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  25    -         -    1         closure  c, d = 1, function(x)
+  26    +2 (1+1)  +1   2 (peak)  if       if x then return 1 end
+
+single  m.lua:2-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if x then return 1 end
+  3     -    -    1         return  if x then return 1 end
+
+M.dotted  m.lua:6-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      if x then return 1 end
+  7     -    -    1         return  if x then return 1 end
+
+plain  m.lua:10-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      if x then return 1 end
+  11    -    -    1         return  if x then return 1 end
+
+first  m.lua:14-16
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      if x then return 1 end
+  15    -    -    1         return  if x then return 1 end
+[exit 0]
+
+$ bp explain m.luau
+local_second  m.luau:18-22
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  19    -         -    1         closure  local a, b = 1, function(x)
+  20    +2 (1+1)  +1   2 (peak)  if       if x then return 1 end
+
+global_second  m.luau:24-28
+  cog 2 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  25    -         -    1         closure  c, d = 1, function(x)
+  26    +2 (1+1)  +1   2 (peak)  if       if x then return 1 end
+
+single  m.luau:2-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if x then return 1 end
+  3     -    -    1         return  if x then return 1 end
+
+M.dotted  m.luau:6-8
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      if x then return 1 end
+  7     -    -    1         return  if x then return 1 end
+
+plain  m.luau:10-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  11    +1   +1   1 (peak)  if      if x then return 1 end
+  11    -    -    1         return  if x then return 1 end
+
+first  m.luau:14-16
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  15    +1   +1   1 (peak)  if      if x then return 1 end
+  15    -    -    1         return  if x then return 1 end
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 12,
+    "files": 2,
+    "lines": 56,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "lua",
+        "display_name": "Lua",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 1.3333333333333333,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "luau",
+        "display_name": "Luau",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 1.3333333333333333,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 16,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    },
+    "cyclomatic": {
+      "total": 24,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 20,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 44,
+      "avg": 3.6666666666666665,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    }
+  },
+  "functions": [
+    {
+      "name": "local_second",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 18,
+      "end_line": 22,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "global_second",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 24,
+      "end_line": 28,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "local_second",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 18,
+      "end_line": 22,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "global_second",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 24,
+      "end_line": 28,
+      "lines": 5,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "single",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "M.dotted",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 6,
+      "end_line": 8,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "plain",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 10,
+      "end_line": 12,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "first",
+      "file": "m.lua",
+      "language": "lua",
+      "line": 14,
+      "end_line": 16,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "single",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 2,
+      "end_line": 4,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "M.dotted",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 6,
+      "end_line": 8,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "plain",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 10,
+      "end_line": 12,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "first",
+      "file": "m.luau",
+      "language": "luau",
+      "line": 14,
+      "end_line": 16,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 12,
+    "files": 2,
+    "lines": 56,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "lua",
+        "display_name": "Lua",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 1.3333333333333333,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "luau",
+        "display_name": "Luau",
+        "files": 1,
+        "functions": 6,
+        "lines": 28,
+        "avg_cognitive": 1.3333333333333333,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 16,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    },
+    "cyclomatic": {
+      "total": 24,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 20,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "single",
+      "worst_file": "m.lua",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 44,
+      "avg": 3.6666666666666665,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "local_second",
+      "worst_file": "m.lua",
+      "worst_line": 18
+    }
+  },
+  "files": [
+    {
+      "path": "m.lua",
+      "language": "lua",
+      "functions": 6,
+      "lines": 28,
+      "code_lines": 22,
+      "comment_lines": 0,
+      "blank_lines": 6,
+      "total_cognitive": 8,
+      "max_cognitive": 2,
+      "max_cyclomatic": 2,
+      "max_nesting": 2,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "m.luau",
+      "language": "luau",
+      "functions": 6,
+      "lines": 28,
+      "code_lines": 22,
+      "comment_lines": 0,
+      "blank_lines": 6,
+      "total_cognitive": 8,
+      "max_cognitive": 2,
+      "max_cyclomatic": 2,
+      "max_nesting": 2,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 16,
+    "duplication_pct": 28.571428571428573
+  },
+  "duplicates": [
+    {
+      "language": "lua",
+      "language_display": "Lua",
+      "tokens": 15,
+      "lines": 4,
+      "duplicated_tokens": 15,
+      "occurrences": [
+        {
+          "file": "m.lua",
+          "start_line": 19,
+          "end_line": 22,
+          "function": "local_second"
+        },
+        {
+          "file": "m.lua",
+          "start_line": 25,
+          "end_line": 28,
+          "function": "global_second"
+        }
+      ]
+    },
+    {
+      "language": "luau",
+      "language_display": "Luau",
+      "tokens": 15,
+      "lines": 4,
+      "duplicated_tokens": 15,
+      "occurrences": [
+        {
+          "file": "m.luau",
+          "start_line": 19,
+          "end_line": 22,
+          "function": "local_second"
+        },
+        {
+          "file": "m.luau",
+          "start_line": 25,
+          "end_line": 28,
+          "function": "global_second"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  15 tokens  4 lines  (Lua)
+      |     if x then return 1 end
+      |   end
+      | end
+      m.lua:19-22  (local_second)
+      m.lua:25-28  (global_second)
+
+  2x  15 tokens  4 lines  (Luau)
+      |     if x then return 1 end
+      |   end
+      | end
+      m.luau:19-22  (local_second)
+      m.luau:25-28  (global_second)
+[exit 0]

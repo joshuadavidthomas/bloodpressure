@@ -1,0 +1,438 @@
+$ bp explain 2/sample.rs
+f  2/sample.rs:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 3/sample.rs
+f  3/sample.rs:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 4/sample.rs
+f  4/sample.rs:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 5/sample.rs
+f  5/sample.rs:2-2
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 6/sample.rs
+f  6/sample.rs:4-4
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain 7/sample.rs
+f  7/sample.rs:1-1
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain sample.rs
+f  sample.rs:3-3
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 7,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 7,
+        "functions": 7,
+        "lines": 17,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "2/sample.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "3/sample.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "4/sample.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "5/sample.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 2,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "6/sample.rs",
+      "language": "rust",
+      "line": 4,
+      "end_line": 4,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "7/sample.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 1,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "f",
+      "file": "sample.rs",
+      "language": "rust",
+      "line": 3,
+      "end_line": 3,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 7,
+    "files": 7,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 7,
+        "functions": 7,
+        "lines": 17,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 7,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "2/sample.rs",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "2/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 1,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "3/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 1,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "4/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 1,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "5/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 1,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "6/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 1,
+      "comment_lines": 3,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "7/sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 2,
+      "code_lines": 1,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    },
+    {
+      "path": "sample.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 3,
+      "code_lines": 1,
+      "comment_lines": 2,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 7,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

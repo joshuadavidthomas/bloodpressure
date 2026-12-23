@@ -1,0 +1,444 @@
+$ bp explain Page.astro
+moduleFn  Page.astro:11-16
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  12    +1   +1   1 (peak)  if      if (open) {
+  13    -    -    1         return  return 1;
+  15    -    -    0         return  return 0;
+
+typed  Page.astro:19-24
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  20    +1   +1   1 (peak)  if      if (flag) {
+  21    -    -    1         return  return 1;
+  23    -    -    0         return  return 0;
+
+legacy  Page.astro:27-32
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  28    +1   +1   1 (peak)  if      if (open) {
+  29    -    -    1         return  return 1;
+  31    -    -    0         return  return 0;
+
+ecma  Page.astro:35-40
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  36    +1   +1   1 (peak)  if      if (open) {
+  37    -    -    1         return  return 1;
+  39    -    -    0         return  return 0;
+[exit 0]
+
+$ bp explain page.html
+typed  page.html:9-14
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      if (flag) {
+  11    -    -    1         return  return 1;
+  13    -    -    0         return  return 0;
+
+moduleFn  page.html:17-22
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  18    +1   +1   1 (peak)  if      if (open) {
+  19    -    -    1         return  return 1;
+  21    -    -    0         return  return 0;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 2,
+    "lines": 64,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "astro",
+        "display_name": "Astro",
+        "files": 1,
+        "functions": 4,
+        "lines": 41,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "html",
+        "display_name": "HTML",
+        "files": 1,
+        "functions": 2,
+        "lines": 23,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "exits": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "lines": {
+      "total": 36,
+      "avg": 6.0,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    }
+  },
+  "functions": [
+    {
+      "name": "moduleFn",
+      "file": "Page.astro",
+      "language": "astro",
+      "line": 11,
+      "end_line": 16,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "typed",
+      "file": "Page.astro",
+      "language": "astro",
+      "line": 19,
+      "end_line": 24,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "legacy",
+      "file": "Page.astro",
+      "language": "astro",
+      "line": 27,
+      "end_line": 32,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "ecma",
+      "file": "Page.astro",
+      "language": "astro",
+      "line": 35,
+      "end_line": 40,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "typed",
+      "file": "page.html",
+      "language": "html",
+      "line": 9,
+      "end_line": 14,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "moduleFn",
+      "file": "page.html",
+      "language": "html",
+      "line": 17,
+      "end_line": 22,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 2,
+    "lines": 64,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "astro",
+        "display_name": "Astro",
+        "files": 1,
+        "functions": 4,
+        "lines": 41,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "html",
+        "display_name": "HTML",
+        "files": 1,
+        "functions": 2,
+        "lines": 23,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "exits": {
+      "total": 12,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    },
+    "lines": {
+      "total": 36,
+      "avg": 6.0,
+      "p50": "6",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "moduleFn",
+      "worst_file": "Page.astro",
+      "worst_line": 11
+    }
+  },
+  "files": [
+    {
+      "path": "Page.astro",
+      "language": "astro",
+      "functions": 4,
+      "lines": 41,
+      "code_lines": 41,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 4,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "page.html",
+      "language": "html",
+      "functions": 2,
+      "lines": 23,
+      "code_lines": 23,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 29,
+    "duplication_pct": 45.3125
+  },
+  "duplicates": [
+    {
+      "language": "astro",
+      "language_display": "Astro",
+      "tokens": 20,
+      "lines": 7,
+      "duplicated_tokens": 40,
+      "occurrences": [
+        {
+          "file": "Page.astro",
+          "start_line": 11,
+          "end_line": 17,
+          "function": "moduleFn"
+        },
+        {
+          "file": "Page.astro",
+          "start_line": 27,
+          "end_line": 33,
+          "function": "legacy"
+        },
+        {
+          "file": "Page.astro",
+          "start_line": 35,
+          "end_line": 41,
+          "function": "ecma"
+        }
+      ]
+    },
+    {
+      "language": "astro",
+      "language_display": "Astro",
+      "tokens": 15,
+      "lines": 7,
+      "duplicated_tokens": 15,
+      "occurrences": [
+        {
+          "file": "Page.astro",
+          "start_line": 12,
+          "end_line": 18,
+          "function": "moduleFn"
+        },
+        {
+          "file": "Page.astro",
+          "start_line": 20,
+          "end_line": 26,
+          "function": "typed"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  3x  20 tokens  7 lines  (Astro)
+      | if (open) {
+      |   return 1;
+      | }
+      | ...
+      Page.astro:11-17  (moduleFn)
+      Page.astro:27-33  (legacy)
+      Page.astro:35-41  (ecma)
+
+  2x  15 tokens  7 lines  (Astro)
+      |   return 1;
+      | }
+      | return 0;
+      | ...
+      Page.astro:12-18  (moduleFn)
+      Page.astro:20-26  (typed)
+[exit 0]

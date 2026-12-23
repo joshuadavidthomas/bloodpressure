@@ -1,0 +1,276 @@
+/// Cognitive complexity, cyclomatic complexity, nesting, and exits, from one walk of a function.
+namespace bp
+
+/// One construct the walk scored, and what it added.
+@derive(Copy, Eq)
+pub struct FlowStep {
+    node: u32
+    role: Role
+    /// Control-flow depth the construct sits at, as `bp explain` shows it.
+    depth: u64
+    cognitive: u64
+    cyclomatic: u64
+}
+
+/// The totals for one function body.
+pub struct Flow {
+    cognitive: u64 = 0
+    cyclomatic: u64 = 1
+    nesting: u64 = 0
+    explicit_exits: u64 = 0
+    /// Every scored construct in source order, kept only when the walk was asked to trace.
+    steps: Vec<FlowStep> = []
+}
+
+@derive(Copy)
+priv struct FlowState {
+    /// Nesting level that cognitive increments are penalized by (closures raise it).
+    nesting: u64 = 0
+    /// Depth of the innermost enclosing construct, as `bp explain` shows it.
+    depth: u64 = 0
+    /// The logical operator directly above, whose sequence this node may continue.
+    logical: Option<Role> = .None
+    in_lambda: bool = false
+    /// Directly inside an `if`, where an `else` belongs to it.
+    after_if: bool = false
+}
+
+/// The state for a child that is not part of the current logical-operator sequence.
+priv fn FlowState.standalone(s: FlowState) -> FlowState { FlowState { logical: .None, after_if: false, ..s } }
+
+priv fn FlowState.nested(s: FlowState, nesting: u64, depth: u64) -> FlowState {
+    FlowState { nesting, depth, logical: .None, after_if: false, ..s }
+}
+
+/// The first named child of `node`, or `NO_NODE`.
+pub fn bp.ts.Tree.first_named(t: bp.ts.Tree, node: u32) -> u32 { t.named_from(node + 1, t.after(node)) }
+
+/// The next named child of `parent` after `child`, or `NO_NODE`.
+pub fn bp.ts.Tree.next_named(t: bp.ts.Tree, parent: u32, child: u32) -> u32 { t.named_from(t.after(child), t.after(parent)) }
+
+priv fn bp.ts.Tree.named_from(t: bp.ts.Tree, from: u32, end: u32) -> u32 {
+    let at = from
+    while at < end {
+        if t.is_named(at) { return at }
+        at = t.after(at)
+    }
+    bp.ts.NO_NODE
+}
+
+const NONE: u32 = bp.ts.NO_NODE
+
+/// Scores the control flow of the function at `function`. With `trace` on, also lists each scored
+/// construct, so `bp explain` cannot disagree with `bp report`.
+pub fn walk_flow(t: bp.ts.Tree, x: Index, function: u32, trace: bool) -> Flow {
+    let w = FlowWalk { flow: Flow {}, trace }
+    w.children(t, x, function, FlowState {})
+    w.flow
+}
+
+priv struct FlowWalk { flow: Flow, trace: bool }
+
+priv fn FlowWalk.walk(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
+    if !x.has_flow_in(t, node) { return }
+    // Nested functions are reported on their own.
+    if x.is_function(node) { return }
+    if x.role(node) is .Some(role) {
+        w.role(t, x, node, role, s)
+    } else {
+        // Any node between two logical operators ends the sequence: in `(a or b).get(k) or c`
+        // the call separates two sequences.
+        w.children(t, x, node, s.standalone())
+    }
+}
+
+priv fn FlowWalk.role(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, s: FlowState) {
+    match role {
+        .If => w.branch(t, x, node, role, 1 + s.nesting, s)
+        .ElseIf => w.branch(t, x, node, role, 1, s)
+        .Else => w.else_(t, x, node, s)
+        .Switch => w.construct(t, x, node, role, 0, s)
+        .Loop | .Catch | .Ternary => w.construct(t, x, node, role, 1, s)
+        .SwitchArm => {
+            w.score(node, role, s.depth, 0, 1)
+            w.children(t, x, node, s.standalone())
+        }
+        .SwitchDefaultArm => w.children(t, x, node, s.standalone())
+        .Lambda | .Block => {
+            // A closure raises nesting for the control flow inside it without adding 1 itself.
+            // Only a lambda owns the exits inside it; a block's leave the enclosing function.
+            let first = w.flow.steps.len()
+            let inner = s.nested(s.nesting + 1, s.depth)
+            if role is .Lambda { inner.in_lambda = true }
+            w.children(t, x, node, inner)
+            w.note_closure(node, role, s.nesting + 1, first)
+        }
+        .LogicalAnd | .LogicalOr => {
+            let continues = s.logical is .Some(above) && above == role
+            w.score(node, role, s.depth, if continues { 0 } else { 1 }, 1)
+            w.children(t, x, node, FlowState { logical: .Some(role), after_if: false, ..s })
+        }
+        .Exit => {
+            if !s.in_lambda {
+                w.flow.explicit_exits += 1
+                w.score(node, role, s.depth, 0, 0)
+            }
+            w.children(t, x, node, s.standalone())
+        }
+        .LabeledJump => {
+            w.score(node, role, s.depth, 1, 0)
+            w.children(t, x, node, s.standalone())
+        }
+    }
+}
+
+priv fn FlowWalk.score(mut w: FlowWalk, node: u32, role: Role, depth: u64, cognitive: u64, cyclomatic: u64) {
+    w.flow.cognitive += cognitive
+    w.flow.cyclomatic += cyclomatic
+    if w.trace { w.flow.steps.push(FlowStep { node, role, depth, cognitive, cyclomatic }) }
+}
+
+/// Lists a closure before the steps inside it, but only when one sits deeper because of it.
+priv fn FlowWalk.note_closure(mut w: FlowWalk, node: u32, role: Role, depth: u64, first: u64) {
+    if !w.trace { return }
+    let steps = w.flow.steps.len()
+    let i = first
+    while i < steps && w.flow.steps[i].depth <= depth { i += 1 }
+    if i == steps { return }
+    w.flow.steps.push(FlowStep { node, role, depth, cognitive: 0, cyclomatic: 0 })
+    for back in 0..steps - first { w.flow.steps.swap(steps - back, steps - back - 1) }
+}
+
+priv fn FlowWalk.branch(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cognitive: u64, s: FlowState) {
+    let depth = s.nesting + 1
+    w.flow.nesting = std.num.max(w.flow.nesting, depth)
+    w.score(node, role, depth, cognitive, 1)
+    w.branch_children(t, x, node, s)
+}
+
+priv fn FlowWalk.branch_children(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
+    let body = s.nested(s.nesting + 1, s.nesting + 1)
+    let child = t.first_named(node)
+    while child != NONE {
+        let role = x.role(child)
+        if role is .Some(.Else | .ElseIf) {
+            w.walk(t, x, child, FlowState { logical: .None, after_if: true, ..s })
+        } else if role is .None && holds_alternative(t, x, child) {
+            // Grammars like Elixir's place `else_block` inside the `if`'s `do_block`.
+            w.branch_children(t, x, child, s)
+        } else {
+            w.walk(t, x, child, body)
+        }
+        child = t.next_named(node, child)
+    }
+}
+
+priv fn FlowWalk.else_(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
+    if holds_else_if(t, x, node) {
+        w.children(t, x, node, s.standalone())
+        return
+    }
+    let depth = if s.after_if { s.nesting + 1 } else { s.depth }
+    w.score(node, .Else, depth, 1, 0)
+    w.wrapped(t, x, node, .Else, s.nested(s.nesting + 1, depth))
+}
+
+priv fn FlowWalk.construct(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cyclomatic: u64, s: FlowState) {
+    let depth = s.nesting + 1
+    w.flow.nesting = std.num.max(w.flow.nesting, depth)
+    w.score(node, role, depth, 1 + s.nesting, cyclomatic)
+    w.wrapped(t, x, node, role, s.nested(depth, depth))
+}
+
+/// Walks the body of a node scored as `wrapper`: the construct it also holds (the `return` in a
+/// braceless `else return x`), or else its children.
+priv fn FlowWalk.wrapped(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, wrapper: Role, s: FlowState) {
+    if x.wrapped_role(node, wrapper) is .Some(inner) {
+        w.role(t, x, node, inner, s)
+    } else {
+        w.children(t, x, node, s)
+    }
+}
+
+priv fn FlowWalk.children(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
+    let child = t.first_named(node)
+    while child != NONE {
+        w.walk(t, x, child, s)
+        child = t.next_named(node, child)
+    }
+}
+
+priv fn holds_else_if(t: bp.ts.Tree, x: Index, node: u32) -> bool {
+    let child = t.first_named(node)
+    while child != NONE {
+        if x.role(child) is .Some(.ElseIf) { return true }
+        child = t.next_named(node, child)
+    }
+    false
+}
+
+/// Whether a direct child is an `else` or `else if`.
+pub fn holds_alternative(t: bp.ts.Tree, x: Index, node: u32) -> bool {
+    let child = t.first_named(node)
+    while child != NONE {
+        if x.role(child) is .Some(.Else | .ElseIf) { return true }
+        child = t.next_named(node, child)
+    }
+    false
+}
+
+/// How many ways out the function has: its explicit exits, and its end if it can reach it.
+pub fn count_exits(t: bp.ts.Tree, x: Index, function: u32, explicit_exits: u64) -> u64 {
+    if explicit_exits == 0 { return 1 }
+    if ends_with_exit(t, x, function) { explicit_exits } else { explicit_exits + 1 }
+}
+
+priv fn ends_with_exit(t: bp.ts.Tree, x: Index, function: u32) -> bool {
+    let body = last_significant_child(t, x, function)
+    if body == NONE { return false }
+    if is_exit_statement(t, x, body) { return true }
+    // Unwrap single-child bodies (Kotlin's `function_body -> block`), but not control flow.
+    while x.role(body) is .None {
+        let only = only_significant_child(t, x, body)
+        if only == NONE || x.role(only) is .Some(_) { break }
+        body = only
+    }
+    let last = last_significant_child(t, x, body)
+    last != NONE && is_exit_statement(t, x, last)
+}
+
+/// Comments and other `extra` nodes can sit anywhere, so they never decide which statement ends a
+/// body or whether a node has a single child.
+priv fn is_insignificant(t: bp.ts.Tree, x: Index, node: u32) -> bool { t.is_extra(node) || x.is_comment(node) }
+
+priv fn last_significant_child(t: bp.ts.Tree, x: Index, node: u32) -> u32 {
+    let last = NONE
+    let child = t.first_named(node)
+    while child != NONE {
+        if !is_insignificant(t, x, child) { last = child }
+        child = t.next_named(node, child)
+    }
+    last
+}
+
+priv fn only_significant_child(t: bp.ts.Tree, x: Index, node: u32) -> u32 {
+    let only = NONE
+    let child = t.first_named(node)
+    while child != NONE {
+        if !is_insignificant(t, x, child) {
+            if only != NONE { return NONE }
+            only = child
+        }
+        child = t.next_named(node, child)
+    }
+    only
+}
+
+priv fn is_exit_statement(t: bp.ts.Tree, x: Index, node: u32) -> bool {
+    let at = node
+    while at != NONE {
+        // An exit inside an `else`/`catch` wrapper on the same node runs on one path only, so it
+        // never ends the function.
+        if x.role(at) is .Some(role) { return role is .Exit }
+        at = only_significant_child(t, x, at)
+    }
+    false
+}

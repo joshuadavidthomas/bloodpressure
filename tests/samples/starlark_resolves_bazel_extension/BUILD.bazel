@@ -1,0 +1,4 @@
+def gen(name, debug):
+    if debug and name:
+        return 1
+    return 0

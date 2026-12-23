@@ -1,0 +1,1 @@
+fn ok(a: bool) { if a {} }

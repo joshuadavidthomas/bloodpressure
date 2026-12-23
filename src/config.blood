@@ -1,0 +1,258 @@
+/// Settings from installed packs and config files.
+namespace bp
+
+pub const PROJECT_CONFIG: str = ".bp.toml"
+
+/// One config file's `exclude` patterns, which match paths below that file's directory.
+pub struct ExcludeRules { root: str, globs: Vec<walk.Glob> }
+
+pub struct Config {
+    registry: Registry
+    excludes: Vec<ExcludeRules>
+    dupes: DupeConfig
+}
+
+/// Loads the installed packs, then the user's config file, the nearest `.bp.toml` at or above
+/// `start`, and the `--config` file. A later file wins, but every file's excludes apply.
+pub fn load_config(start: str, explicit: Option<str>) -> Config
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, bp.ts.Native } fails { Error }
+{
+    let c = Config { registry: Registry.new(), excludes: [], dupes: DupeConfig {} }
+    let packs = try { Option.Some(packs_dir()?) } catch { Error { .. } => .None }
+    if packs is .Some(dir) { load_packs(mut c.registry, dir)? }
+    if user_config() is .Some(path) { c.apply(path)? }
+    if project_config(start) is .Some(path) && !(explicit is .Some(other) && other == path) { c.apply(path)? }
+    if explicit is .Some(path) { c.apply(path)? }
+    c
+}
+
+priv fn user_config() -> Option<str> needs { std.sys.Fs, std.sys.Env } {
+    let dir = xdg_dir("XDG_CONFIG_HOME") ?? if std.sys.Env.var_non_empty("HOME") is .Some(home) {
+        join(home, ".config")
+    } else {
+        return .None
+    }
+    let path = join(dir, "backpressure/config.toml")
+    if is_file(path) { .Some(path) } else { .None }
+}
+
+priv fn project_config(start: str) -> Option<str> needs { std.sys.Fs } {
+    let at: str = if start.starts_with("/") { start.clone() } else {
+        let cwd = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => return .None }
+        join(cwd, start)
+    }
+    if is_file(at) { at = (parent(at) ?? return .None).to_owned() }
+    loop {
+        let path = join(at, PROJECT_CONFIG)
+        if is_file(path) { return .Some(path) }
+        let up: str = (parent(at) ?? return .None).to_owned()
+        at = up
+    }
+}
+
+priv fn Config.apply(mut c: Config, path: str) needs { std.sys.Fs, std.sys.Env, bp.ts.Native } fails { Error } {
+    let file = parse_toml(read_text(path)?, path)?
+    let excludes = file.texts("exclude")? ?? []
+    let dupes = file.table("duplicates")?
+    for (slug, table) in file.languages()? { c.apply_language(path, slug, table)? }
+    if !excludes.is_empty() { c.excludes.push(read_excludes(path, excludes)?) }
+    let .Some(d) = dupes else { return }
+    if d.whole("min_tokens")? is .Some(n) { c.dupes.min_tokens = n }
+    if d.whole("min_lines")? is .Some(n) { c.dupes.min_lines = n }
+    if d.flag("normalized")? is .Some(on) { c.dupes.normalization = if on { .Normalized } else { .Exact } }
+}
+
+/// Defines a language, or changes one a pack defined.
+priv fn Config.apply_language(mut c: Config, path: str, slug: str, t: TomlTable)
+    needs { std.sys.Fs, std.sys.Env, bp.ts.Native } fails { Error }
+{
+    let base: str = (parent(path) ?? ".").to_owned()
+    let known = c.registry.index_of(slug)
+    let extensions = t.texts("extensions")? ?? []
+    let aliases: Vec<str> = []
+    let display = default_display(slug)
+    if known is .Some(i) {
+        let lang: view Language = c.registry.languages[i]
+        if extensions.is_empty() { extensions = lang.extensions.clone() }
+        aliases = lang.aliases.clone()
+        display = lang.display.clone()
+    }
+    if extensions.is_empty() { fail missing_extensions(slug, path) }
+    if t.text("name")? is .Some(name) { display = name }
+    if t.texts("aliases")? is .Some(names) { aliases = names }
+
+    let grammar = if t.text("grammar")? is .Some(raw) {
+        load_grammar(display, resolve_path(base, raw), t.text("symbol")? ?? default_symbol(slug))?
+    } else if known is .Some(i) {
+        c.registry.grammar(i)?
+    } else {
+        fail Error { message: "language `$slug` in $path must specify a `grammar` path" }
+    }
+    let query = t.text("query")? ?? fail Error { message: "language `$slug` in $path must specify a `query` path" }
+    let compiled = compile_language(display, grammar, read_text(resolve_path(base, query))?)?
+    c.registry.register(Language {
+        slug: slug.clone(), display, origin: .Config, extensions, aliases, loading: .Ready { compiled }
+    })
+}
+
+priv fn read_excludes(path: str, patterns: Vec<str>) -> ExcludeRules needs { std.sys.Fs } fails { Error } {
+    let resolved = try { std.sys.Fs.resolve(path)? } catch { e => fail read_error(path, e) }
+    let globs: Vec<walk.Glob> = []
+    for pattern in patterns {
+        if glob_problem(pattern, false) is .Some(why) {
+            fail Error { message: "invalid `exclude` pattern `$pattern` in $path: error parsing glob '$pattern': $why" }
+        }
+        if is_glob_line(pattern) { globs.push(parse_glob(pattern)) }
+    }
+    ExcludeRules { root: (parent(resolved) ?? "/").to_owned(), globs }
+}
+
+/// Whether a line of a gitignore file holds a pattern, rather than nothing or a comment.
+pub fn is_glob_line(line: str) -> bool { !line.starts_with("#") && !(trim_spaces(line) is "" | "!" | "/" | "!/") }
+
+/// `line` without the spaces at its end, except those after a backslash.
+priv fn trim_spaces(line: str) -> view str {
+    let end: Option<u64> = .None
+    let i = 0u64
+    while i < line.len() {
+        match line.byte(i) {
+            '\\' => {
+                end = .None
+                i += 1
+            }
+            ' ' => if end is .None { end = .Some(i) }
+            _ => end = .None
+        }
+        i += 1
+    }
+    line[0..end ?? line.len()]
+}
+
+/// Reads a line of a gitignore file that `is_glob_line`. Only the first `!` negates.
+pub fn parse_glob(line: str) -> walk.Glob {
+    let text: view str = trim_spaces(line)
+    let negated = text.starts_with("!")
+    let rest: view str = if negated { text[1..text.len()] } else { text }
+    let glob = walk.Glob.parse(if rest.starts_with("!") { "\\$rest" } else { rest.to_owned() })
+    glob.negated = negated
+    glob
+}
+
+test "a pattern's spaces and marks are read as git reads them" {
+    assert parse_glob("*.py  ").matches("a.py", .File)
+    assert parse_glob("a\\ ").matches("a ", .File)
+    let kept = parse_glob("!!a.py")
+    assert kept.negated && kept.matches("!a.py", .File) && !kept.matches("a.py", .File)
+}
+
+/// Why `pattern` is not a glob, in the words of Rust's globset crate; `.None` when it is one. A `[`
+/// without its `]` is a plain character in a config file, and a mistake on the command line.
+pub fn glob_problem(pattern: str, on_command_line: bool) -> Option<str> {
+    let open_ = 0u64
+    let i = 0u64
+    let n = pattern.len()
+    if !is_glob_line(pattern) { return .None }
+    while i < n {
+        match pattern.byte(i) {
+            '\\' => {
+                if i + 1 >= n { return .Some("dangling '\\'") }
+                i += 1
+            }
+            '{' => open_ += 1
+            '}' => {
+                if open_ == 0 { return .Some("unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)") }
+                open_ -= 1
+            }
+            '[' => {
+                let end = class_end(pattern, i)
+                if end is .Some(close) {
+                    if bad_range(pattern[i + 1..close]) is .Some(why) { return .Some(why) }
+                    i = close
+                } else if on_command_line { return .Some("unclosed character class; missing ']'") }
+            }
+            _ => ()
+        }
+        i += 1
+    }
+    if open_ > 0 { return .Some("unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)") }
+    .None
+}
+
+/// Where the character class opened at `from` closes. An unclosed `[` is a plain character.
+priv fn class_end(pattern: str, from: u64) -> Option<u64> {
+    let i = from + 1
+    if i < pattern.len() && (pattern.byte(i) == '!' || pattern.byte(i) == '^') { i += 1 }
+    // A `]` right after the opening belongs to the class.
+    i += 1
+    while i < pattern.len() {
+        if pattern.byte(i) == ']' { return .Some(i) }
+        i += 1
+    }
+    .None
+}
+
+priv fn bad_range(class: str) -> Option<str> {
+    let body: view str = if class.starts_with("!") || class.starts_with("^") { class[1..class.len()] } else { class }
+    let low: Option<std.text.Char> = .None
+    let in_range = false
+    for c in std.text.chars(body) {
+        if low is .Some(from) && in_range {
+            if from > c {
+                let shown = ""
+                std.text.push_char(mut shown, from)
+                shown.push("' > '")
+                std.text.push_char(mut shown, c)
+                return .Some("invalid range; '$shown'")
+            }
+            in_range = false
+        } else if c == '-' && low is .Some(_) {
+            in_range = true
+        } else {
+            low = .Some(c)
+        }
+    }
+    .None
+}
+
+test "a class with a backward range is refused, whatever its characters" {
+    for class in ["é-a", "!z-a", "c-d-a"] { assert bad_range(class) is .Some(_) }
+    for class in ["a-é", "é", "-a", "a-", "!-a", "a-c-e"] { assert bad_range(class) is .None }
+}
+
+/// Whether the rules exclude the file or directory at the canonical path `path`. The last
+/// matching pattern decides; when none matches, the directories above it are tried in turn.
+pub fn ExcludeRules.excludes(rules: ExcludeRules, path: str, kind: walk.EntryKind) -> bool {
+    let .Some(inside) = strip_dir(path, rules.root) else { return false }
+    let at: str = inside.to_owned()
+    let at_kind = kind
+    while !at.is_empty() {
+        let i = rules.globs.len()
+        while i > 0 {
+            i -= 1
+            if rules.globs[i].matches(at, at_kind) { return !rules.globs[i].negated }
+        }
+        let up: str = (parent(at) ?? return false).to_owned()
+        at = up
+        at_kind = .Dir
+    }
+    false
+}
+
+test "bad globs are explained" {
+    assert glob_problem("*.{rs,py}", false) is .None
+    assert glob_problem("a[z", false) is .None
+    assert glob_problem("a}", false) is .Some(_)
+    assert glob_problem("{a,b", false) is .Some(_)
+    assert glob_problem("[z-a]", false) == Option.Some("invalid range; 'z' > 'a'")
+    assert glob_problem("# comment {", false) is .None
+}
+
+test "excludes match a path or any directory above it" {
+    let rules = ExcludeRules { root: "/r", globs: [walk.Glob.parse("gen/"), walk.Glob.parse("*.min.rs"), walk.Glob.parse("!keep.min.rs")] }
+    assert rules.excludes("/r/gen", .Dir)
+    assert !rules.excludes("/r/gen", .File)
+    assert rules.excludes("/r/gen/a/b.rs", .File)
+    assert rules.excludes("/r/x/a.min.rs", .File)
+    assert !rules.excludes("/r/x/keep.min.rs", .File)
+    assert !rules.excludes("/other/gen/a.rs", .File)
+}

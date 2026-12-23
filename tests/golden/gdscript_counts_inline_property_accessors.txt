@@ -1,0 +1,293 @@
+$ bp explain props.gd
+road  props.gd:3-8
+  cog 2 · cyc 3 · nest 1 · npath 4 · exits 1 · lines 6
+
+  line  cog  cyc  depth     role  source
+  4     +1   +1   1 (peak)  if    if road:
+  7     +1   +1   1 (peak)  if    if road:
+
+closed  props.gd:11-12
+  cog 1 · cyc 2 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  12    -    -    0      return  return curve != null and curve.closed
+  12    +1   +1   0      and     return curve != null and curve.closed
+
+closed  props.gd:13-15
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  14    +1   +1   1 (peak)  if    if curve:
+
+_set_delegated  props.gd:19-20
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 4,
+        "lines": 20,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.5,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 13,
+      "avg": 3.25,
+      "p50": "2",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    }
+  },
+  "functions": [
+    {
+      "name": "road",
+      "file": "props.gd",
+      "language": "gdscript",
+      "line": 3,
+      "end_line": 8,
+      "lines": 6,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "closed",
+      "file": "props.gd",
+      "language": "gdscript",
+      "line": 11,
+      "end_line": 12,
+      "lines": 2,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "closed",
+      "file": "props.gd",
+      "language": "gdscript",
+      "line": 13,
+      "end_line": 15,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "_set_delegated",
+      "file": "props.gd",
+      "language": "gdscript",
+      "line": 19,
+      "end_line": 20,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 20,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 4,
+        "lines": 20,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.5,
+      "p50": "0",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 13,
+      "avg": 3.25,
+      "p50": "2",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "road",
+      "worst_file": "props.gd",
+      "worst_line": 3
+    }
+  },
+  "files": [
+    {
+      "path": "props.gd",
+      "language": "gdscript",
+      "functions": 4,
+      "lines": 20,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 4,
+      "max_cognitive": 2,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "4",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

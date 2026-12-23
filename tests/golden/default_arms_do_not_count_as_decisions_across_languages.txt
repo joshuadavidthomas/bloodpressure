@@ -1,0 +1,607 @@
+$ bp explain D.java
+label  D.java:3-9
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  4     +1   -    1 (peak)  switch  switch (n) {
+  5     -    +1   1         case    case 0: return 0;
+  5     -    -    1         return  case 0: return 0;
+  6     -    +1   1         case    case 1: return 1;
+  6     -    -    1         return  case 1: return 1;
+  7     -    -    1         return  default: return 2;
+
+arrow  D.java:11-17
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role    source
+  12    -    -    0         return  return switch (n) {
+  12    +1   -    1 (peak)  switch  return switch (n) {
+  13    -    +1   1         case    case 0 -> 0;
+  14    -    +1   1         case    case 1 -> 1;
+[exit 0]
+
+$ bp explain d.c
+label  d.c:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch (n) {
+  4     -    +1   1         case    case 0: return 0;
+  4     -    -    1         return  case 0: return 0;
+  5     -    +1   1         case    case 1: return 1;
+  5     -    -    1         return  case 1: return 1;
+  6     -    -    1         return  default: return 2;
+[exit 0]
+
+$ bp explain d.gd
+label  d.gd:2-9
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 8
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  match   match n:
+  4     -    +1   1         arm     0:
+  5     -    -    1         return  return 0
+  6     -    +1   1         arm     1:
+  7     -    -    1         return  return 1
+  9     -    -    1         return  return 2
+[exit 0]
+
+$ bp explain d.py
+label  d.py:2-9
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 8
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  match   match n:
+  4     -    +1   1         case    case 0:
+  5     -    -    1         return  return 0
+  6     -    +1   1         case    case 1:
+  7     -    -    1         return  return 1
+  9     -    -    1         return  return 2
+
+inline_suite  d.py:11-15
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 5
+
+  line  cog  cyc  depth     role    source
+  12    +1   -    1 (peak)  match   match n:
+  13    -    +1   1         case    case 0: return 0
+  13    -    -    1         return  case 0: return 0
+  14    -    +1   1         case    case 1: return 1
+  14    -    -    1         return  case 1: return 1
+  15    -    -    1         return  case _: return 2
+[exit 0]
+
+$ bp explain d.zig
+label  d.zig:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     -    -    0         return  return switch (n) {
+  3     +1   -    1 (peak)  switch  return switch (n) {
+  4     -    +1   1         arm     0 => 0,
+  5     -    +1   1         arm     1 => 1,
+
+inline_label  d.zig:10-16
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role    source
+  11    -    -    0         return  return switch (n) {
+  11    +1   -    1 (peak)  switch  return switch (n) {
+  12    -    +1   1         arm     0 => 0,
+  13    -    +1   1         arm     1 => 1,
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 5,
+    "lines": 66,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "c",
+        "display_name": "C",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 1,
+        "lines": 9,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 2,
+        "lines": 16,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 24,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 23,
+      "avg": 2.875,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 56,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "label",
+      "worst_file": "d.gd",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "label",
+      "file": "D.java",
+      "language": "java",
+      "line": 3,
+      "end_line": 9,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "arrow",
+      "file": "D.java",
+      "language": "java",
+      "line": 11,
+      "end_line": 17,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "label",
+      "file": "d.c",
+      "language": "c",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.gd",
+      "language": "gdscript",
+      "line": 2,
+      "end_line": 9,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.py",
+      "language": "python",
+      "line": 2,
+      "end_line": 9,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "inline_suite",
+      "file": "d.py",
+      "language": "python",
+      "line": 11,
+      "end_line": 15,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.zig",
+      "language": "zig",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "inline_label",
+      "file": "d.zig",
+      "language": "zig",
+      "line": 10,
+      "end_line": 16,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 5,
+    "lines": 66,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "c",
+        "display_name": "C",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "gdscript",
+        "display_name": "GDScript",
+        "files": 1,
+        "functions": 1,
+        "lines": 9,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 2,
+        "lines": 16,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "cyclomatic": {
+      "total": 24,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "exits": {
+      "total": 23,
+      "avg": 2.875,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "label",
+      "worst_file": "D.java",
+      "worst_line": 3
+    },
+    "lines": {
+      "total": 56,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "label",
+      "worst_file": "d.gd",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "D.java",
+      "language": "java",
+      "functions": 2,
+      "lines": 18,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 15,
+      "code_lines": 12,
+      "comment_lines": 1,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.zig",
+      "language": "zig",
+      "functions": 2,
+      "lines": 16,
+      "code_lines": 14,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "d.c",
+      "language": "c",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.gd",
+      "language": "gdscript",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 5,
+  "duplication": {
+    "clusters": 2,
+    "duplicated_lines": 21,
+    "duplication_pct": 31.818181818181817
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 22,
+      "lines": 8,
+      "duplicated_tokens": 22,
+      "occurrences": [
+        {
+          "file": "d.py",
+          "start_line": 2,
+          "end_line": 9,
+          "function": "label"
+        },
+        {
+          "file": "d.py",
+          "start_line": 11,
+          "end_line": 15,
+          "function": "inline_suite"
+        }
+      ]
+    },
+    {
+      "language": "zig",
+      "language_display": "Zig",
+      "tokens": 21,
+      "lines": 4,
+      "duplicated_tokens": 21,
+      "occurrences": [
+        {
+          "file": "d.zig",
+          "start_line": 2,
+          "end_line": 5,
+          "function": "label"
+        },
+        {
+          "file": "d.zig",
+          "start_line": 10,
+          "end_line": 13,
+          "function": "inline_label"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  22 tokens  8 lines  (Python)
+      | match n:
+      |     case 0:
+      |         return 0
+      | ...
+      d.py:2-9  (label)
+      d.py:11-15  (inline_suite)
+
+  2x  21 tokens  4 lines  (Zig)
+      | return switch (n) {
+      |     0 => 0,
+      |     1 => 1,
+      d.zig:2-5  (label)
+      d.zig:10-13  (inline_label)
+[exit 0]

@@ -1,0 +1,238 @@
+$ bp explain a.R
+f  a.R:1-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      if (x) stop("bad")
+  2     -    -    1         stop    if (x) stop("bad")
+  3     -    -    0         return  return(x)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 4,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "r",
+        "display_name": "R",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 4,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "f",
+      "file": "a.R",
+      "language": "r",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 4,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "r",
+        "display_name": "R",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 4,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "f",
+      "worst_file": "a.R",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "a.R",
+      "language": "r",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

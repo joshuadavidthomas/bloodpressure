@@ -1,0 +1,308 @@
+$ bp explain analysis.R
+equals_fn  analysis.R:11-24
+  cog 5 · cyc 5 · nest 2 · npath 12 · exits 1 · lines 14
+
+  line  cog       cyc  depth     role    source
+  13    +1        +1   1         for     for (item in items) {
+  16    +1        +1   1         while   while (total > 10) {
+  19    +1        +1   1         repeat  repeat {
+  21    +2 (1+1)  +1   2 (peak)  if      if (total >= 5) break
+  23    -         -    0         return  return(total)
+
+arrow_fn  analysis.R:3-9
+  cog 3 · cyc 4 · nest 1 · npath 2 · exits 2 · lines 7
+
+  line  cog  cyc  depth     role    source
+  5     +1   +1   1 (peak)  if      if (!is.null(x) && y > 0 || y == -1) {
+  5     +1   +1   1         ||      if (!is.null(x) && y > 0 || y == -1) {
+  5     +1   +1   1         &&      if (!is.null(x) && y > 0 || y == -1) {
+  6     -    -    1         return  return(x[x > 0 & x < 10 | x == 99])
+  8     -    -    0         stop    stop("bad input")
+
+super_fn  analysis.R:26-30
+  cog 3 · cyc 2 · nest 2 · npath 2 · exits 1 · lines 5
+
+  line  cog       cyc  depth     role     source
+  27    -         -    1         closure  lapply(xs, \(x) {
+  28    +2 (1+1)  +1   2 (peak)  if       if (x > 0) x else 0
+  28    +1        -    2         else     if (x > 0) x else 0
+
+classify  analysis.R:32-40
+  cog 3 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 9
+
+  line  cog  cyc  depth     role     source
+  33    +1   +1   1 (peak)  if       if (x < 0) {
+  34    -    -    1         return   return(-1)
+  35    +1   +1   1 (peak)  else if  } else if (x == 0) {
+  36    -    -    1         return   return(0)
+  37    +1   -    1         else     } else {
+  38    -    -    1         return   return(1)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "r",
+        "display_name": "R",
+        "files": 1,
+        "functions": 4,
+        "lines": 40,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "exits": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "classify",
+      "worst_file": "analysis.R",
+      "worst_line": 32
+    },
+    "lines": {
+      "total": 35,
+      "avg": 8.75,
+      "p50": "7",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    }
+  },
+  "functions": [
+    {
+      "name": "equals_fn",
+      "file": "analysis.R",
+      "language": "r",
+      "line": 11,
+      "end_line": 24,
+      "lines": 14,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "12",
+      "exits": 1
+    },
+    {
+      "name": "arrow_fn",
+      "file": "analysis.R",
+      "language": "r",
+      "line": 3,
+      "end_line": 9,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "super_fn",
+      "file": "analysis.R",
+      "language": "r",
+      "line": 26,
+      "end_line": 30,
+      "lines": 5,
+      "cognitive": 3,
+      "cyclomatic": 2,
+      "nesting": 2,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "classify",
+      "file": "analysis.R",
+      "language": "r",
+      "line": 32,
+      "end_line": 40,
+      "lines": 9,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "r",
+        "display_name": "R",
+        "files": 1,
+        "functions": 4,
+        "lines": 40,
+        "avg_cognitive": 3.5,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "cyclomatic": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    },
+    "exits": {
+      "total": 8,
+      "avg": 2.0,
+      "p50": "1",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "classify",
+      "worst_file": "analysis.R",
+      "worst_line": 32
+    },
+    "lines": {
+      "total": 35,
+      "avg": 8.75,
+      "p50": "7",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "equals_fn",
+      "worst_file": "analysis.R",
+      "worst_line": 11
+    }
+  },
+  "files": [
+    {
+      "path": "analysis.R",
+      "language": "r",
+      "functions": 4,
+      "lines": 40,
+      "code_lines": 35,
+      "comment_lines": 1,
+      "blank_lines": 4,
+      "total_cognitive": 14,
+      "max_cognitive": 5,
+      "max_cyclomatic": 5,
+      "max_nesting": 2,
+      "max_npath": "12",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

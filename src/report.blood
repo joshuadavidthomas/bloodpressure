@@ -1,0 +1,220 @@
+/// Totals over a set of measured files.
+namespace bp
+
+/// A function, by its file's place in a report and its own place in the file.
+@derive(Copy, Eq)
+pub struct FunctionRef { file: u32, function: u32 }
+
+pub struct LanguageSummary {
+    language: str
+    display: str
+    files: u64 = 0
+    functions: u64 = 0
+    lines: u64 = 0
+    total_cognitive: u64 = 0
+    max_cognitive: u64 = 0
+    duplicated_lines: u64 = 0
+}
+
+pub fn LanguageSummary.average(s: LanguageSummary) -> f64 {
+    if s.functions == 0 { 0.0 } else { s.total_cognitive.to_f64() / s.functions.to_f64() }
+}
+
+/// One metric over every function. Values are text because a path count can be any size.
+pub struct MetricSummary {
+    kind: MetricKind
+    /// `.None` for nesting and npath, whose sums mean nothing.
+    total: Option<u64>
+    /// `.None` for npath, whose largest value alone would decide it.
+    average: Option<f64>
+    p50: Option<str>
+    p95: Option<str>
+    max: str
+    worst: Option<FunctionRef>
+}
+
+pub const METRICS: [MetricKind; 6] = [.Cognitive, .Cyclomatic, .Nesting, .NPath, .Exits, .Lines]
+
+pub fn MetricKind.name(kind: MetricKind) -> str {
+    match kind {
+        .Cognitive => "cognitive"
+        .Cyclomatic => "cyclomatic"
+        .Nesting => "nesting"
+        .NPath => "npath"
+        .Exits => "exits"
+        .Lines => "lines"
+    }
+}
+
+pub struct Report {
+    /// Sorted by path.
+    files: Vec<FileMetrics>
+    functions: u64
+    lines: u64
+    /// Sorted by slug.
+    languages: Vec<LanguageSummary>
+    /// One for each of `METRICS`, in order.
+    summaries: Vec<MetricSummary>
+    dupes: DupeReport
+    skipped: Vec<SkippedPack>
+}
+
+pub fn Report.new(move files: Vec<FileMetrics>, move skipped: Vec<SkippedPack>, dupes: Option<DupeConfig>) -> Report needs { std.tasks.Tasks } {
+    files.sort_by { a, b => cmp_paths(a.path, b.path) }
+    let functions = 0u64
+    let lines = 0u64
+    for file in files {
+        functions += file.functions.len()
+        lines += file.lines
+    }
+    let found = if dupes is .Some(config) { detect_duplicates(files, lines, config) } else { DupeReport {} }
+    name_functions(mut found.clusters, files)
+    let languages = summarize_languages(files, duplicated_lines_by_file(found.clusters))
+    let summaries = [summarize_metric(files, kind) for kind in METRICS]
+    Report { files, functions, lines, languages, summaries, dupes: found, skipped }
+}
+
+pub fn Report.function(r: Report, at: FunctionRef) -> view FunctionMetrics from { r } {
+    let file: view FileMetrics = r.files[at.file.to_u64()]
+    file.functions[at.function.to_u64()]
+}
+
+pub fn Report.path(r: Report, at: FunctionRef) -> view str from { r } { r.files[at.file.to_u64()].path }
+
+/// Every function, highest `kind` first.
+pub fn Report.ranked(r: Report, kind: MetricKind) -> Vec<FunctionRef> {
+    let out = all_functions(r.files)
+    out.sort_by { a, b => cmp_ranked(r.files, a, b, kind) }
+    out
+}
+
+pub fn all_functions(files: Vec<FileMetrics>) -> Vec<FunctionRef> {
+    let out: Vec<FunctionRef> = []
+    for f in 0..files.len() {
+        for i in 0..files[f].functions.len() { out.push(FunctionRef { file: f.to_u32(), function: i.to_u32() }) }
+    }
+    out
+}
+
+priv fn cmp_ranked(files: Vec<FileMetrics>, a: FunctionRef, b: FunctionRef, kind: MetricKind) -> Ordering {
+    let x: view FunctionMetrics = files[a.file.to_u64()].functions[a.function.to_u64()]
+    let y: view FunctionMetrics = files[b.file.to_u64()].functions[b.function.to_u64()]
+    // Files are sorted by path, so their places compare as their paths do.
+    y.metrics.cmp_by(x.metrics, kind)
+        .then(y.metrics.cognitive.cmp(x.metrics.cognitive))
+        .then(a.file.cmp(b.file))
+        .then(x.line.cmp(y.line))
+        .then(x.name.cmp(y.name))
+}
+
+/// The file at `path` in `files`, which are sorted by path.
+pub fn find_file(files: Vec<FileMetrics>, path: str) -> Option<u64> {
+    let lo = 0u64
+    let hi = files.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        match cmp_paths(files[mid].path, path) {
+            .Less => lo = mid + 1
+            .Greater => hi = mid
+            .Equal => return .Some(mid)
+        }
+    }
+    .None
+}
+
+/// Names the function around each copy.
+pub fn name_functions(mut clusters: Vec<Cluster>, files: Vec<FileMetrics>) {
+    for c in 0..clusters.len() {
+        for i in 0..clusters[c].occurrences.len() {
+            let line = clusters[c].occurrences[i].start_line
+            let .Some(f) = find_file(files, clusters[c].occurrences[i].file) else { continue }
+            if innermost(files[f].functions, line) is .Some(at) {
+                clusters[c].occurrences[i].function = .Some(files[f].functions[at].name.clone())
+            }
+        }
+    }
+}
+
+/// The shortest function that spans `line`; of equal ones, the one that starts last.
+pub fn innermost(functions: Vec<FunctionMetrics>, line: u64) -> Option<u64> {
+    let best: Option<u64> = .None
+    for i in 0..functions.len() {
+        let f: view FunctionMetrics = functions[i]
+        if line < f.line || line > f.end_line { continue }
+        if best is .Some(b) {
+            let span = f.end_line - f.line
+            let other = functions[b].end_line - functions[b].line
+            if span > other || (span == other && f.line <= functions[b].line) { continue }
+        }
+        best = .Some(i)
+    }
+    best
+}
+
+priv fn summarize_languages(files: Vec<FileMetrics>, duplicated: Map<str, u64>) -> Vec<LanguageSummary> {
+    let out: Vec<LanguageSummary> = []
+    for file in files {
+        let at = out.find_index({ s => s.language == file.language }) ?? {
+            out.push(LanguageSummary { language: file.language.clone(), display: file.display.clone() })
+            out.len() - 1
+        }
+        out[at].files += 1
+        out[at].functions += file.functions.len()
+        out[at].lines += file.lines
+        for f in file.functions {
+            out[at].total_cognitive += f.metrics.cognitive
+            out[at].max_cognitive = std.num.max(out[at].max_cognitive, f.metrics.cognitive)
+        }
+        out[at].duplicated_lines += std.num.min(duplicated.get_cloned(file.path) ?? 0, file.lines)
+    }
+    out.sort_by { a, b => a.language.cmp(b.language) }
+    out
+}
+
+priv fn summarize_metric(files: Vec<FileMetrics>, kind: MetricKind) -> MetricSummary {
+    let sums = !(kind is .Nesting | .NPath)
+    let refs = all_functions(files)
+    if refs.is_empty() {
+        return MetricSummary {
+            kind, total: if sums { .Some(0) } else { .None }, average: if kind is .NPath { .None } else { .Some(0.0) }
+            p50: .None, p95: .None, max: "0", worst: .None
+        }
+    }
+    let total = 0u64
+    let worst = refs[0]
+    if !(kind is .NPath) { for at in refs { total += value_of(files, at, kind) } }
+    for at in refs { if is_worse(files, at, worst, kind) { worst = at } }
+    refs.sort_unstable_by { a, b => metrics_of(files, a).cmp_by(metrics_of(files, b), kind) }
+    MetricSummary {
+        kind
+        total: if sums { .Some(total) } else { .None }
+        average: if kind is .NPath { .None } else { .Some(total.to_f64() / refs.len().to_f64()) }
+        p50: .Some("${metrics_of(files, nearest_rank(refs, 50)).get(kind)}")
+        p95: .Some("${metrics_of(files, nearest_rank(refs, 95)).get(kind)}")
+        max: "${metrics_of(files, worst).get(kind)}"
+        worst: .Some(worst)
+    }
+}
+
+priv fn metrics_of(files: Vec<FileMetrics>, at: FunctionRef) -> view Metrics from { files } {
+    let file: view FileMetrics = files[at.file.to_u64()]
+    let f: view FunctionMetrics = file.functions[at.function.to_u64()]
+    f.metrics
+}
+
+priv fn value_of(files: Vec<FileMetrics>, at: FunctionRef, kind: MetricKind) -> u64 {
+    if metrics_of(files, at).get(kind) is .Small(n) { n } else { 0 }
+}
+
+/// Whether `a` has the higher value, or the same one and comes first.
+priv fn is_worse(files: Vec<FileMetrics>, a: FunctionRef, b: FunctionRef, kind: MetricKind) -> bool {
+    let x: view FunctionMetrics = files[a.file.to_u64()].functions[a.function.to_u64()]
+    let y: view FunctionMetrics = files[b.file.to_u64()].functions[b.function.to_u64()]
+    y.metrics.cmp_by(x.metrics, kind).then(a.file.cmp(b.file)).then(x.line.cmp(y.line)).then(x.name.cmp(y.name)) is .Less
+}
+
+/// The value at a percentile of sorted `items`, which are not empty.
+pub fn nearest_rank<T: std.Copy>(items: Vec<T>, percentile: u64) -> T {
+    let rank = std.num.max((items.len() * percentile + 99) / 100, 1)
+    items[std.num.min(rank, items.len()) - 1]
+}

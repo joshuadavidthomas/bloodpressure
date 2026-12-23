@@ -1,0 +1,23 @@
+/// `bp`: code complexity backpressure via Tree-sitter, in Blood.
+///
+/// Tree-sitter's C runtime is vendored in `native/tree-sitter`, and mimalloc, which it allocates
+/// with, in `native/mimalloc`. The C written here is `native/bp_ts.c`, which
+/// loads grammars, and `native/flat.h`, which flattens parsed trees into arrays for `src/ts.blood`
+/// and matches queries over them.
+Package {
+    name: "bp"
+    version: "0.3.0"
+    src: "src"
+    entry: "bp.main"
+    ffi: Ffi {
+        symbols: ["bp_ts_*"]
+        common: Link {
+            c_sources: ["native/bp_ts.c", "native/mimalloc/src/static.c"]
+            include_dirs: ["native", "native/tree-sitter/include", "native/tree-sitter/src", "native/mimalloc/include"]
+            c_flags: ["-std=c11", "-O2", "-D_POSIX_C_SOURCE=200112L", "-D_DEFAULT_SOURCE", "-D_DARWIN_C_SOURCE", "-DNDEBUG", "-DMI_DEBUG=0"]
+        }
+        // Before glibc 2.34 these are not part of libc.
+        linux: Link { libs: ["dl", "pthread"] }
+    }
+    deps: [Dep { name: "regex", source: .Blood }, Dep { name: "toml", source: .Blood }, Dep { name: "walk", source: .Blood, caps: [.Env, .Fs], allow_ffi: true }, Dep { name: "tar", source: .Blood }]
+}

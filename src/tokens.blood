@@ -1,0 +1,181 @@
+/// Leaf tokens: what duplicate detection compares.
+namespace bp
+
+/// How a file's tokens are hashed.
+@derive(Copy, Eq)
+pub enum Normalization {
+    /// By text and node kind.
+    Exact,
+    /// Identifiers and literals by what they are, not what they say.
+    Normalized,
+}
+
+/// What normalized detection takes a kind of leaf for.
+@derive(Copy, Eq)
+pub enum LeafKind { Verbatim, Identifier, String, Number, Char }
+
+/// One file's leaf tokens in source order, one column per property.
+pub struct TokenStream {
+    hashes: Vec<u64> = []
+    /// Lines count from 1.
+    start_lines: Vec<u32> = []
+    /// The few tokens that span lines, in order, and the last line of each.
+    tall: Vec<u32> = []
+    tall_ends: Vec<u32> = []
+    /// Normalized only: each token's exact hash, which tells identical copies from copies that
+    /// differ in names or values.
+    verbatim: Vec<u64> = []
+    /// Normalized only: the tokens that start a branching construct, in order.
+    branch_starts: Vec<u32> = []
+}
+
+pub fn TokenStream.len(t: TokenStream) -> u64 { t.hashes.len() }
+
+/// The last line of the token at `at`.
+pub fn TokenStream.end_line(t: TokenStream, at: u64) -> u32 {
+    let i = lower_bound(t.tall, at.to_u32())
+    if i < t.tall.len() && t.tall[i].to_u64() == at { t.tall_ends[i] } else { t.start_lines[at] }
+}
+
+pub fn LeafKind.of(name: str) -> LeafKind {
+    if name == "identifier" || name.ends_with("_identifier") { return .Identifier }
+    if name == "variable_name" || name == "label" || name == "constant" { return .Identifier }
+    if name.starts_with("string") || name.starts_with("raw_string") || name.starts_with("template_string") { return .String }
+    if name.starts_with("interpreted_string") || name == "byte_string_literal" { return .String }
+    if name == "c_string_literal" || name == "verbatim_string_literal" { return .String }
+    if name == "number" || name.starts_with("integer") || name.starts_with("float") { return .Number }
+    if name.ends_with("_integer_literal") || name.ends_with("_floating_point_literal") { return .Number }
+    if name == "number_literal" || name == "int_literal" || name == "numeric_literal" { return .Number }
+    if name == "real_literal" || name == "imaginary_literal" { return .Number }
+    if name.starts_with("char") || name.starts_with("rune") { return .Char }
+    .Verbatim
+}
+
+const FNV_START: u64 = 0xcbf29ce484222325
+const FNV_PRIME: u64 = 0x100000001b3
+
+/// MurmurHash3's final mix, which spreads a hash over all 64 bits.
+@inline
+@overflow(wrap)
+pub fn mix(hash: u64) -> u64 {
+    let h = hash
+    h ^= h >> 33
+    h *= 0xff51afd7ed558ccd
+    h ^= h >> 33
+    h *= 0xc4ceb9fe1a85ec53
+    h ^ (h >> 33)
+}
+
+/// The hash every leaf of a normalized kind gets.
+@overflow(wrap)
+priv fn tag_hash(tag: [u8]) -> u64 {
+    let h = FNV_START
+    for b in tag { h = (h ^ b.to_u64()) * FNV_PRIME }
+    mix(h)
+}
+
+/// Tokens of embedded code, which replace the host node that holds it.
+pub struct Splice { node: u32, tokens: TokenStream }
+
+/// Collects the leaves of `t`, except comments and blanks. Tokens of a node named in `splices`
+/// come from there instead; `splices` is sorted by node.
+pub fn extract_tokens(
+    t: bp.ts.Tree, x: Index, lang: Compiled, source: [u8], normalization: Normalization, splices: Vec<Splice>,
+) -> TokenStream {
+    let normalized = normalization == Normalization.Normalized
+    let leaves = 0u64
+    for i in 0..t.len() { if t.next[i].to_u64() == i + 1 { leaves += 1 } }
+    let out = TokenStream { hashes: Vec.with_capacity(leaves), start_lines: Vec.with_capacity(leaves) }
+    let tags = [0u64, tag_hash("\0$$IDENT"), tag_hash("\0$$STR"), tag_hash("\0$$NUM"), tag_hash("\0$$CHAR")]
+    let next_branch = 0u64
+    let next_splice = 0u64
+    let node = 0u32
+    let nodes = t.len().to_u32()
+    while node < nodes {
+        while next_splice < splices.len() && splices[next_splice].node < node { next_splice += 1 }
+        if next_splice < splices.len() && splices[next_splice].node == node {
+            out.append(splices[next_splice].tokens)
+            let end = t.end_byte(node)
+            while next_branch < x.branch_offsets.len() && x.branch_offsets[next_branch] < end { next_branch += 1 }
+            node = t.after(node)
+            continue
+        }
+        if t.is_extra(node) || t.is_missing(node) || x.is_comment(node) {
+            node = t.after(node)
+            continue
+        }
+        if t.after(node) > node + 1 {
+            node += 1
+            continue
+        }
+        let leaf = node
+        node += 1
+        let bytes: [u8] = t.text(leaf, source)
+        if is_blank(bytes) { continue }
+        let kind_id = t.kind_id(leaf)
+        let (exact, newlines) = hash_leaf(kind_id, bytes)
+        let start_line = t.start_row[leaf.to_u64()] + 1
+        out.start_lines.push(start_line)
+        if newlines > 0 {
+            out.tall.push((out.start_lines.len() - 1).to_u32())
+            out.tall_ends.push(start_line + newlines)
+        }
+        if !normalized {
+            out.hashes.push(exact)
+            continue
+        }
+        let kind = if t.is_named(leaf) { lang.leaf_kind(kind_id) } else { LeafKind.Verbatim }
+        out.hashes.push(match kind {
+            .Verbatim => exact
+            .Identifier => tags[1]
+            .String => tags[2]
+            .Number => tags[3]
+            .Char => tags[4]
+        })
+        out.verbatim.push(exact)
+        // A construct starts at its first leaf, or the next real one after a comment or blank.
+        let start = t.start_byte(leaf)
+        let crossed = false
+        while next_branch < x.branch_offsets.len() && x.branch_offsets[next_branch] <= start {
+            crossed = true
+            next_branch += 1
+        }
+        if crossed { out.branch_starts.push((out.hashes.len() - 1).to_u32()) }
+    }
+    out
+}
+
+priv fn TokenStream.append(mut out: TokenStream, more: TokenStream) {
+    let base = out.hashes.len().to_u32()
+    out.hashes.append_copy(more.hashes)
+    out.start_lines.append_copy(more.start_lines)
+    for i in more.tall { out.tall.push(base + i) }
+    out.tall_ends.append_copy(more.tall_ends)
+    out.verbatim.append_copy(more.verbatim)
+    for i in more.branch_starts { out.branch_starts.push(base + i) }
+}
+
+priv fn is_blank(bytes: [u8]) -> bool {
+    for b in bytes { if !(b == ' ' || b == '\n' || b == '\t' || b == '\r' || b == 12) { return false } }
+    true
+}
+
+/// The hash of a leaf's kind and text, and how many newlines it holds.
+@overflow(wrap)
+priv fn hash_leaf(kind_id: u32, bytes: [u8]) -> (u64, u32) {
+    let newlines = 0u32
+    let h = (FNV_START ^ kind_id.to_u64()) * FNV_PRIME
+    for b in bytes {
+        if b == '\n' { newlines += 1 }
+        h = (h ^ b.to_u64()) * FNV_PRIME
+    }
+    (mix(h), newlines)
+}
+
+/// Identifies a run of tokens, so a diff can recognize the same duplicate before and after.
+@overflow(wrap)
+pub fn fingerprint(hashes: [u64]) -> u64 {
+    let h = FNV_START
+    for token in hashes { h = ((h ^ token) * FNV_PRIME).rotate_left(13) }
+    mix(h)
+}

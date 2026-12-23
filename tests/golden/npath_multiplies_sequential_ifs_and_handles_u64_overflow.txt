@@ -1,0 +1,311 @@
+$ bp explain huge.rs
+huge  huge.rs:1-74
+  cog 70 · cyc 71 · nest 1 · npath 1.1e21 · exits 1 · lines 74
+
+  line  cog  cyc  depth     role  source
+  3     +1   +1   1 (peak)  if    if x == 0 { n += 1; }
+  4     +1   +1   1 (peak)  if    if x == 1 { n += 1; }
+  5     +1   +1   1 (peak)  if    if x == 2 { n += 1; }
+  6     +1   +1   1 (peak)  if    if x == 3 { n += 1; }
+  7     +1   +1   1 (peak)  if    if x == 4 { n += 1; }
+  8     +1   +1   1 (peak)  if    if x == 5 { n += 1; }
+  9     +1   +1   1 (peak)  if    if x == 6 { n += 1; }
+  10    +1   +1   1 (peak)  if    if x == 7 { n += 1; }
+  11    +1   +1   1 (peak)  if    if x == 8 { n += 1; }
+  12    +1   +1   1 (peak)  if    if x == 9 { n += 1; }
+  13    +1   +1   1 (peak)  if    if x == 10 { n += 1; }
+  14    +1   +1   1 (peak)  if    if x == 11 { n += 1; }
+  15    +1   +1   1 (peak)  if    if x == 12 { n += 1; }
+  16    +1   +1   1 (peak)  if    if x == 13 { n += 1; }
+  17    +1   +1   1 (peak)  if    if x == 14 { n += 1; }
+  18    +1   +1   1 (peak)  if    if x == 15 { n += 1; }
+  19    +1   +1   1 (peak)  if    if x == 16 { n += 1; }
+  20    +1   +1   1 (peak)  if    if x == 17 { n += 1; }
+  21    +1   +1   1 (peak)  if    if x == 18 { n += 1; }
+  22    +1   +1   1 (peak)  if    if x == 19 { n += 1; }
+  23    +1   +1   1 (peak)  if    if x == 20 { n += 1; }
+  24    +1   +1   1 (peak)  if    if x == 21 { n += 1; }
+  25    +1   +1   1 (peak)  if    if x == 22 { n += 1; }
+  26    +1   +1   1 (peak)  if    if x == 23 { n += 1; }
+  27    +1   +1   1 (peak)  if    if x == 24 { n += 1; }
+  28    +1   +1   1 (peak)  if    if x == 25 { n += 1; }
+  29    +1   +1   1 (peak)  if    if x == 26 { n += 1; }
+  30    +1   +1   1 (peak)  if    if x == 27 { n += 1; }
+  31    +1   +1   1 (peak)  if    if x == 28 { n += 1; }
+  32    +1   +1   1 (peak)  if    if x == 29 { n += 1; }
+  33    +1   +1   1 (peak)  if    if x == 30 { n += 1; }
+  34    +1   +1   1 (peak)  if    if x == 31 { n += 1; }
+  35    +1   +1   1 (peak)  if    if x == 32 { n += 1; }
+  36    +1   +1   1 (peak)  if    if x == 33 { n += 1; }
+  37    +1   +1   1 (peak)  if    if x == 34 { n += 1; }
+  38    +1   +1   1 (peak)  if    if x == 35 { n += 1; }
+  39    +1   +1   1 (peak)  if    if x == 36 { n += 1; }
+  40    +1   +1   1 (peak)  if    if x == 37 { n += 1; }
+  41    +1   +1   1 (peak)  if    if x == 38 { n += 1; }
+  42    +1   +1   1 (peak)  if    if x == 39 { n += 1; }
+  43    +1   +1   1 (peak)  if    if x == 40 { n += 1; }
+  44    +1   +1   1 (peak)  if    if x == 41 { n += 1; }
+  45    +1   +1   1 (peak)  if    if x == 42 { n += 1; }
+  46    +1   +1   1 (peak)  if    if x == 43 { n += 1; }
+  47    +1   +1   1 (peak)  if    if x == 44 { n += 1; }
+  48    +1   +1   1 (peak)  if    if x == 45 { n += 1; }
+  49    +1   +1   1 (peak)  if    if x == 46 { n += 1; }
+  50    +1   +1   1 (peak)  if    if x == 47 { n += 1; }
+  51    +1   +1   1 (peak)  if    if x == 48 { n += 1; }
+  52    +1   +1   1 (peak)  if    if x == 49 { n += 1; }
+  53    +1   +1   1 (peak)  if    if x == 50 { n += 1; }
+  54    +1   +1   1 (peak)  if    if x == 51 { n += 1; }
+  55    +1   +1   1 (peak)  if    if x == 52 { n += 1; }
+  56    +1   +1   1 (peak)  if    if x == 53 { n += 1; }
+  57    +1   +1   1 (peak)  if    if x == 54 { n += 1; }
+  58    +1   +1   1 (peak)  if    if x == 55 { n += 1; }
+  59    +1   +1   1 (peak)  if    if x == 56 { n += 1; }
+  60    +1   +1   1 (peak)  if    if x == 57 { n += 1; }
+  61    +1   +1   1 (peak)  if    if x == 58 { n += 1; }
+  62    +1   +1   1 (peak)  if    if x == 59 { n += 1; }
+  63    +1   +1   1 (peak)  if    if x == 60 { n += 1; }
+  64    +1   +1   1 (peak)  if    if x == 61 { n += 1; }
+  65    +1   +1   1 (peak)  if    if x == 62 { n += 1; }
+  66    +1   +1   1 (peak)  if    if x == 63 { n += 1; }
+  67    +1   +1   1 (peak)  if    if x == 64 { n += 1; }
+  68    +1   +1   1 (peak)  if    if x == 65 { n += 1; }
+  69    +1   +1   1 (peak)  if    if x == 66 { n += 1; }
+  70    +1   +1   1 (peak)  if    if x == 67 { n += 1; }
+  71    +1   +1   1 (peak)  if    if x == 68 { n += 1; }
+  72    +1   +1   1 (peak)  if    if x == 69 { n += 1; }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 74,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 74,
+        "avg_cognitive": 70.0,
+        "max_cognitive": 70,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 70,
+      "avg": 70.0,
+      "p50": "70",
+      "p95": "70",
+      "max": "70",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 71,
+      "avg": 71.0,
+      "p50": "71",
+      "p95": "71",
+      "max": "71",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1180591620717411303424",
+      "p95": "1180591620717411303424",
+      "max": "1180591620717411303424",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 74,
+      "avg": 74.0,
+      "p50": "74",
+      "p95": "74",
+      "max": "74",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "huge",
+      "file": "huge.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 74,
+      "lines": 74,
+      "cognitive": 70,
+      "cyclomatic": 71,
+      "nesting": 1,
+      "npath": "1180591620717411303424",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 1,
+    "files": 1,
+    "lines": 74,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 1,
+        "lines": 74,
+        "avg_cognitive": 70.0,
+        "max_cognitive": 70,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 70,
+      "avg": 70.0,
+      "p50": "70",
+      "p95": "70",
+      "max": "70",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 71,
+      "avg": 71.0,
+      "p50": "71",
+      "p95": "71",
+      "max": "71",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1180591620717411303424",
+      "p95": "1180591620717411303424",
+      "max": "1180591620717411303424",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 1,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 74,
+      "avg": 74.0,
+      "p50": "74",
+      "p95": "74",
+      "max": "74",
+      "worst_function": "huge",
+      "worst_file": "huge.rs",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "huge.rs",
+      "language": "rust",
+      "functions": 1,
+      "lines": 74,
+      "code_lines": 74,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 70,
+      "max_cognitive": 70,
+      "max_cyclomatic": 71,
+      "max_nesting": 1,
+      "max_npath": "1180591620717411303424",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  350 tokens  35 lines  (Rust)
+      | if x == 0 { n += 1; }
+      | if x == 1 { n += 1; }
+      | if x == 2 { n += 1; }
+      | ...
+      huge.rs:3-37  (huge)
+      huge.rs:38-72  (huge)
+[exit 0]

@@ -1,0 +1,294 @@
+$ bp explain a.zig
+<anonymous>  a.zig:5-9
+  cog 3 · cyc 3 · nest 2 · npath 3 · exits 2 · lines 5
+
+  line  cog       cyc  depth     role    source
+  6     +1        +1   1         for     for (items) |item| {
+  7     +2 (1+1)  +1   2 (peak)  if      if (item == 0) return;
+  7     -         -    2         return  if (item == 0) return;
+
+adds things  a.zig:1-3
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      if (add(1) != 1) return error.Bad;
+  2     -    -    1         return  if (add(1) != 1) return error.Bad;
+
+add  a.zig:11-13
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+
+add  a.zig:15-17
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+
+  line  cog  cyc  depth  role    source
+  16    -    -    0      return  return a;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 4,
+        "lines": 17,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 1.75,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.75,
+      "p50": "0",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "adds things",
+      "worst_file": "a.zig",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    }
+  },
+  "functions": [
+    {
+      "name": "<anonymous>",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 5,
+      "end_line": 9,
+      "lines": 5,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 2
+    },
+    {
+      "name": "adds things",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 1,
+      "end_line": 3,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "add",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 11,
+      "end_line": 13,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "add",
+      "file": "a.zig",
+      "language": "zig",
+      "line": 15,
+      "end_line": 17,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 4,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "zig",
+        "display_name": "Zig",
+        "files": 1,
+        "functions": 4,
+        "lines": 17,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.0,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 1.75,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.75,
+      "p50": "0",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    },
+    "exits": {
+      "total": 6,
+      "avg": 1.5,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "adds things",
+      "worst_file": "a.zig",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 14,
+      "avg": 3.5,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "<anonymous>",
+      "worst_file": "a.zig",
+      "worst_line": 5
+    }
+  },
+  "files": [
+    {
+      "path": "a.zig",
+      "language": "zig",
+      "functions": 4,
+      "lines": 17,
+      "code_lines": 14,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 4,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

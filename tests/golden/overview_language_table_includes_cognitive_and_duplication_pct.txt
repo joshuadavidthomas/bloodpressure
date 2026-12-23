@@ -1,0 +1,341 @@
+$ bp explain lib.rs
+dup_a  lib.rs:1-14
+  cog 3 · cyc 3 · nest 2 · npath 3 · exits 2 · lines 14
+
+  line  cog       cyc  depth     role    source
+  10    +1        +1   1         if      if step_six > 0 {
+  11    +2 (1+1)  +1   2 (peak)  if      if step_five > 0 { return step_six; }
+  11    -         -    2         return  if step_five > 0 { return step_six; }
+
+dup_b  lib.rs:15-25
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 11
+  (no control-flow contributors)
+[exit 0]
+
+$ bp explain tool.py
+simple  tool.py:1-4
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  2     +1   +1   1 (peak)  if      if x > 0:
+  3     -    -    1         return  return x
+  4     -    -    0         return  return 0
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 29,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 55.172413793103445
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 25,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 64.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "11",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "dup_a",
+      "file": "lib.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 14,
+      "lines": 14,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 2
+    },
+    {
+      "name": "simple",
+      "file": "tool.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 4,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "dup_b",
+      "file": "lib.rs",
+      "language": "rust",
+      "line": 15,
+      "end_line": 25,
+      "lines": 11,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 29,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 16,
+      "duplication_pct": 55.172413793103445
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 1,
+        "lines": 4,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 25,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 64.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "11",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "dup_a",
+      "worst_file": "lib.rs",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "lib.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 25,
+      "code_lines": 21,
+      "comment_lines": 0,
+      "blank_lines": 4,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 2
+    },
+    {
+      "path": "tool.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 4,
+      "code_lines": 4,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 16,
+    "duplication_pct": 55.172413793103445
+  },
+  "duplicates": [
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 65,
+      "lines": 8,
+      "duplicated_tokens": 65,
+      "occurrences": [
+        {
+          "file": "lib.rs",
+          "start_line": 1,
+          "end_line": 8,
+          "function": "dup_a"
+        },
+        {
+          "file": "lib.rs",
+          "start_line": 15,
+          "end_line": 22,
+          "function": "dup_b"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  65 tokens  8 lines  (Rust)
+      | let step_one = input.wrapping_add(11);
+      | let step_two = step_one.wrapping_mul(3);
+      | let step_three = step_two.wrapping_sub(7);
+      | ...
+      lib.rs:1-8  (dup_a)
+      lib.rs:15-22  (dup_b)
+[exit 0]

@@ -1,0 +1,262 @@
+$ bp explain orders.rs
+order_is_priority  orders.rs:1-7
+  cog 3 · cyc 5 · nest 0 · npath 1 · exits 1 · lines 7
+
+  line  cog  cyc  depth  role  source
+  3     +1   +1   0      &&    && order.region(3) == home(4)
+  4     -    +1   0      ||    || order.weight(5) < cap(6)
+  5     +1   +1   0      &&    && order.items(7) >= floor(8)
+  6     +1   +1   0      ||    || order.flags(9) != mask(10)
+
+check_shipment  orders.rs:11-19
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 9
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 19,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 19,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "1",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "7",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "check_shipment",
+      "worst_file": "orders.rs",
+      "worst_line": 11
+    }
+  },
+  "functions": [
+    {
+      "name": "order_is_priority",
+      "file": "orders.rs",
+      "language": "rust",
+      "line": 1,
+      "end_line": 7,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 5,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "check_shipment",
+      "file": "orders.rs",
+      "language": "rust",
+      "line": 11,
+      "end_line": 19,
+      "lines": 9,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 19,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 19,
+        "avg_cognitive": 1.5,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 3,
+      "avg": 1.5,
+      "p50": "0",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 6,
+      "avg": 3.0,
+      "p50": "1",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "order_is_priority",
+      "worst_file": "orders.rs",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "7",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "check_shipment",
+      "worst_file": "orders.rs",
+      "worst_line": 11
+    }
+  },
+  "files": [
+    {
+      "path": "orders.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 19,
+      "code_lines": 17,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 3,
+      "max_cognitive": 3,
+      "max_cyclomatic": 5,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  59 tokens  5 lines  (Rust)
+      | order.total(1) > limit(2)
+      |     && order.region(3) == home(4)
+      |     || order.weight(5) < cap(6)
+      | ...
+      orders.rs:2-6  (order_is_priority)
+      orders.rs:13-17  (check_shipment)
+[exit 0]

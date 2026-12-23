@@ -1,0 +1,17 @@
+---
+function formatPrice(cents: number, free: boolean): string {
+  if (free || cents <= 0) {
+    return "Free";
+  }
+  return `$${cents / 100}`;
+}
+---
+<div>{formatPrice(500, false)}</div>
+<script>
+function init(ready: boolean) {
+  if (ready) {
+    return 1;
+  }
+  return 0;
+}
+</script>

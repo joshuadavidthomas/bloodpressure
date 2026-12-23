@@ -1,0 +1,145 @@
+/// `bp hotspots`: complex files that change often.
+namespace bp
+
+priv const DEFAULT_WINDOW: str = "90d"
+priv const SCORE_FORMULA: str = "commits * max_cognitive"
+
+struct Hotspot { path: str, language: str, score: u64, commits: u64, functions: u64, lines: u64, total_cognitive: u64, max: Metrics }
+
+struct Hotspots { since: str, git_since: str, files: Vec<Hotspot>, skipped: Vec<SkippedPack> }
+
+/// Writes `30d`, `2w`, `6m`, and `1y` out for `git log --since`, which takes anything else as is.
+priv fn expand_window(window: str) -> str {
+    let n = window.len()
+    if n < 2 { return window.clone() }
+    let unit = match window.byte(n - 1) {
+        'd' | 'D' => "day"
+        'w' | 'W' => "week"
+        'm' | 'M' => "month"
+        'y' | 'Y' => "year"
+        _ => return window.clone()
+    }
+    let amount = try { whole(window[0..n - 1])? } catch { Refused { .. } => return window.clone() }
+    "$amount ${plural(amount, unit, "${unit}s")} ago"
+}
+
+pub fn run_hotspots(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    let paths = m.paths()
+    let config = m.config(paths)?
+    let options = m.scan_options(config)?
+    options.dupes = .None
+    let found = try { find_hotspots(paths, m.text("since") ?? DEFAULT_WINDOW, mut config.registry, options)? } catch { e => fail failed(e) }
+    let sort = m.text("sort") ?? "hotspot"
+    found.files.sort_by { a, b => a.cmp_desc(b, sort) }
+    let total = cut_rows(mut found.files, m.limit())
+    if m.given("json") { return Output { text: hotspots_json(found, total) } }
+    let page = Page { color: m.color().on() }
+    page.hotspots(found, total)
+    Output { text: page.text }
+}
+
+priv fn find_hotspots(paths: Vec<str>, since: str, mut r: Registry, options: ScanOptions) -> Hotspots
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error }
+{
+    let repo = find_repo(paths)?
+    let window: str = since.trim().clone()
+    if window.is_empty() { window = DEFAULT_WINDOW }
+    let git_since = expand_window(window)
+    let args: Vec<str> = ["log", "--format=format:", "--name-only", "-z", "--since=$git_since", "--"]
+    for path in repo.paths { args.push(path.clone()) }
+    let commits: Map<str, u64> = Map.new()
+    for path in split_nul(git(repo.root, args)?) { commits.insert(path.clone(), (commits.get_cloned(path) ?? 0) + 1) }
+
+    let report = scan(paths, mut r, options)?
+    let files: Vec<Hotspot> = []
+    for file in report.files {
+        let path = repo.relative(file.path) ?? file.path.clone()
+        let row = Hotspot {
+            commits: commits.get_cloned(path) ?? 0, path, language: file.language.clone(), score: 0
+            functions: file.functions.len(), lines: file.lines, total_cognitive: 0, max: no_metrics()
+        }
+        for f in file.functions {
+            row.total_cognitive += f.metrics.cognitive
+            row.max.raise(f.metrics)
+        }
+        row.score = row.commits * row.max.cognitive
+        files.push(row)
+    }
+    Hotspots { since: window, git_since, files, skipped: report.skipped }
+}
+
+priv fn Hotspot.cmp_desc(a: Hotspot, b: Hotspot, sort: str) -> Ordering {
+    let first = match sort {
+        "churn" => b.commits.cmp(a.commits)
+        "cognitive" => b.max.cognitive.cmp(a.max.cognitive)
+        "cyclomatic" => b.max.cyclomatic.cmp(a.max.cyclomatic)
+        "nesting" => b.max.nesting.cmp(a.max.nesting)
+        "lines" => b.lines.cmp(a.lines)
+        _ => b.score.cmp(a.score)
+    }
+    first.then(b.score.cmp(a.score))
+        .then(b.commits.cmp(a.commits))
+        .then(b.max.cognitive.cmp(a.max.cognitive))
+        .then(b.total_cognitive.cmp(a.total_cognitive))
+        .then(cmp_paths(a.path, b.path))
+}
+
+priv fn Page.hotspots(mut p: Page, h: Hotspots, total: u64) {
+    p.with_pack_hints(total, h.skipped, "files found in this directory") { mut p =>
+        if total == 0 {
+            p.put("No analyzed files found.\n")
+        } else {
+            p.heading("Hotspots (since ${h.since}, ${count(total)} ${plural(total, "file", "files")}, score = $SCORE_FORMULA)\n")
+            let table = p.sheet()
+            table.dim("  score\tcommits\tmax_cog\ttot_cog\tmax_nest\tlines\tfile\n")
+            for row in h.files {
+                table.cells([
+                    "  ${count(row.score)}", count(row.commits), count(row.max.cognitive), count(row.total_cognitive), count(row.max.nesting)
+                    count(row.lines), "${row.path}\n"
+                ])
+            }
+            p.table(table)
+            p.cut(h.files.len(), total, "files")
+        }
+    }
+}
+
+priv fn hotspots_json(h: Hotspots, total: u64) -> str {
+    let w = JsonWriter {}
+    w.object { mut w =>
+        w.number_field("schema_version", 1)
+        w.text_field("since", h.since)
+        w.text_field("git_since", h.git_since)
+        w.text_field("score_formula", SCORE_FORMULA)
+        w.number_field("files", total)
+        w.key("hotspots")
+        w.array { mut w =>
+            for row in h.files {
+                w.object { mut w =>
+                    w.text_field("path", row.path)
+                    w.text_field("language", row.language)
+                    w.number_field("hotspot_score", row.score)
+                    w.number_field("commits", row.commits)
+                    w.number_field("functions", row.functions)
+                    w.number_field("lines", row.lines)
+                    w.number_field("max_cognitive", row.max.cognitive)
+                    w.number_field("total_cognitive", row.total_cognitive)
+                    w.number_field("max_cyclomatic", row.max.cyclomatic)
+                    w.number_field("max_nesting", row.max.nesting)
+                }
+            }
+        }
+        w.skipped_field(h.skipped)
+    }
+    w.finish()
+}
+
+test "history windows are written out" {
+    assert expand_window("30d") == "30 days ago"
+    assert expand_window("1Y") == "1 year ago"
+    assert expand_window("2w") == "2 weeks ago"
+    assert expand_window("2025-01-01") == "2025-01-01"
+    assert expand_window("yesterday") == "yesterday"
+}

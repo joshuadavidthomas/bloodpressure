@@ -1,0 +1,319 @@
+$ bp explain Counter.razor
+Compute  Counter.razor:6-21
+  cog 5 · cyc 5 · nest 2 · npath 6 · exits 2 · lines 16
+
+  line  cog       cyc  depth     role    source
+  8     +1        +1   1         if      if (!active || n <= 0)
+  8     +1        +1   1         ||      if (!active || n <= 0)
+  10    -         -    1         return  return 0;
+  13    +1        +1   1         for     for (int i = 0; i < n; i++)
+  15    +2 (1+1)  +1   2 (peak)  if      if (i > 2)
+  20    -         -    0         return  return total;
+[exit 0]
+
+$ bp explain ui.templ
+Greeting  ui.templ:3-9
+  cog 3 · cyc 3 · nest 2 · npath 3 · exits 1 · lines 7
+
+  line  cog       cyc  depth     role  source
+  4     +1        +1   1         if    if show {
+  5     +2 (1+1)  +1   2 (peak)  for   for _, item := range items {
+
+emit  ui.templ:12-17
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 6
+
+  line  cog  cyc  depth     role    source
+  13    +1   +1   1 (peak)  if      if (flag) {
+  14    -    -    1         return  return 1;
+  16    -    -    0         return  return 0;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 1,
+        "lines": 22,
+        "avg_cognitive": 5.0,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "templ",
+        "display_name": "Templ",
+        "files": 1,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 9,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 3.3333333333333335,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "7",
+      "p95": "16",
+      "max": "16",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    }
+  },
+  "functions": [
+    {
+      "name": "Compute",
+      "file": "Counter.razor",
+      "language": "razor",
+      "line": 6,
+      "end_line": 21,
+      "lines": 16,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "6",
+      "exits": 2
+    },
+    {
+      "name": "Greeting",
+      "file": "ui.templ",
+      "language": "templ",
+      "line": 3,
+      "end_line": 9,
+      "lines": 7,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "emit",
+      "file": "ui.templ",
+      "language": "templ",
+      "line": 12,
+      "end_line": 17,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 2,
+    "lines": 40,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "razor",
+        "display_name": "Razor",
+        "files": 1,
+        "functions": 1,
+        "lines": 22,
+        "avg_cognitive": 5.0,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "templ",
+        "display_name": "Templ",
+        "files": 1,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 2.0,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 9,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 3.3333333333333335,
+      "p50": "3",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    },
+    "lines": {
+      "total": 29,
+      "avg": 9.666666666666666,
+      "p50": "7",
+      "p95": "16",
+      "max": "16",
+      "worst_function": "Compute",
+      "worst_file": "Counter.razor",
+      "worst_line": 6
+    }
+  },
+  "files": [
+    {
+      "path": "Counter.razor",
+      "language": "razor",
+      "functions": 1,
+      "lines": 22,
+      "code_lines": 20,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 5,
+      "max_cognitive": 5,
+      "max_cyclomatic": 5,
+      "max_nesting": 2,
+      "max_npath": "6",
+      "max_exits": 2
+    },
+    {
+      "path": "ui.templ",
+      "language": "templ",
+      "functions": 2,
+      "lines": 18,
+      "code_lines": 16,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 4,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 2,
+      "max_npath": "3",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

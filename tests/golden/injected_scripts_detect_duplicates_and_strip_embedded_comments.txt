@@ -1,0 +1,286 @@
+$ bp explain A.svelte
+scoreA  A.svelte:2-13
+  cog 5 · cyc 5 · nest 2 · npath 4 · exits 1 · lines 12
+
+  line  cog       cyc  depth     role     source
+  5     +1        +1   1         for      for (const item of items) {
+  6     +2 (1+1)  +1   2 (peak)  if       if (item > 0 && item < 100) {
+  6     +1        +1   2         &&       if (item > 0 && item < 100) {
+  8     +1        +1   2 (peak)  else if  } else if (item >= 100) {
+  12    -         -    0         return   return total;
+[exit 0]
+
+$ bp explain B.svelte
+scoreB  B.svelte:2-12
+  cog 5 · cyc 5 · nest 2 · npath 4 · exits 1 · lines 11
+
+  line  cog       cyc  depth     role     source
+  4     +1        +1   1         for      for (const val of values) {
+  5     +2 (1+1)  +1   2 (peak)  if       if (val > 0 && val < 100) {
+  5     +1        +1   2         &&       if (val > 0 && val < 100) {
+  7     +1        +1   2 (peak)  else if  } else if (val >= 100) {
+  11    -         -    0         return   return sum;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 27,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "svelte",
+        "display_name": "Svelte",
+        "files": 2,
+        "functions": 2,
+        "lines": 27,
+        "avg_cognitive": 5.0,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "5",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "5",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 23,
+      "avg": 11.5,
+      "p50": "11",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "scoreA",
+      "file": "A.svelte",
+      "language": "svelte",
+      "line": 2,
+      "end_line": 13,
+      "lines": 12,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "scoreB",
+      "file": "B.svelte",
+      "language": "svelte",
+      "line": 2,
+      "end_line": 12,
+      "lines": 11,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "4",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 27,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "svelte",
+        "display_name": "Svelte",
+        "files": 2,
+        "functions": 2,
+        "lines": 27,
+        "avg_cognitive": 5.0,
+        "max_cognitive": 5,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "5",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 10,
+      "avg": 5.0,
+      "p50": "5",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 23,
+      "avg": 11.5,
+      "p50": "11",
+      "p95": "12",
+      "max": "12",
+      "worst_function": "scoreA",
+      "worst_file": "A.svelte",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "A.svelte",
+      "language": "svelte",
+      "functions": 1,
+      "lines": 14,
+      "code_lines": 13,
+      "comment_lines": 1,
+      "blank_lines": 0,
+      "total_cognitive": 5,
+      "max_cognitive": 5,
+      "max_cyclomatic": 5,
+      "max_nesting": 2,
+      "max_npath": "4",
+      "max_exits": 1
+    },
+    {
+      "path": "B.svelte",
+      "language": "svelte",
+      "functions": 1,
+      "lines": 13,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 5,
+      "max_cognitive": 5,
+      "max_cyclomatic": 5,
+      "max_nesting": 2,
+      "max_npath": "4",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  74 tokens  14 lines  (Svelte)
+      | <script lang="ts">
+      | function scoreA(items: number[]): number {
+      |   // comment only in A
+      | ...
+      A.svelte:1-14
+      B.svelte:1-13
+[exit 0]

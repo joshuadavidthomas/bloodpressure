@@ -1,0 +1,609 @@
+$ bp explain g.baml
+guarded  g.baml:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role   source
+  3     +1   -    1 (peak)  match  match (n) {
+  4     -    +1   1         arm    0 => 0,
+  5     -    +1   1         arm    _ if n > 0 => 1,
+
+plain  g.baml:10-15
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 6
+
+  line  cog  cyc  depth     role   source
+  11    +1   -    1 (peak)  match  match (n) {
+  12    -    +1   1         arm    0 => 0,
+[exit 0]
+
+$ bp explain g.rs
+guarded  g.rs:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role   source
+  3     +1   -    1 (peak)  match  match n {
+  4     -    +1   1         arm    0 => 0,
+  5     -    +1   1         arm    _ if n > 0 => 1,
+
+plain  g.rs:10-15
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 6
+
+  line  cog  cyc  depth     role   source
+  11    +1   -    1 (peak)  match  match n {
+  12    -    +1   1         arm    0 => 0,
+[exit 0]
+
+$ bp explain g.scala
+guarded  g.scala:3-7
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 5
+
+  line  cog  cyc  depth     role   source
+  3     +1   -    1 (peak)  match  def guarded(n: Int): Int = n match {
+  4     -    +1   1         case   case 0 => 0
+  5     -    +1   1         case   case _ if n > 0 => 1
+
+plain  g.scala:9-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role   source
+  9     +1   -    1 (peak)  match  def plain(n: Int): Int = n match {
+  10    -    +1   1         case   case 0 => 0
+[exit 0]
+
+$ bp explain gi.scala
+guarded  gi.scala:3-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 6
+
+  line  cog  cyc  depth     role   source
+  3     +1   -    1 (peak)  match  def guarded(n: Int): Int = n match
+  4     -    +1   1         case   case 0 => 0
+  5     -    +1   1         case   case _ if n > 0 => 1
+
+plain  gi.scala:8-11
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role   source
+  8     +1   -    1 (peak)  match  def plain(n: Int): Int = n match
+  9     -    +1   1         case   case 0 => 0
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 4,
+    "lines": 53,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "baml",
+        "display_name": "BAML",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "scala",
+        "display_name": "Scala",
+        "files": 2,
+        "functions": 4,
+        "lines": 23,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 20,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 45,
+      "avg": 5.625,
+      "p50": "6",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "guarded",
+      "file": "g.baml",
+      "language": "baml",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "g.baml",
+      "language": "baml",
+      "line": 10,
+      "end_line": 15,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "g.rs",
+      "language": "rust",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "g.rs",
+      "language": "rust",
+      "line": 10,
+      "end_line": 15,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "g.scala",
+      "language": "scala",
+      "line": 3,
+      "end_line": 7,
+      "lines": 5,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "g.scala",
+      "language": "scala",
+      "line": 9,
+      "end_line": 12,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "gi.scala",
+      "language": "scala",
+      "line": 3,
+      "end_line": 8,
+      "lines": 6,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "plain",
+      "file": "gi.scala",
+      "language": "scala",
+      "line": 8,
+      "end_line": 11,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 8,
+    "files": 4,
+    "lines": 53,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "baml",
+        "display_name": "BAML",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "rust",
+        "display_name": "Rust",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "scala",
+        "display_name": "Scala",
+        "files": 2,
+        "functions": 4,
+        "lines": 23,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 20,
+      "avg": 2.5,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 45,
+      "avg": 5.625,
+      "p50": "6",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "guarded",
+      "worst_file": "g.baml",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "g.baml",
+      "language": "baml",
+      "functions": 2,
+      "lines": 15,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "g.rs",
+      "language": "rust",
+      "functions": 2,
+      "lines": 15,
+      "code_lines": 13,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "g.scala",
+      "language": "scala",
+      "functions": 2,
+      "lines": 13,
+      "code_lines": 11,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    },
+    {
+      "path": "gi.scala",
+      "language": "scala",
+      "functions": 2,
+      "lines": 10,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 4,
+  "duplication": {
+    "clusters": 5,
+    "duplicated_lines": 30,
+    "duplication_pct": 56.60377358490566
+  },
+  "duplicates": [
+    {
+      "language": "baml",
+      "language_display": "BAML",
+      "tokens": 18,
+      "lines": 4,
+      "duplicated_tokens": 18,
+      "occurrences": [
+        {
+          "file": "g.baml",
+          "start_line": 2,
+          "end_line": 5,
+          "function": "guarded"
+        },
+        {
+          "file": "g.baml",
+          "start_line": 10,
+          "end_line": 13,
+          "function": "plain"
+        }
+      ]
+    },
+    {
+      "language": "scala",
+      "language_display": "Scala",
+      "tokens": 17,
+      "lines": 3,
+      "duplicated_tokens": 17,
+      "occurrences": [
+        {
+          "file": "g.scala",
+          "start_line": 3,
+          "end_line": 5,
+          "function": "guarded"
+        },
+        {
+          "file": "g.scala",
+          "start_line": 9,
+          "end_line": 11,
+          "function": "plain"
+        }
+      ]
+    },
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 16,
+      "lines": 4,
+      "duplicated_tokens": 16,
+      "occurrences": [
+        {
+          "file": "g.rs",
+          "start_line": 2,
+          "end_line": 5,
+          "function": "guarded"
+        },
+        {
+          "file": "g.rs",
+          "start_line": 10,
+          "end_line": 13,
+          "function": "plain"
+        }
+      ]
+    },
+    {
+      "language": "scala",
+      "language_display": "Scala",
+      "tokens": 16,
+      "lines": 3,
+      "duplicated_tokens": 16,
+      "occurrences": [
+        {
+          "file": "g.scala",
+          "start_line": 4,
+          "end_line": 6,
+          "function": "guarded"
+        },
+        {
+          "file": "gi.scala",
+          "start_line": 4,
+          "end_line": 6,
+          "function": "guarded"
+        }
+      ]
+    },
+    {
+      "language": "scala",
+      "language_display": "Scala",
+      "tokens": 16,
+      "lines": 3,
+      "duplicated_tokens": 16,
+      "occurrences": [
+        {
+          "file": "gi.scala",
+          "start_line": 3,
+          "end_line": 5,
+          "function": "guarded"
+        },
+        {
+          "file": "gi.scala",
+          "start_line": 8,
+          "end_line": 10,
+          "function": "plain"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  18 tokens  4 lines  (BAML)
+      | match (n) {
+      |   0 => 0,
+      |   _ if n > 0 => 1,
+      g.baml:2-5  (guarded)
+      g.baml:10-13  (plain)
+
+  2x  17 tokens  3 lines  (Scala)
+      | case 0 => 0
+      | case _ if n > 0 => 1
+      g.scala:3-5  (guarded)
+      g.scala:9-11  (plain)
+
+  2x  16 tokens  4 lines  (Rust)
+      | match n {
+      |     0 => 0,
+      |     _ if n > 0 => 1,
+      g.rs:2-5  (guarded)
+      g.rs:10-13  (plain)
+
+  2x  16 tokens  3 lines  (Scala)
+      | case 0 => 0
+      | case _ if n > 0 => 1
+      | case _ => 2
+      g.scala:4-6  (guarded)
+      gi.scala:4-6  (guarded)
+
+  2x  16 tokens  3 lines  (Scala)
+      | case 0 => 0
+      | case _ if n > 0 => 1
+      gi.scala:3-5  (guarded)
+      gi.scala:8-10  (plain)
+[exit 0]

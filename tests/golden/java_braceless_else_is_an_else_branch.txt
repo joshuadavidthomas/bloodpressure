@@ -1,0 +1,288 @@
+$ bp explain A.java
+chain  A.java:8-11
+  cog 3 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role     source
+  9     +1   +1   1 (peak)  if       if (x > 0) foo(); else if (x < 0) bar(); else baz();
+  9     +1   +1   1 (peak)  else if  if (x > 0) foo(); else if (x < 0) bar(); else baz();
+  9     +1   -    1         else     if (x > 0) foo(); else if (x < 0) bar(); else baz();
+  10    -    -    0         return   return 0;
+
+braceless  A.java:3-6
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 4
+
+  line  cog  cyc  depth     role    source
+  4     +1   +1   1 (peak)  if      if (x > 0) foo(); else bar();
+  4     +1   -    1         else    if (x > 0) foo(); else bar();
+  5     -    -    0         return  return 0;
+
+elseExit  A.java:13-16
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      if (x > 0) foo(); else return 1;
+  14    +1   -    1         else    if (x > 0) foo(); else return 1;
+  14    -    -    1         return  if (x > 0) foo(); else return 1;
+  15    -    -    0         return  return 0;
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 3,
+        "lines": 17,
+        "avg_cognitive": 2.3333333333333335,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "braceless",
+      "worst_file": "A.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "elseExit",
+      "worst_file": "A.java",
+      "worst_line": 13
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "braceless",
+      "worst_file": "A.java",
+      "worst_line": 3
+    }
+  },
+  "functions": [
+    {
+      "name": "chain",
+      "file": "A.java",
+      "language": "java",
+      "line": 8,
+      "end_line": 11,
+      "lines": 4,
+      "cognitive": 3,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "braceless",
+      "file": "A.java",
+      "language": "java",
+      "line": 3,
+      "end_line": 6,
+      "lines": 4,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "elseExit",
+      "file": "A.java",
+      "language": "java",
+      "line": 13,
+      "end_line": 16,
+      "lines": 4,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 17,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "java",
+        "display_name": "Java",
+        "files": 1,
+        "functions": 3,
+        "lines": 17,
+        "avg_cognitive": 2.3333333333333335,
+        "max_cognitive": 3,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "braceless",
+      "worst_file": "A.java",
+      "worst_line": 3
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain",
+      "worst_file": "A.java",
+      "worst_line": 8
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "elseExit",
+      "worst_file": "A.java",
+      "worst_line": 13
+    },
+    "lines": {
+      "total": 12,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "braceless",
+      "worst_file": "A.java",
+      "worst_line": 3
+    }
+  },
+  "files": [
+    {
+      "path": "A.java",
+      "language": "java",
+      "functions": 3,
+      "lines": 17,
+      "code_lines": 14,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 7,
+      "max_cognitive": 3,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  33 tokens  6 lines  (Java)
+      |     return 0;
+      | }
+      | int chain(int x) {
+      | ...
+      A.java:4-9  (braceless)
+      A.java:9-14  (chain)
+[exit 0]

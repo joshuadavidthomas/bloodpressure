@@ -1,0 +1,16 @@
+[pack]
+name = "java"
+version = "0.1.0"
+format = 1
+description = "Java complexity metrics"
+
+[languages.java]
+name = "Java"
+extensions = ["java"]
+aliases = []
+query = "java.scm"
+symbol = "tree_sitter_java"
+
+[languages.java.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-java"
+rev = "v0.23.5"

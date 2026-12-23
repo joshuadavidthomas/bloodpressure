@@ -1,0 +1,536 @@
+$ bp explain d.gdshader
+label  d.gdshader:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch (n) {
+  4     -    +1   1         case    case 0: return 0;
+  4     -    -    1         return  case 0: return 0;
+  5     -    +1   1         case    case 1: return 1;
+  5     -    -    1         return  case 1: return 1;
+  6     -    -    1         return  default: return 2;
+[exit 0]
+
+$ bp explain d.glsl
+label  d.glsl:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch (n) {
+  4     -    +1   1         case    case 0: return 0;
+  4     -    -    1         return  case 0: return 0;
+  5     -    +1   1         case    case 1: return 1;
+  5     -    -    1         return  case 1: return 1;
+  6     -    -    1         return  default: return 2;
+[exit 0]
+
+$ bp explain d.hlsl
+label  d.hlsl:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch (n) {
+  4     -    +1   1         case    case 0: return 0;
+  4     -    -    1         return  case 0: return 0;
+  5     -    +1   1         case    case 1: return 1;
+  5     -    -    1         return  case 1: return 1;
+  6     -    -    1         return  default: return 2;
+[exit 0]
+
+$ bp explain d.slang
+label  d.slang:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch (n) {
+  4     -    +1   1         case    case 0: return 0;
+  4     -    -    1         return  case 0: return 0;
+  5     -    +1   1         case    case 1: return 1;
+  5     -    -    1         return  case 1: return 1;
+  6     -    -    1         return  default: return 2;
+[exit 0]
+
+$ bp explain d.wgsl
+label  d.wgsl:2-8
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  3     +1   -    1 (peak)  switch  switch n {
+  4     -    +1   1         case    case 0u: { return 0u; }
+  4     -    -    1         return  case 0u: { return 0u; }
+  5     -    +1   1         case    case 1u: { return 1u; }
+  5     -    -    1         return  case 1u: { return 1u; }
+  6     -    -    1         return  default: { return 2u; }
+
+case_default  d.wgsl:10-16
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 4 · lines 7
+
+  line  cog  cyc  depth     role    source
+  11    +1   -    1 (peak)  switch  switch n {
+  12    -    +1   1         case    case 0u: { return 0u; }
+  12    -    -    1         return  case 0u: { return 0u; }
+  13    -    +1   1         case    case 1u: { return 1u; }
+  13    -    -    1         return  case 1u: { return 1u; }
+  14    -    -    1         return  case default: { return 2u; }
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 5,
+    "lines": 48,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "glsl",
+        "display_name": "GLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 2,
+        "lines": 16,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 24,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 42,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    }
+  },
+  "functions": [
+    {
+      "name": "label",
+      "file": "d.gdshader",
+      "language": "gdshader",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.glsl",
+      "language": "glsl",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.hlsl",
+      "language": "hlsl",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.slang",
+      "language": "slang",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "label",
+      "file": "d.wgsl",
+      "language": "wgsl",
+      "line": 2,
+      "end_line": 8,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    },
+    {
+      "name": "case_default",
+      "file": "d.wgsl",
+      "language": "wgsl",
+      "line": 10,
+      "end_line": 16,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 6,
+    "files": 5,
+    "lines": 48,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "gdshader",
+        "display_name": "GDShader",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "glsl",
+        "display_name": "GLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "hlsl",
+        "display_name": "HLSL",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "slang",
+        "display_name": "Slang",
+        "files": 1,
+        "functions": 1,
+        "lines": 8,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      },
+      {
+        "language": "wgsl",
+        "display_name": "WGSL",
+        "files": 1,
+        "functions": 2,
+        "lines": 16,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 6,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "cyclomatic": {
+      "total": 18,
+      "avg": 3.0,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "exits": {
+      "total": 24,
+      "avg": 4.0,
+      "p50": "4",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 42,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "label",
+      "worst_file": "d.gdshader",
+      "worst_line": 2
+    }
+  },
+  "files": [
+    {
+      "path": "d.wgsl",
+      "language": "wgsl",
+      "functions": 2,
+      "lines": 16,
+      "code_lines": 14,
+      "comment_lines": 0,
+      "blank_lines": 2,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.gdshader",
+      "language": "gdshader",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.glsl",
+      "language": "glsl",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.hlsl",
+      "language": "hlsl",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    },
+    {
+      "path": "d.slang",
+      "language": "slang",
+      "functions": 1,
+      "lines": 8,
+      "code_lines": 7,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "3",
+      "max_exits": 4
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 5,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 8,
+    "duplication_pct": 16.666666666666668
+  },
+  "duplicates": [
+    {
+      "language": "wgsl",
+      "language_display": "WGSL",
+      "tokens": 27,
+      "lines": 4,
+      "duplicated_tokens": 27,
+      "occurrences": [
+        {
+          "file": "d.wgsl",
+          "start_line": 2,
+          "end_line": 5,
+          "function": "label"
+        },
+        {
+          "file": "d.wgsl",
+          "start_line": 10,
+          "end_line": 13,
+          "function": "case_default"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  27 tokens  4 lines  (WGSL)
+      | switch n {
+      |     case 0u: { return 0u; }
+      |     case 1u: { return 1u; }
+      d.wgsl:2-5  (label)
+      d.wgsl:10-13  (case_default)
+[exit 0]

@@ -1,0 +1,134 @@
+/// Who installed this `bp`: a tool that must also update it, or nobody that shows.
+namespace bp
+
+/// A message for `bp self update` to show in place of updating, for a package whose own tool
+/// updates `bp`. Packagers set it before they build.
+const PACKAGER_MESSAGE: str = ""
+
+/// A tool that updates this `bp`, and how to have it do so.
+pub struct Manager {
+    name: str
+    instruction: str
+    /// The packager's message stands by itself, with no word of which release is the latest.
+    packager: bool = false
+}
+
+/// How to update a managed `bp` and its packs, after `lead`, such as `bp at /usr/bin/bp is managed
+/// by mise`. Has no final period.
+pub fn Manager.advice(m: Manager, lead: str) -> str {
+    if m.packager { return "$lead: ${m.instruction}\nThen run `bp lang update`" }
+    "$lead, so ${m.instruction}, then run `bp lang update`"
+}
+
+/// The tool that manages `executable`, a path without links. mise goes before cargo because it can
+/// use cargo to install into its own directories.
+pub fn find_manager(executable: str) -> Option<Manager> needs { std.sys.Fs, std.sys.Env } {
+    let message = PACKAGER_MESSAGE.trim()
+    if !message.is_empty() { return .Some(Manager { name: "its packager", instruction: message.clone(), packager: true }) }
+    let above = parent(executable)
+    while above is .Some(dir) {
+        if mise_tool(dir) is .Some(instruction) { return .Some(Manager { name: "mise", instruction }) }
+        above = parent(dir)
+    }
+    cargo_manager(executable, default_cargo_root())
+}
+
+/// What a tool recorded about an install.
+priv enum Record { Absent, Unreadable, Read { table: TomlTable } }
+
+priv fn read_record(path: str) -> Record needs { std.sys.Fs } {
+    let text = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind: .NotFound | .NotDir, .. } => return .Absent
+        std.sys.IoError { .. } => return .Unreadable
+        std.Malformed { .. } => return .Unreadable
+    }
+    try { .Read { table: parse_toml(text, path)? } } catch { Error { .. } => .Unreadable }
+}
+
+/// How to update what mise installed in `dir`, if one of its markers is there.
+/// See <https://mise.jdx.dev/dev-tools/self-updating-tools.html>.
+priv fn mise_tool(dir: str) -> Option<str> needs { std.sys.Fs } {
+    for (marker, key) in [(".mise.backend.toml", "short"), (".mise-install.toml", "requested_as")] {
+        let tool: Option<str> = match read_record(join(dir, marker)) {
+            .Absent => continue
+            .Unreadable => .None
+            .Read { table } => try { table.text(key)? } catch { Error { .. } => .None }
+        }
+        if tool is .Some(name) && !name.trim().is_empty() { return .Some("update it with `mise upgrade --global $name`") }
+        return .Some("update it with `mise upgrade --global` and the name mise knows it by")
+    }
+    .None
+}
+
+priv const CRATE_NAME: str = "backpressure"
+
+/// The cargo install that `executable` belongs to: it is in `<root>/bin`, and cargo's records in
+/// `<root>` list it or can't be read.
+priv fn cargo_manager(executable: str, default_root: Option<str>) -> Option<Manager> needs { std.sys.Fs } {
+    let bin = parent(executable) ?? return .None
+    if file_name(bin) != "bin" { return .None }
+    let root: str = (parent(bin) ?? return .None).to_owned()
+    let source = match read_record(join(root, ".crates.toml")) {
+        .Absent => return .None
+        .Unreadable => ""
+        .Read { table } => try { cargo_source(table, file_name(executable))? ?? return .None } catch { Error { .. } => "" }
+    }
+    let instruction = match source {
+        "" => "update it with cargo the way you installed it (its install records could not be read)"
+        "registry+https://github.com/rust-lang/crates.io-index" | "sparse+https://index.crates.io/" => {
+            let elsewhere = if default_root is .Some(path) && path == root { "" } else { " --root ${shell_quoted(root)}" }
+            "update it with `cargo install $CRATE_NAME$elsewhere`"
+        }
+        _ => "update it by rerunning the `cargo install` command that installed it"
+    }
+    .Some(Manager { name: "cargo", instruction })
+}
+
+/// Where cargo got `binary`, if it installed it from our crate. Its records name each package as
+/// `name version (source)`.
+priv fn cargo_source(records: TomlTable, binary: str) -> Option<str> fails { Error } {
+    let packages = records.table("v1")? ?? fail records.missing("v1")
+    for id in packages.keys() {
+        if !id.starts_with("$CRATE_NAME ") || !(packages.texts(id)? ?? []).contains(binary) { continue }
+        let open = find_text(id, "(") ?? return .Some("unknown")
+        return .Some(id[open + 1..id.len()].clone().replace(")", ""))
+    }
+    .None
+}
+
+/// The root that `cargo install` uses without `--root`.
+priv fn default_cargo_root() -> Option<str> needs { std.sys.Fs, std.sys.Env } {
+    for name in ["CARGO_INSTALL_ROOT", "CARGO_HOME"] {
+        if std.sys.Env.var_non_empty(name) is .Some(root) { return .Some(canonical(root)) }
+    }
+    let home = std.sys.Env.var_non_empty("HOME") ?? return .None
+    .Some(canonical(join(home, ".cargo")))
+}
+
+priv fn shell_quoted(path: str) -> str {
+    if path.contains(" ") || path.contains("\t") { "\"$path\"" } else { path.clone() }
+}
+
+test "finds who manages an executable" {
+    provide { std.sys.Host } {
+        let base = canonical(make_scratch(std.sys.temp_dir_for(std.path.host_flavor()), "bp-test-")?)
+        defer discard(base)
+        let exe = join(base, "bin/bp")
+        assert cargo_manager(exe, .None) is .None
+
+        let records = join(base, ".crates.toml")
+        write_file(records, "[v1]\n\"backpressure 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"bp\"]\n")?
+        assert cargo_manager(exe, .Some(base.clone())) is .Some(m) && m.instruction == "update it with `cargo install backpressure`"
+        assert cargo_manager(exe, .None) is .Some(m) && m.instruction == "update it with `cargo install backpressure --root $base`"
+        write_file(records, "[v1]\n\"backpressure 0.3.0 (git+https://example.com/x)\" = [\"bp\"]\n")?
+        assert cargo_manager(exe, .None) is .Some(m) && m.instruction.starts_with("update it by rerunning")
+        write_file(records, "[v1]\n\"other 0.3.0 (git+https://example.com/x)\" = [\"bp\"]\n")?
+        assert cargo_manager(exe, .None) is .None
+        write_file(records, "not toml")?
+        assert cargo_manager(exe, .None) is .Some(m) && m.instruction.ends_with("(its install records could not be read)")
+
+        assert mise_tool(base) is .None
+        write_file(join(base, ".mise.backend.toml"), "short = \"github:a/b\"\n")?
+        assert find_manager(exe) is .Some(m) && m.advice("it is old") == "it is old, so update it with `mise upgrade --global github:a/b`, then run `bp lang update`"
+    }
+}

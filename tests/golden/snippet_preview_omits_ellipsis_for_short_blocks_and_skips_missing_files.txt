@@ -1,0 +1,280 @@
+$ bp explain virtual.py
+one  virtual.py:1-7
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 7
+  (no control-flow contributors)
+
+two  virtual.py:9-15
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 7
+
+  line  cog  cyc  depth  role    source
+  15    -    -    0      return  return gamma
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 15,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 8,
+      "duplication_pct": 53.333333333333336
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 53.333333333333336
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 14,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "one",
+      "file": "virtual.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 7,
+      "lines": 7,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "two",
+      "file": "virtual.py",
+      "language": "python",
+      "line": 9,
+      "end_line": 15,
+      "lines": 7,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 15,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 8,
+      "duplication_pct": 53.333333333333336
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 15,
+        "avg_cognitive": 0.0,
+        "max_cognitive": 0,
+        "duplication_pct": 53.333333333333336
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": "0",
+      "p95": "0",
+      "max": "0",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 14,
+      "avg": 7.0,
+      "p50": "7",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "one",
+      "worst_file": "virtual.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "virtual.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 15,
+      "code_lines": 12,
+      "comment_lines": 0,
+      "blank_lines": 3,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 1,
+      "max_nesting": 0,
+      "max_npath": "1",
+      "max_exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 8,
+    "duplication_pct": 53.333333333333336
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 50,
+      "lines": 4,
+      "duplicated_tokens": 50,
+      "occurrences": [
+        {
+          "file": "virtual.py",
+          "start_line": 3,
+          "end_line": 6,
+          "function": "one"
+        },
+        {
+          "file": "virtual.py",
+          "start_line": 11,
+          "end_line": 14,
+          "function": "two"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  50 tokens  4 lines  (Python)
+      | alpha = compute_primary(req.user, cfg.env, cfg.region, cfg.timeout)
+      | beta = compute_secondary(alpha, req.headers, cfg.retries, cfg.strict)
+      | gamma = finalize_response(alpha, beta, req.trace_id)
+      virtual.py:3-6  (one)
+      virtual.py:11-14  (two)
+[exit 0]

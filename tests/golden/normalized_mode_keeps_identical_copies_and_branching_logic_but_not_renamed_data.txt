@@ -1,0 +1,291 @@
+$ bp explain mixed.py
+fetch_customer  mixed.py:29-36
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  34    +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  36    -    -    0         return  return load_customer(client_id)
+
+fetch_invoice  mixed.py:46-53
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 8
+
+  line  cog  cyc  depth     role    source
+  51    +1   +1   1 (peak)  if      tenant_key=str(tenant_key) if tenant_key else None,
+  53    -    -    0         return  return load_invoice(tenant_key)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 72,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 12,
+      "duplication_pct": 16.666666666666668
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 72,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 16.666666666666668
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    }
+  },
+  "functions": [
+    {
+      "name": "fetch_customer",
+      "file": "mixed.py",
+      "language": "python",
+      "line": 29,
+      "end_line": 36,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "fetch_invoice",
+      "file": "mixed.py",
+      "language": "python",
+      "line": 46,
+      "end_line": 53,
+      "lines": 8,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 1,
+    "lines": 72,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 12,
+      "duplication_pct": 16.666666666666668
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 2,
+        "lines": 72,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 16.666666666666668
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    },
+    "lines": {
+      "total": 16,
+      "avg": 8.0,
+      "p50": "8",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "fetch_customer",
+      "worst_file": "mixed.py",
+      "worst_line": 29
+    }
+  },
+  "files": [
+    {
+      "path": "mixed.py",
+      "language": "python",
+      "functions": 2,
+      "lines": 72,
+      "code_lines": 64,
+      "comment_lines": 0,
+      "blank_lines": 8,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 12,
+    "duplication_pct": 16.666666666666668
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 91,
+      "lines": 6,
+      "duplicated_tokens": 91,
+      "occurrences": [
+        {
+          "file": "mixed.py",
+          "start_line": 22,
+          "end_line": 27
+        },
+        {
+          "file": "mixed.py",
+          "start_line": 55,
+          "end_line": 60
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  91 tokens  6 lines  (Python)
+      | ("LEFTPADDING", (0, 0), (-1, -1), 0),
+      | ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+      | ("TOPPADDING", (0, 0), (-1, -1), 0),
+      | ...
+      mixed.py:22-27
+      mixed.py:55-60
+
+  2x  59 tokens  8 lines  (Python)
+      | def fetch_customer(request):
+      |     user_profile = getattr(request.user, 'profile', None)
+      |     client_id = getattr(user_profile, 'client_id', None)
+      | ...
+      mixed.py:29-36  (fetch_customer)
+      mixed.py:46-53  (fetch_invoice)
+[exit 0]

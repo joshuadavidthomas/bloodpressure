@@ -1,0 +1,3 @@
+function f(x: boolean) {
+  return x ? 1 : 2;
+}

@@ -1,0 +1,41 @@
+---
+const title = 1;
+---
+<script type=application/json>
+function notRealJs() { if (a && b) { return 1; } }
+</script>
+<script type=text/x-template>
+function notRealEither() { return 1; }
+</script>
+<script type=module>
+function moduleFn(open) {
+  if (open) {
+    return 1;
+  }
+  return 0;
+}
+</script>
+<script lang=ts>
+function typed<T>(flag: T): number {
+  if (flag) {
+    return 1;
+  }
+  return 0;
+}
+</script>
+<script type=text/javascript>
+function legacy(open) {
+  if (open) {
+    return 1;
+  }
+  return 0;
+}
+</script>
+<script type=application/ecmascript>
+function ecma(open) {
+  if (open) {
+    return 1;
+  }
+  return 0;
+}
+</script>

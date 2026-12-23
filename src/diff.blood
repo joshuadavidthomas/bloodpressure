@@ -1,0 +1,579 @@
+/// `bp diff`: what a change does to complexity, and the duplicates it brings in.
+namespace bp
+
+@derive(Copy)
+priv enum ChangeKind { Added, Modified, Deleted }
+
+/// A changed file, by its path in the repository.
+priv struct ChangedFile { path: str, kind: ChangeKind, lang: u64 }
+
+/// What to compare: the files at `before` with those at `after`, or with the working tree.
+priv struct Comparison { base: str, before: str, after: Option<str>, merge_base: bool, label: str }
+
+/// A function's values before and after: added when it has no `before`, removed when no `after`.
+pub struct FunctionDiff { name: str, file: str, language: str, before: Option<FunctionMetrics>, after: Option<FunctionMetrics> }
+
+pub struct DiffReport {
+    comparison: Comparison
+    root: str
+    files_compared: u64
+    /// Compared files with functions that differ.
+    files_changed: u64
+    functions: Vec<FunctionDiff>
+    duplicates: Vec<Cluster>
+    skipped: Vec<SkippedPack>
+}
+
+pub fn run_diff(m: Matches) -> Output
+    needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Failure }
+{
+    let paths = m.paths()
+    let config = m.config(paths)?
+    let options = m.scan_options(config)?
+    let report = try { diff(paths, m.text("REF") ?? "HEAD", mut config.registry, options)? } catch { e => fail failed(e) }
+    let sort = m.metric()
+    report.functions.sort_by { a, b => a.cmp_desc(b, sort) }
+    if m.given("json") { return Output { text: diff_json(report, m.number("top")) } }
+    let page = Page { color: m.color().on() }
+    page.diff(report, m.number("top"), m.given("snippet"))
+    Output { text: page.text }
+}
+
+priv fn diff(paths: Vec<str>, spec: str, mut r: Registry, o: ScanOptions) -> DiffReport
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error }
+{
+    let repo = find_repo(paths)?
+    let c = compare(repo, spec)?
+    let kinds = c.changes(repo)?
+    let filter = PathFilter.new(repo, o)?
+    let skipped = SkippedPacks {}
+    let changed: Vec<ChangedFile> = []
+    for (path, kind) in move kinds {
+        if !filter.allows(path, o) { continue }
+        if r.for_path(path) is .Some(lang) {
+            if o.allows(lang) { changed.push(ChangedFile { path: move path, kind, lang }) }
+        } else if o.languages.is_empty() {
+            skipped.note(path)
+        }
+    }
+
+    let wanted = Wanted { tokens: if o.dupes is .Some(d) { .Some(d.normalization) } else { .None } }
+    let old: Vec<RepoFile> = [RepoFile { path: f.path.clone(), lang: f.lang } for f in changed if !(f.kind is .Added)]
+    let new: Vec<RepoFile> = [RepoFile { path: f.path.clone(), lang: f.lang } for f in changed if !(f.kind is .Deleted)]
+    let before = measure_all(mut r, repo.sources(old, .Some(c.before.clone()))?, wanted, o.threads, .None)?
+    let after = measure_all(mut r, repo.sources(new, c.after)?, wanted, o.threads, .None)?
+
+    let functions: Vec<FunctionDiff> = []
+    let files_changed = 0u64
+    for f in changed {
+        let count = functions.len()
+        diff_functions(functions_of(before, f.path), functions_of(after, f.path), f.path, r.languages[f.lang].slug, mut functions)
+        if functions.len() > count { files_changed += 1 }
+    }
+    let files_compared = changed.len()
+    let duplicates = if o.dupes is .Some(dupes) {
+        introduced_duplicates(repo, c, changed, filter, move before, move after, mut r, o, dupes)?
+    } else { [] }
+    DiffReport { comparison: c, root: repo.root.clone(), files_compared, files_changed, functions, duplicates, skipped: skipped.finish() }
+}
+
+// ---- What changed ----
+
+/// Reads `REF`, `BASE..HEAD`, or `BASE...HEAD`. An end left out is `HEAD`, as in git.
+priv fn compare(repo: Repo, spec: str) -> Comparison needs { std.sys.Process } fails { Error } {
+    let dots: str = if spec.contains("...") { "..." } else { ".." }
+    let .Some(at) = find_text(spec, dots) else {
+        let base = or_head(spec)
+        return Comparison { before: base.clone(), after: .None, merge_base: false, label: "vs $base", base }
+    }
+    let base = or_head(spec[0..at].clone())
+    let head = or_head(spec[at + dots.len()..spec.len()].clone())
+    let label = "$base$dots$head"
+    if dots == ".." { return Comparison { before: base.clone(), after: .Some(head), merge_base: false, label, base } }
+    let shared: str = git_text(repo.root, ["merge-base", base.clone(), head.clone()])?.trim().clone()
+    Comparison { before: shared, after: .Some(head), merge_base: true, label, base }
+}
+
+priv fn or_head(rev: str) -> str { if rev.is_empty() { "HEAD" } else { rev.clone() } }
+
+/// Where `part` first is in `text`.
+pub fn find_text(text: str, part: str) -> Option<u64> { try { .Some(text.find(part)?) } catch { NotFound { .. } => .None } }
+
+/// `args`, the revisions to compare, and the paths to look at. `--` comes always, so that git
+/// refuses a revision that is really a path.
+priv fn Comparison.git_args(c: Comparison, repo: Repo, move args: Vec<str>) -> Vec<str> {
+    args.push(c.before.clone())
+    if c.after is .Some(head) { args.push(head.clone()) }
+    args.push("--")
+    for path in repo.paths { args.push(path.clone()) }
+    args
+}
+
+/// The files that differ, in order. New files in the working tree count unless git ignores them.
+priv fn Comparison.changes(c: Comparison, repo: Repo) -> Vec<(str, ChangeKind)> needs { std.sys.Process } fails { Error } {
+    let kinds: Map<str, ChangeKind> = Map.new()
+    let parts = split_nul(git(repo.root, c.git_args(repo, ["diff", "--name-status", "--no-renames", "-z"]))?)
+    let i = 0u64
+    while i + 1 < parts.len() {
+        let kind: Option<ChangeKind> = match parts[i].byte(0) {
+            'A' => .Some(.Added)
+            'D' => .Some(.Deleted)
+            'M' | 'T' | 'U' => .Some(.Modified)
+            _ => .None
+        }
+        if kind is .Some(k) { kinds.insert(parts[i + 1].clone(), k) }
+        i += 2
+    }
+    if c.after is .None {
+        let args: Vec<str> = ["ls-files", "--others", "--exclude-standard", "-z", "--"]
+        for path in repo.paths { args.push(path.clone()) }
+        for path in split_nul(git(repo.root, args)?) { let _ = kinds.ensure(path.clone(), .Added) }
+    }
+    let out = kinds.into_entries()
+    out.sort_by { a, b => cmp_paths(a.0, b.0) }
+    out
+}
+
+/// Which of the repository's files `--glob`, `--exclude`, and config files let through.
+priv struct PathFilter {
+    root: str
+    globs: Vec<walk.Glob>
+    /// Paths named on the command line count even when a config file excludes them.
+    named: Vec<str>
+}
+
+priv fn PathFilter.new(repo: Repo, o: ScanOptions) -> PathFilter needs { std.sys.Fs } fails { Error } {
+    let named: Vec<str> = []
+    for path in repo.paths {
+        let at = join(repo.canonical_root, path)
+        if o.excluded(at, if is_dir(at) { .Dir } else { .File }) { named.push(at) }
+    }
+    PathFilter { root: repo.canonical_root.clone(), globs: read_globs(o.globs)?, named }
+}
+
+priv fn PathFilter.allows(f: PathFilter, path: str, o: ScanOptions) -> bool {
+    let i = f.globs.len()
+    let kept = !keeps_only_named(f.globs)
+    while i > 0 {
+        i -= 1
+        if f.globs[i].matches(path, .File) {
+            kept = f.globs[i].negated
+            break
+        }
+    }
+    if !kept || o.excludes.is_empty() { return kept }
+    let at = join(f.root, path)
+    !o.excluded(at, .File) || f.named.any { dir => strip_dir(at, dir) is .Some(_) }
+}
+
+/// A file to read, by its path in the repository.
+priv struct RepoFile { path: str, lang: u64 }
+
+/// `files` as they are at `rev`, or in the working tree. A path that is no file at `rev` is left out.
+priv fn Repo.sources(repo: Repo, files: Vec<RepoFile>, rev: Option<str>) -> Vec<SourceFile> needs { std.sys.Process } fails { Error } {
+    let .Some(at) = rev else { return [SourceFile { disk: join(repo.root, f.path), shown: f.path.clone(), lang: f.lang } for f in files] }
+    let out: Vec<SourceFile> = Vec.with_capacity(files.len())
+    let i = 0u64
+    for text in move repo.files_at(at, [f.path.clone() for f in files])? {
+        if move text is .Some(source) {
+            out.push(SourceFile { disk: "", shown: files[i].path.clone(), lang: files[i].lang, source: .Some(move source) })
+        }
+        i += 1
+    }
+    out
+}
+
+// ---- Functions ----
+
+priv fn functions_of(files: Vec<FileMetrics>, path: str) -> Vec<FunctionMetrics> {
+    let .Some(at) = find_file(files, path) else { return [] }
+    files[at].functions.clone()
+}
+
+/// Pairs functions by name, the first `x` with the first `x` and so on, and keeps those that differ.
+priv fn diff_functions(before: [FunctionMetrics], after: [FunctionMetrics], file: str, language: str, mut out: Vec<FunctionDiff>) {
+    let places: Map<str, Vec<u64>> = Map.new()
+    for i in 0..before.len { places.push_entry(before[i].name.clone(), i) }
+    let seen: Map<str, u64> = Map.new()
+    let paired = std.Vec.filled(before.len, false)
+    for f in after {
+        let nth = seen.get_cloned(f.name) ?? 0
+        seen.insert(f.name.clone(), nth + 1)
+        let old: Option<FunctionMetrics> = .None
+        if places.get_view(f.name) is .Some(at) && nth < at.len() {
+            paired[at[nth]] = true
+            if before[at[nth]].metrics == f.metrics { continue }
+            old = .Some(before[at[nth]].clone())
+        }
+        out.push(FunctionDiff { name: f.name.clone(), file: file.clone(), language: language.clone(), before: old, after: .Some(f.clone()) })
+    }
+    for i in 0..before.len {
+        if paired[i] { continue }
+        let f: view FunctionMetrics = before[i]
+        out.push(FunctionDiff { name: f.name.clone(), file: file.clone(), language: language.clone(), before: .Some(f.to_owned()), after: .None })
+    }
+}
+
+pub fn FunctionDiff.status(d: FunctionDiff) -> str { if d.before is .None { "added" } else if d.after is .None { "removed" } else { "changed" } }
+
+/// How much a value other than NPath went up. One that isn't there counts as 0.
+pub fn FunctionDiff.delta(d: FunctionDiff, kind: MetricKind) -> i64 { value_in(d.after, kind).to_i64() - value_in(d.before, kind).to_i64() }
+
+priv fn value_in(f: Option<FunctionMetrics>, kind: MetricKind) -> u64 {
+    let .Some(at) = f else { return 0 }
+    match kind {
+        .Cognitive => at.metrics.cognitive
+        .Cyclomatic => at.metrics.cyclomatic
+        .Nesting => at.metrics.nesting
+        .Exits => at.metrics.exits
+        .Lines => at.metrics.lines
+        .NPath => 0
+    }
+}
+
+priv fn paths_in(f: Option<FunctionMetrics>) -> Paths { if f is .Some(at) { at.metrics.npath.clone() } else { .Small(0) } }
+
+/// The line it is on, or was on.
+pub fn FunctionDiff.line(d: FunctionDiff) -> u64 {
+    if d.after is .Some(f) { return f.line }
+    if d.before is .Some(f) { f.line } else { 0 }
+}
+
+/// Orders by what went up most in `kind`.
+priv fn FunctionDiff.cmp_desc(a: FunctionDiff, b: FunctionDiff, kind: MetricKind) -> Ordering {
+    let first = if kind is .NPath {
+        // `b.after - b.before` against `a.after - a.before`, without going below zero.
+        paths_in(b.after).plus(paths_in(a.before)).cmp(paths_in(a.after).plus(paths_in(b.before)))
+    } else { b.delta(kind).cmp(a.delta(kind)) }
+    first.then(b.delta(.Cognitive).cmp(a.delta(.Cognitive)))
+        .then(cmp_paths(a.file, b.file))
+        .then(a.line().cmp(b.line()))
+        .then(a.name.cmp(b.name))
+}
+
+// ---- Duplicates ----
+
+/// How many files are read from git at a time while looking for copies.
+priv const BATCH: u64 = 512
+
+/// Duplicates that touch changed lines and weren't there before, or had fewer copies.
+priv fn introduced_duplicates(
+    repo: Repo, c: Comparison, changed: Vec<ChangedFile>, filter: PathFilter, move before: Vec<FileMetrics>, move after: Vec<FileMetrics>,
+    mut r: Registry, o: ScanOptions, dupes: DupeConfig,
+) -> Vec<Cluster> needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error } {
+    if after.is_empty() { return [] }
+    let lines = c.changed_lines(repo, changed)?
+    let windows = WindowFilter.new(after, lines, dupes.min_tokens)
+    if windows.is_empty() { return [] }
+
+    let languages: Vec<u64> = []
+    for f in changed { if windows.wants(r.languages[f.lang].slug) && !languages.contains(f.lang) { languages.push(f.lang) } }
+    let known: Set<str> = Set.new()
+    for f in changed { let _ = known.insert(f.path.clone()) }
+    let untouched = c.untouched(repo, known, languages, filter, mut r, o, dupes, .Some(move windows))?
+
+    // Both sides are compared together with every file that could hold a copy.
+    let changed_count = after.len()
+    let all = move after
+    all.append_move(move untouched)
+    let now = detect_duplicates(all, 0, dupes)
+    if now.clusters.is_empty() { return [] }
+    let others = split_off(mut all, changed_count)
+    let old_count = before.len()
+    let was = move before
+    was.append_move(move others)
+    let copies: Map<u64, u64> = Map.new()
+    for cluster in detect_duplicates(was, 0, dupes).clusters {
+        let most = copies.get_cloned(cluster.fingerprint) ?? 0
+        copies.insert(cluster.fingerprint, std.num.max(most, cluster.occurrences.len()))
+    }
+    let out: Vec<Cluster> = [
+        cluster.clone() for cluster in now.clusters
+        if cluster.occurrences.len() > (copies.get_cloned(cluster.fingerprint) ?? 0) && touches(cluster, lines)
+    ]
+    name_functions(mut out, all)
+
+    let holders: Set<str> = Set.new()
+    for cluster in out { for at in cluster.occurrences { let _ = holders.insert(at.file.clone()) } }
+    let unnamed: Vec<RepoFile> = []
+    for i in old_count..was.len() {
+        let file: view FileMetrics = was[i]
+        if !holders.contains(file.path) { continue }
+        if r.for_path(file.path) is .Some(lang) { unnamed.push(RepoFile { path: file.path.clone(), lang }) }
+    }
+    name_functions(mut out, measure_all(mut r, repo.sources(unnamed, c.after)?, Wanted {}, o.threads, .None)?)
+    out
+}
+
+/// Takes the items from `at` on.
+priv fn split_off(mut items: Vec<FileMetrics>, at: u64) -> Vec<FileMetrics> {
+    let out: Vec<FileMetrics> = []
+    while items.len() > at { if items.try_pop() is .Some(item) { out.push(move item) } }
+    out.reverse()
+    out
+}
+
+priv fn touches(c: Cluster, lines: Map<str, Vec<RowSpan>>) -> bool {
+    for o in c.occurrences {
+        if lines.get_view(o.file) is .Some(spans) && overlaps(spans, o.start_line.to_u32(), o.end_line.to_u32()) { return true }
+    }
+    false
+}
+
+/// The lines of each file that the change wrote.
+priv fn Comparison.changed_lines(c: Comparison, repo: Repo, changed: Vec<ChangedFile>) -> Map<str, Vec<RowSpan>> needs { std.sys.Process } fails { Error } {
+    let out: Map<str, Vec<RowSpan>> = Map.new()
+    for f in changed { if f.kind is .Added { out.push_entry(f.path.clone(), RowSpan { first: 1, last: 4294967295 }) } }
+    let args = c.git_args(repo, [
+        "-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false"
+        "diff", "--unified=0", "--no-color", "--no-renames"
+    ])
+    let file: Option<str> = .None
+    for line in git_text(repo.root, args)?.lines() {
+        if line.starts_with("+++ ") {
+            file = new_path(line)
+        } else if line.starts_with("@@ ") && file is .Some(path) && hunk_lines(line) is .Some(span) {
+            out.push_entry(path.clone(), span)
+        }
+    }
+    out
+}
+
+/// The path in a header like `+++ b/src/a.py`, or `.None` for a file that was removed.
+priv fn new_path(header: str) -> Option<str> {
+    // Git ends a path that has spaces in it with a tab.
+    let end = if header.ends_with("\t") { header.len() - 1 } else { header.len() }
+    if header.starts_with("+++ b/") { return .Some(header[6..end].clone()) }
+    if !header.starts_with("+++ \"b/") { return .None }
+    // Git quotes a path with a `"`, a `\`, or a control character in it, as C would.
+    let quoted: [u8] = header
+    let out: Vec<u8> = []
+    let i = 7u64
+    while i + 1 < end {
+        let b = quoted[i]
+        i += 1
+        if b != '\\' {
+            out.push(b)
+            continue
+        }
+        let code = quoted[i]
+        i += 1
+        if code >= '0' && code <= '3' && i + 2 < end {
+            out.push((code - '0') * 64 + (quoted[i] - '0') * 8 + (quoted[i + 1] - '0'))
+            i += 2
+        } else {
+            out.push(match code { 'a' => 7, 'b' => 8, 't' => 9, 'n' => 10, 'v' => 11, 'f' => 12, 'r' => 13, _ => code })
+        }
+    }
+    .Some(std.text.from_utf8_lossy(out.view_of()))
+}
+
+test "paths in diff headers" {
+    assert new_path("+++ b/a b.py\t") == Option.Some("a b.py")
+    assert new_path("+++ \"b/a\\\"b\\tc\\\\d \\001.py\"\t") == Option.Some("a\"b\tc\\d \x01.py")
+    assert new_path("+++ /dev/null") is .None
+}
+
+/// The new lines in a hunk header like `@@ -3,2 +5,4 @@`, or `.None` when it only removes some.
+priv fn hunk_lines(header: str) -> Option<RowSpan> {
+    let from = find_text(header, "+")? + 1
+    let end = from
+    let comma: Option<u64> = .None
+    while end < header.len() && header.byte(end) != ' ' {
+        if header.byte(end) == ',' { comma = .Some(end) }
+        end += 1
+    }
+    let first = try { whole(header[from..comma ?? end])? } catch { Refused { .. } => return .None }
+    let rows = if comma is .Some(at) { try { whole(header[at + 1..end])? } catch { Refused { .. } => return .None } } else { 1 }
+    if rows == 0 { .None } else { .Some(RowSpan { first: first.to_u32(), last: (first + rows - 1).to_u32() }) }
+}
+
+/// Files the change didn't touch that may hold a copy of what it wrote, in order.
+priv fn Comparison.untouched(
+    c: Comparison, repo: Repo, known: Set<str>, languages: Vec<u64>, filter: PathFilter, mut r: Registry, o: ScanOptions, dupes: DupeConfig,
+    windows: Option<WindowFilter>,
+) -> Vec<FileMetrics> needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.tasks.Tasks, bp.ts.Native } fails { Error } {
+    let wanted = Wanted { functions: false, tokens: .Some(dupes.normalization) }
+    let files: Vec<RepoFile> = []
+    if c.after is .Some(head) {
+        let args: Vec<str> = ["ls-tree", "-r", "-z", "--name-only", head.clone(), "--"]
+        for path in repo.paths { args.push(path.clone()) }
+        for path in split_nul(git(repo.root, args)?) {
+            if known.contains(path) || !filter.allows(path, o) { continue }
+            if r.for_path(path) is .Some(lang) && languages.contains(lang) { files.push(RepoFile { path: path.clone(), lang }) }
+        }
+    } else {
+        for found in find_files(repo.root, r, ScanOptions { languages: languages.clone(), ..o.clone() })? {
+            let .Some(path) = strip_dir(found.shown, repo.root) else { continue }
+            if !known.contains(path) { files.push(RepoFile { path: path.to_owned(), lang: found.lang }) }
+        }
+    }
+    files.sort_by { a, b => cmp_paths(a.path, b.path) }
+    let out: Vec<FileMetrics> = []
+    let from = 0u64
+    while from < files.len() {
+        let to = if c.after is .None { files.len() } else { std.num.min(from + BATCH, files.len()) }
+        let batch = [RepoFile { path: files[i].path.clone(), lang: files[i].lang } for i in from..to]
+        out.append_move(measure_all(mut r, repo.sources(batch, c.after)?, wanted, o.threads, windows)?)
+        from = to
+    }
+    out
+}
+
+// ---- Text and JSON ----
+
+/// Totals for the summary line of one metric.
+@derive(Copy)
+priv struct Totals { up: i64, down: i64 }
+
+priv fn DiffReport.totals(d: DiffReport, kind: MetricKind) -> Totals {
+    let t = Totals { up: 0, down: 0 }
+    for f in d.functions {
+        let delta = f.delta(kind)
+        if delta >= 0 { t.up += delta } else { t.down -= delta }
+    }
+    t
+}
+
+priv fn DiffReport.count(d: DiffReport, status: str) -> u64 {
+    let n = 0u64
+    for f in d.functions { if f.status() == status { n += 1 } }
+    n
+}
+
+priv fn Page.diff(mut p: Page, d: DiffReport, top: Option<u64>, snippet: bool) needs { std.sys.Fs } {
+    p.with_pack_hints(d.files_compared, d.skipped, "changed files") { mut p =>
+        let label = d.comparison.label.clone()
+        if d.functions.is_empty() && d.duplicates.is_empty() { p.put("Diff $label: no complexity or duplication changes.\n") }
+        if !d.functions.is_empty() { p.function_diffs(d, top) }
+        if !d.duplicates.is_empty() {
+            if d.functions.is_empty() {
+                p.heading("Diff $label — Duplicates introduced\n")
+            } else {
+                p.put("\n")
+                p.heading("Duplicates introduced\n")
+            }
+            p.clusters(d.duplicates, first_rows(d.duplicates.len(), top), snippet, d.root)
+        }
+    }
+}
+
+/// The places of the first `top` of `n` rows, or of them all.
+priv fn first_rows(n: u64, top: Option<u64>) -> Vec<u64> { [i for i in 0..std.num.min(n, top ?? n)] }
+
+priv fn Page.function_diffs(mut p: Page, d: DiffReport, top: Option<u64>) {
+    p.heading("Diff ${d.comparison.label} (${count(d.files_changed)} files, ${count(d.functions.len())} functions)\n")
+    p.put("  added: ${d.count("added")} · changed: ${d.count("changed")} · removed: ${d.count("removed")}\n")
+    p.net("  cognitive", d.totals(.Cognitive))
+    p.net("   cyclomatic", d.totals(.Cyclomatic))
+    p.put("\n\n")
+    let table = p.sheet()
+    table.dim("  status\tcog\tcyc\tnest\tnpath\tlines\tfunction\tlocation\n")
+    for i in first_rows(d.functions.len(), top) {
+        let f: view FunctionDiff = d.functions[i]
+        table.put("  ${f.status()}\t")
+        for kind in [MetricKind.Cognitive, .Cyclomatic, .Nesting] {
+            table.value_change(f, kind)
+            table.put("\t")
+        }
+        table.put("${change_text(f, { m => paths_text(m.npath) })}\t${change_text(f, { m => "${m.lines}" })}\t")
+        table.cyan(f.name)
+        table.put("\t")
+        table.dim("${f.file}:${f.line()}\n")
+    }
+    p.table(table)
+}
+
+priv fn Page.net(mut p: Page, name: str, t: Totals) {
+    p.put("$name: +${t.up} / -${t.down} (net ")
+    p.change((t.up - t.down).cmp(0), signed(t.up - t.down))
+    p.put(")")
+}
+
+priv fn signed(n: i64) -> str { if n > 0 { "+$n" } else { "$n" } }
+
+priv fn Page.value_change(mut p: Page, f: FunctionDiff, kind: MetricKind) {
+    let delta = f.delta(kind)
+    let before = value_in(f.before, kind)
+    let after = value_in(f.after, kind)
+    let text: str = if f.before is .None { "+$after" } else if f.after is .None { "-$before" } else if delta == 0 { "$after" } else {
+        "$before->$after (${signed(delta)})"
+    }
+    p.change(delta.cmp(0), text)
+}
+
+/// `+after`, `-before`, `before->after`, or the value when it stayed the same.
+priv fn change_text(f: FunctionDiff, value: (Metrics) -> str) -> str {
+    let texts: Vec<str> = []
+    for side in [f.before.clone(), f.after.clone()] { if side is .Some(at) { texts.push(value(at.metrics)) } }
+    if f.before is .None { return "+${texts[0]}" }
+    if f.after is .None { return "-${texts[0]}" }
+    if texts[0] == texts[1] { texts[0].clone() } else { "${texts[0]}->${texts[1]}" }
+}
+
+priv fn diff_json(d: DiffReport, top: Option<u64>) -> str {
+    let w = JsonWriter {}
+    let c: view Comparison = d.comparison
+    w.object { mut w =>
+        w.number_field("schema_version", 1)
+        w.text_field("range", if c.after is .None { "working_tree" } else if c.merge_base { "three_dot" } else { "two_dot" })
+        w.text_field("base_ref", c.base)
+        if c.after is .Some(head) { w.text_field("head_ref", head) }
+        if c.merge_base { w.text_field("merge_base", c.before) }
+        w.key("summary")
+        w.object { mut w =>
+            w.number_field("files_changed", d.files_changed)
+            for status in ["added", "changed", "removed"] { w.number_field(status, d.count(status)) }
+            w.total_fields("cognitive", d.totals(.Cognitive))
+            w.total_fields("cyclomatic", d.totals(.Cyclomatic))
+        }
+        w.key("functions")
+        w.array { mut w =>
+            for i in first_rows(d.functions.len(), top) { w.function_diff(d.functions[i]) }
+        }
+        w.clusters_field("duplicates", d.duplicates, first_rows(d.duplicates.len(), top))
+        w.skipped_field(d.skipped)
+    }
+    w.finish()
+}
+
+priv fn JsonWriter.signed_field(mut w: JsonWriter, name: str, value: i64) {
+    w.key(name)
+    w.signed(value)
+}
+
+priv fn JsonWriter.total_fields(mut w: JsonWriter, name: str, t: Totals) {
+    w.signed_field("${name}_added", t.up)
+    w.signed_field("${name}_removed", t.down)
+    w.signed_field("${name}_net", t.up - t.down)
+}
+
+priv fn JsonWriter.function_diff(mut w: JsonWriter, f: FunctionDiff) {
+    w.object { mut w =>
+        w.text_field("name", f.name)
+        w.text_field("file", f.file)
+        w.text_field("language", f.language)
+        w.text_field("status", f.status())
+        w.side_field("before", f.before)
+        w.side_field("after", f.after)
+        for kind in [MetricKind.Cognitive, .Cyclomatic, .Nesting, .Exits, .Lines] { w.signed_field("${kind.name()}_delta", f.delta(kind)) }
+    }
+}
+
+priv fn JsonWriter.side_field(mut w: JsonWriter, name: str, side: Option<FunctionMetrics>) {
+    w.key(name)
+    let .Some(f) = side else {
+        w.null()
+        return
+    }
+    w.object { mut w =>
+        w.number_field("line", f.line)
+        w.metric_fields(f.metrics)
+    }
+}
+
+test "hunk headers" {
+    assert hunk_lines("@@ -3,2 +5,4 @@ fn a() + 1") is .Some(span) && span.first == 5 && span.last == 8
+    assert hunk_lines("@@ -3 +5 @@") is .Some(one) && one.first == 5 && one.last == 5
+    assert hunk_lines("@@ -3,2 +4,0 @@") is .None
+}

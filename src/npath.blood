@@ -1,0 +1,180 @@
+/// NPath: how many distinct paths lead through a function, ignoring what loops repeat.
+namespace bp
+
+/// A path count, which grows past `u64` in long functions full of branches.
+pub enum Paths { Small(u64), Big(std.bigint.BigInt) }
+
+impl Eq for Paths {
+    fn eq(a: Self, b: Self) -> bool { a.cmp(b) is .Equal }
+}
+
+impl Ord for Paths {
+    fn cmp(a: Self, b: Self) -> Ordering {
+        match (a, b) {
+            (.Small(x), .Small(y)) => x.cmp(y)
+            (.Small(_), .Big(_)) => .Less
+            (.Big(_), .Small(_)) => .Greater
+            (.Big(x), .Big(y)) => x.cmp(y)
+        }
+    }
+
+    fn unordered(v: Self) -> bool { false }
+}
+
+impl std.Show for Paths {
+    fn show(x: Self, mut s: str) {
+        match x {
+            .Small(n) => s.push_u64(n)
+            .Big(n) => s.push(n.to_str())
+        }
+    }
+}
+
+pub fn Paths.to_big(p: Paths) -> std.bigint.BigInt {
+    match p {
+        .Small(n) => std.bigint.BigInt.from_u64(n)
+        .Big(n) => n.clone()
+    }
+}
+
+/// Keeps `Big` for counts past `u64`, so equal counts are always the same variant.
+pub fn Paths.from_big(n: std.bigint.BigInt) -> Paths {
+    try { Paths.Small(n.to_u64_checked()?) } catch { std.Overflow { .. } => Paths.Big(n.clone()) }
+}
+
+pub fn Paths.plus(a: Paths, b: Paths) -> Paths {
+    if a is .Small(x) && b is .Small(y) && x <= 18446744073709551615 - y { return Paths.Small(x + y) }
+    Paths.from_big(a.to_big().add(b.to_big()))
+}
+
+pub fn Paths.times(a: Paths, b: Paths) -> Paths {
+    if a is .Small(x) && b is .Small(y) && (y == 0 || x <= 18446744073709551615 / y) { return Paths.Small(x * y) }
+    Paths.from_big(a.to_big().mul(b.to_big()))
+}
+
+pub fn count_paths(t: bp.ts.Tree, x: Index, function: u32) -> Paths { children_paths(t, x, function) }
+
+priv fn node_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
+    if !x.has_flow_in(t, node) || x.is_function(node) { return .Small(1) }
+    if x.role(node) is .Some(role) { role_paths(t, x, node, role) } else { children_paths(t, x, node) }
+}
+
+priv fn children_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
+    let product = Paths.Small(1)
+    let child = t.first_named(node)
+    while child != NONE {
+        let paths = node_paths(t, x, child)
+        if !(paths is .Small(1)) { product = product.times(paths) }
+        child = t.next_named(node, child)
+    }
+    product
+}
+
+priv fn role_paths(t: bp.ts.Tree, x: Index, node: u32, role: Role) -> Paths {
+    match role {
+        .If | .ElseIf => {
+            let chain = if_chain(t, x, node)
+            if chain.has_else { chain.paths } else { chain.paths.plus(.Small(1)) }
+        }
+        .Else => else_chain(t, x, node).paths
+        .Switch => {
+            let arms = arm_paths(t, x, node)
+            if arms is .Small(0) { .Small(1) } else { arms }
+        }
+        .Loop | .Ternary | .Catch => wrapped_paths(t, x, node, role).plus(.Small(1))
+        .SwitchArm | .SwitchDefaultArm | .Lambda | .Block => children_paths(t, x, node)
+        .LogicalAnd | .LogicalOr | .Exit | .LabeledJump => children_paths(t, x, node)
+    }
+}
+
+/// Paths through the body of a node counted as `wrapper`: the construct it also holds (the `if`
+/// in Zig's `catch if ...`), or else its children.
+priv fn wrapped_paths(t: bp.ts.Tree, x: Index, node: u32, wrapper: Role) -> Paths {
+    if x.wrapped_role(node, wrapper) is .Some(inner) { role_paths(t, x, node, inner) } else { children_paths(t, x, node) }
+}
+
+/// The paths of an `if` and its alternatives, and whether a final `else` covers the rest.
+priv struct Chain { paths: Paths, has_else: bool }
+
+priv struct ChainWalk {
+    body: Paths
+    /// The statements after a bare `else` marker.
+    tail: Paths
+    alternatives: Paths
+    has_else: bool
+    in_tail: bool
+}
+
+priv fn if_chain(t: bp.ts.Tree, x: Index, node: u32) -> Chain {
+    let w = ChainWalk { body: .Small(1), tail: .Small(1), alternatives: .Small(0), has_else: false, in_tail: false }
+    w.children(t, x, node)
+    let paths = w.body.plus(w.alternatives)
+    if w.in_tail { paths = paths.plus(w.tail) }
+    Chain { paths, has_else: w.has_else }
+}
+
+priv fn ChainWalk.children(mut w: ChainWalk, t: bp.ts.Tree, x: Index, node: u32) {
+    let child = t.first_named(node)
+    while child != NONE {
+        w.child(t, x, child)
+        child = t.next_named(node, child)
+    }
+}
+
+priv fn ChainWalk.child(mut w: ChainWalk, t: bp.ts.Tree, x: Index, child: u32) {
+    let role = x.role(child)
+    if role is .Some(.ElseIf) {
+        w.alternative(if_chain(t, x, child))
+    } else if role is .Some(.Else) {
+        if t.first_named(child) == NONE {
+            // Grammars like Swift's emit a bare `else` before its statements.
+            w.in_tail = true
+            w.has_else = true
+        } else {
+            w.alternative(else_chain(t, x, child))
+        }
+    } else if role is .None && holds_alternative(t, x, child) {
+        w.children(t, x, child)
+    } else {
+        let paths = node_paths(t, x, child)
+        if w.in_tail { w.tail = w.tail.times(paths) } else { w.body = w.body.times(paths) }
+    }
+}
+
+priv fn ChainWalk.alternative(mut w: ChainWalk, chain: Chain) {
+    w.alternatives = w.alternatives.plus(chain.paths)
+    if chain.has_else { w.has_else = true }
+}
+
+priv fn else_chain(t: bp.ts.Tree, x: Index, node: u32) -> Chain {
+    // A braceless `else` that is itself a construct (`else return x`) takes its paths.
+    if x.wrapped_role(node, .Else) is .Some(inner) {
+        return Chain { paths: role_paths(t, x, node, inner), has_else: true }
+    }
+    let child = t.first_named(node)
+    while child != NONE {
+        if x.role(child) is .Some(.ElseIf) { return if_chain(t, x, child) }
+        child = t.next_named(node, child)
+    }
+    // An `else` made of match clauses, like Elixir's `with ... else`, takes one of them.
+    let arms = arm_paths(t, x, node)
+    Chain { paths: if arms is .Small(0) { children_paths(t, x, node) } else { arms }, has_else: true }
+}
+
+/// The paths of every arm below `node`, added up; 0 when there are none.
+priv fn arm_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
+    let sum = Paths.Small(0)
+    let child = t.first_named(node)
+    while child != NONE {
+        if !x.is_function(child) {
+            let role = x.role(child)
+            if role is .Some(.SwitchArm | .SwitchDefaultArm) {
+                sum = sum.plus(children_paths(t, x, child))
+            } else if role is .None {
+                sum = sum.plus(arm_paths(t, x, child))
+            }
+        }
+        child = t.next_named(node, child)
+    }
+    sum
+}

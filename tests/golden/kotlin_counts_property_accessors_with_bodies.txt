@@ -1,0 +1,278 @@
+$ bp explain C.kt
+doubled  C.kt:7-7
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  7     +1   +1   1 (peak)  if    val Int.doubled: Int get() = if (this > 0) this * 2 else 0
+  7     +1   -    1         else  val Int.doubled: Int get() = if (this > 0) this * 2 else 0
+
+guarded  C.kt:13-15
+  cog 2 · cyc 3 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role  source
+  14    +1   +1   1 (peak)  if    if (value > 0 && ready) field = value
+  14    +1   +1   1         &&    if (value > 0 && ready) field = value
+
+guarded  C.kt:9-12
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  10    +1   +1   1 (peak)  if      if (ready) return 1
+  10    -    -    1         return  if (ready) return 1
+  11    -    -    0         return  return 2
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 16,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "kotlin",
+        "display_name": "Kotlin",
+        "files": 1,
+        "functions": 3,
+        "lines": 16,
+        "avg_cognitive": 1.6666666666666667,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 13
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 9
+    },
+    "lines": {
+      "total": 8,
+      "avg": 2.6666666666666665,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 9
+    }
+  },
+  "functions": [
+    {
+      "name": "doubled",
+      "file": "C.kt",
+      "language": "kotlin",
+      "line": 7,
+      "end_line": 7,
+      "lines": 1,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "C.kt",
+      "language": "kotlin",
+      "line": 13,
+      "end_line": 15,
+      "lines": 3,
+      "cognitive": 2,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "guarded",
+      "file": "C.kt",
+      "language": "kotlin",
+      "line": 9,
+      "end_line": 12,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 16,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "kotlin",
+        "display_name": "Kotlin",
+        "files": 1,
+        "functions": 3,
+        "lines": 16,
+        "avg_cognitive": 1.6666666666666667,
+        "max_cognitive": 2,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "cyclomatic": {
+      "total": 7,
+      "avg": 2.3333333333333335,
+      "p50": "2",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 13
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "doubled",
+      "worst_file": "C.kt",
+      "worst_line": 7
+    },
+    "exits": {
+      "total": 4,
+      "avg": 1.3333333333333333,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 9
+    },
+    "lines": {
+      "total": 8,
+      "avg": 2.6666666666666665,
+      "p50": "3",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "guarded",
+      "worst_file": "C.kt",
+      "worst_line": 9
+    }
+  },
+  "files": [
+    {
+      "path": "C.kt",
+      "language": "kotlin",
+      "functions": 3,
+      "lines": 16,
+      "code_lines": 15,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 5,
+      "max_cognitive": 2,
+      "max_cyclomatic": 3,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

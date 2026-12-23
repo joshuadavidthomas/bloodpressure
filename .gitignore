@@ -1,0 +1,4 @@
+.blood/
+/bp
+/target/
+*.o

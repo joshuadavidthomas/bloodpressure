@@ -1,0 +1,302 @@
+$ bp explain new_endpoint.py
+new_view  new_endpoint.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return load_new()
+[exit 0]
+
+$ bp explain untouched.py
+existing_view  untouched.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      client_id=str(client_id) if client_id else None,
+  9     -    -    0         return  return load_existing()
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 18,
+      "duplication_pct": 100.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 100.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 18,
+      "avg": 9.0,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "new_view",
+      "file": "new_endpoint.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_view",
+      "file": "untouched.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 2,
+    "files": 2,
+    "lines": 18,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 18,
+      "duplication_pct": 100.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 2,
+        "functions": 2,
+        "lines": 18,
+        "avg_cognitive": 1.0,
+        "max_cognitive": 1,
+        "duplication_pct": 100.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.0,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 4,
+      "avg": 2.0,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 18,
+      "avg": 9.0,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "new_view",
+      "worst_file": "new_endpoint.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "new_endpoint.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    },
+    {
+      "path": "untouched.py",
+      "language": "python",
+      "functions": 1,
+      "lines": 9,
+      "code_lines": 8,
+      "comment_lines": 0,
+      "blank_lines": 1,
+      "total_cognitive": 1,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 18,
+    "duplication_pct": 100.0
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 53,
+      "lines": 9,
+      "duplicated_tokens": 53,
+      "occurrences": [
+        {
+          "file": "new_endpoint.py",
+          "start_line": 1,
+          "end_line": 9,
+          "function": "new_view"
+        },
+        {
+          "file": "untouched.py",
+          "start_line": 1,
+          "end_line": 9,
+          "function": "existing_view"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  53 tokens  9 lines  (Python)
+      | user_profile = getattr(request.user, 'profile', None)
+      | client_id = getattr(user_profile, 'client_id', None)
+      | with propmix_call_context(
+      | ...
+      new_endpoint.py:1-9  (new_view)
+      untouched.py:1-9  (existing_view)
+[exit 0]

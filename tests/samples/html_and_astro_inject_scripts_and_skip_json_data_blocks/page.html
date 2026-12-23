@@ -1,0 +1,14 @@
+<!doctype html>
+{% if user.is_authenticated %}
+<script id="boot-data" type="application/json">
+function notRealJs() { if (a && b) { return 1; } }
+</script>
+<script type="module">
+function toggleMenu(open, mobile) {
+  if (open && !mobile) {
+    return true;
+  }
+  return false;
+}
+</script>
+{% endif %}

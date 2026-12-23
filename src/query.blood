@@ -1,0 +1,428 @@
+/// What a language's query says about a parsed file: which nodes are functions, comments, and
+/// embedded languages, and which control-flow role each node plays.
+namespace bp
+
+/// The control-flow or structural role a query gives a node.
+@derive(Copy, Eq, Show)
+pub enum Role {
+    If,
+    ElseIf,
+    Else,
+    Switch,
+    SwitchArm,
+    SwitchDefaultArm,
+    Ternary,
+    Catch,
+    Loop,
+    /// An anonymous function: raises nesting and owns the exits inside it.
+    Lambda,
+    /// A block that raises nesting but whose exits leave the enclosing function, such as a
+    /// Ruby block passed to a method call (`items.each { return x }`).
+    Block,
+    LogicalAnd,
+    LogicalOr,
+    Exit,
+    LabeledJump,
+}
+
+/// Whether the construct chooses between paths: a branch, loop, handler, boolean operator, or
+/// jump. Exits, closures, blocks, and default arms do not.
+pub fn Role.branches(r: Role) -> bool {
+    match r {
+        .If | .ElseIf | .Else | .Switch | .SwitchArm | .Ternary | .Catch | .Loop => true
+        .LogicalAnd | .LogicalOr | .LabeledJump => true
+        .SwitchDefaultArm | .Lambda | .Block | .Exit => false
+    }
+}
+
+pub fn Role.is_logical(r: Role) -> bool { r is .LogicalAnd | .LogicalOr }
+
+/// Whether the role names a branch body (`else`, a `catch` handler) that a single node can share
+/// with the construct it holds, as in a braceless `else return x` or Zig's `catch return x`.
+priv fn Role.wraps(r: Role) -> bool { r is .Else | .Catch }
+
+/// Whether the role replaces another core role already captured on the same node.
+priv fn Role.overrides(r: Role) -> bool {
+    match r {
+        .ElseIf | .Switch | .SwitchDefaultArm | .Ternary | .Loop => true
+        .LogicalAnd | .LogicalOr | .Exit | .LabeledJump => true
+        .If | .Else | .SwitchArm | .Catch | .Lambda | .Block => false
+    }
+}
+
+/// Whether the role is itself the alternative an `else` names (`else if`, a `case`'s `else` arm),
+/// so it replaces `@branch.else` on the same node instead of nesting inside it.
+priv fn Role.replaces_else(r: Role) -> bool { r is .ElseIf | .SwitchDefaultArm }
+
+/// The roles captured on one node: an optional `else`/`catch` wrapper and at most one core
+/// construct. Core roles exclude each other: `@branch.arm.default` beats `@branch.arm`,
+/// `@branch.elif` beats `@branch.if`, both beat `@branch.else`, and anything beats `@block`.
+@derive(Copy, Eq)
+pub struct NodeRoles { wrapper: Option<Role> = .None, core: Option<Role> = .None }
+
+pub fn NodeRoles.is_empty(n: NodeRoles) -> bool { n.wrapper is .None && n.core is .None }
+
+pub fn NodeRoles.record(mut n: NodeRoles, role: Role) {
+    if role.wraps() {
+        let replaced = role is .Else && (n.core is .Some(core) && core.replaces_else())
+        if !replaced && n.wrapper is .None { n.wrapper = .Some(role) }
+        return
+    }
+    if role.replaces_else() && n.wrapper is .Some(.Else) { n.wrapper = .None }
+    if n.core is .Some(core) && !(core is .Block) && !role.overrides() { return }
+    if role is .Block && n.core is .Some(_) { return }
+    n.core = .Some(role)
+}
+
+/// What one of a query's capture names means to bp.
+@derive(Copy, Eq)
+pub enum CaptureKind {
+    Function,
+    FunctionName,
+    Role(Role),
+    Comment,
+    InjectionContent,
+    InjectionLanguage,
+    /// A helper capture, whose name starts with `_`.
+    Ignored,
+}
+
+/// Reads a capture name, or `.None` when it is outside the vocabulary.
+pub fn CaptureKind.from_name(name: str) -> Option<CaptureKind> {
+    if name.starts_with("_") { return .Some(CaptureKind.Ignored) }
+    let role: Role = match name {
+        "function" => return .Some(CaptureKind.Function)
+        "function.name" => return .Some(CaptureKind.FunctionName)
+        "comment" => return .Some(CaptureKind.Comment)
+        "injection.content" => return .Some(CaptureKind.InjectionContent)
+        "injection.language" => return .Some(CaptureKind.InjectionLanguage)
+        "lambda" => .Lambda
+        "block" => .Block
+        "branch.if" => .If
+        "branch.elif" => .ElseIf
+        "branch.else" => .Else
+        "branch.switch" => .Switch
+        "branch.arm" => .SwitchArm
+        "branch.arm.default" => .SwitchDefaultArm
+        "branch.ternary" => .Ternary
+        "branch.catch" => .Catch
+        "loop" => .Loop
+        "logical.and" => .LogicalAnd
+        "logical.or" => .LogicalOr
+        "exit" => .Exit
+        "jump.labeled" => .LabeledJump
+        _ => return .None
+    }
+    .Some(CaptureKind.Role(role))
+}
+
+/// Part of a file to parse again with another language.
+pub struct Injection { node: u32, range: bp.ts.Range, language: str }
+
+/// The first and last row of a comment.
+@derive(Copy, Eq, Ord)
+pub struct RowSpan { first: u32, last: u32 }
+
+/// Everything a query found in one parsed file, by node.
+pub struct Index {
+    /// One past the function's place in `names`, or 0 for a node that is not a function.
+    functions: Vec<u32>
+    names: Vec<str>
+    roles: Vec<NodeRoles>
+    /// Comments the grammar does not mark `extra`; `extra` ones are known from the tree.
+    comments: Vec<bool>
+    /// Sorted start bytes of functions, of functions and roles, and of branching constructs.
+    decl_offsets: Vec<u32>
+    flow_offsets: Vec<u32>
+    branch_offsets: Vec<u32>
+    comment_rows: Vec<RowSpan>
+    injections: Vec<Injection>
+}
+
+/// How much of the query's findings an `Index` records.
+@derive(Copy, Eq)
+pub enum IndexScope {
+    All,
+    /// Only what token extraction reads: comments, branches, and embedded languages.
+    Tokens,
+}
+
+const ANONYMOUS: str = "<anonymous>"
+
+pub fn Index.build(lang: Compiled, t: bp.ts.Tree, source: [u8], scope_: IndexScope) -> Index {
+    let nodes = t.len()
+    let all_ = scope_ == IndexScope.All
+    let x = Index {
+        functions: if all_ { std.Vec.filled(nodes, 0u32) } else { [] }
+        names: []
+        roles: if all_ { std.Vec.filled(nodes, NodeRoles {}) } else { [] }
+        comments: std.Vec.filled(nodes, false)
+        decl_offsets: [], flow_offsets: [], branch_offsets: [], comment_rows: [], injections: []
+    }
+    let seen: Set<(u32, u32)> = Set.new()
+    let m: [u32] = t.matches
+    let at = 0u64
+    while at < m.len {
+        let pattern = lang.patterns[m[at].to_u64()]
+        let count = m[at + 1].to_u64()
+        let captures = m[at + 2..at + 2 + count * 2]
+        at += 2 + count * 2
+        if !satisfies(pattern.predicates, captures, t, source) { continue }
+        if all_ {
+            x.record(lang, pattern, captures, t, source)
+        } else {
+            x.record_for_tokens(lang, captures, t)
+        }
+        if lang.has_injections { x.record_injections(lang, pattern, captures, t, source, mut seen) }
+    }
+    if all_ { x.drop_closure_roles() }
+    sort_unique(mut x.decl_offsets)
+    sort_unique(mut x.flow_offsets)
+    sort_unique(mut x.branch_offsets)
+    x.injections.sort_by { a, b => a.range.start.cmp(b.range.start) }
+    x
+}
+
+priv fn Index.record(mut x: Index, lang: Compiled, pattern: Pattern, captures: [u32], t: bp.ts.Tree, source: [u8]) {
+    let function: Option<u32> = .None
+    let name: Option<str> = .None
+    for i in 0..captures.len / 2 {
+        let node = captures[i * 2 + 1]
+        match lang.captures[captures[i * 2].to_u64()] {
+            .Function => function = .Some(node)
+            // Some generated lexers (BAML's) start a name token where the keyword before it
+            // ended, so its span includes the separating whitespace.
+            .FunctionName => if utf8(t.text(node, source)) is .Some(text) { name = .Some(text.trim()) }
+            .Comment => {
+                if !t.is_extra(node) { x.comments[node.to_u64()] = true }
+                x.comment_rows.push(comment_rows(t, node))
+            }
+            .Role(role) => {
+                let start = t.start_byte(node)
+                if role.branches() { x.branch_offsets.push(branch_marker(t, node)) }
+                let at = node.to_u64()
+                if x.roles[at].is_empty() { x.flow_offsets.push(start) }
+                x.roles[at].record(role)
+            }
+            .InjectionContent | .InjectionLanguage | .Ignored => ()
+        }
+    }
+    let .Some(node) = function else { return }
+    if pattern.outer_only && x.is_nested(t, node) { return }
+    let slot = x.functions[node.to_u64()].to_u64()
+    if slot == 0 {
+        x.names.push(move name ?? ANONYMOUS)
+        x.functions[node.to_u64()] = x.names.len().to_u32()
+        x.decl_offsets.push(t.start_byte(node))
+        x.flow_offsets.push(t.start_byte(node))
+    } else if x.names[slot - 1] == ANONYMOUS {
+        if move name is .Some(text) { x.names[slot - 1] = move text }
+    }
+}
+
+priv fn Index.record_for_tokens(mut x: Index, lang: Compiled, captures: [u32], t: bp.ts.Tree) {
+    for i in 0..captures.len / 2 {
+        let node = captures[i * 2 + 1]
+        match lang.captures[captures[i * 2].to_u64()] {
+            .Comment => if !t.is_extra(node) { x.comments[node.to_u64()] = true }
+            .Role(role) => if role.branches() { x.branch_offsets.push(branch_marker(t, node)) }
+            _ => ()
+        }
+    }
+}
+
+priv fn Index.record_injections(
+    mut x: Index, lang: Compiled, pattern: Pattern, captures: [u32], t: bp.ts.Tree, source: [u8], mut seen: Set<(u32, u32)>,
+) {
+    let named: Option<str> = .None
+    let any_content = false
+    for i in 0..captures.len / 2 {
+        match lang.captures[captures[i * 2].to_u64()] {
+            .InjectionContent => any_content = true
+            .InjectionLanguage => if utf8(t.text(captures[i * 2 + 1], source)) is .Some(text) {
+                let word = text.trim().ascii_lower_str()
+                if !word.is_empty() { named = .Some(word) }
+            }
+            _ => ()
+        }
+    }
+    if !any_content { return }
+    if named is .None { named = pattern.injection.clone() }
+    let .Some(language) = named else { return }
+    for i in 0..captures.len / 2 {
+        if !(lang.captures[captures[i * 2].to_u64()] is .InjectionContent) { continue }
+        let node = captures[i * 2 + 1]
+        let range = t.range(node)
+        if range.start < range.end && seen.insert((range.start, range.end)) {
+            x.injections.push(Injection { node, range, language: language.clone() })
+        }
+    }
+}
+
+/// Removes the closure role from nodes that are also functions, which count as functions alone.
+priv fn Index.drop_closure_roles(mut x: Index) {
+    for i in 0..x.functions.len() {
+        if x.functions[i] != 0 && x.roles[i].core is .Some(.Lambda | .Block) { x.roles[i].core = .None }
+    }
+}
+
+priv fn Index.is_nested(x: Index, t: bp.ts.Tree, node: u32) -> bool {
+    let up = t.parent[node.to_u64()]
+    while up != bp.ts.NO_NODE {
+        if x.functions[up.to_u64()] != 0 { return true }
+        up = t.parent[up.to_u64()]
+    }
+    false
+}
+
+pub fn Index.is_function(x: Index, node: u32) -> bool { x.functions[node.to_u64()] != 0 }
+
+/// The name of the function at `node`.
+pub fn Index.function_name(x: Index, node: u32) -> view str { x.names[x.functions[node.to_u64()].to_u64() - 1] }
+
+/// The node's outermost role: its `else`/`catch` wrapper if it has one, else its core construct.
+pub fn Index.role(x: Index, node: u32) -> Option<Role> {
+    let roles = x.roles[node.to_u64()]
+    if roles.wrapper is .Some(_) { roles.wrapper } else { roles.core }
+}
+
+/// The construct the node holds inside `wrapper`, as the `return` in a braceless
+/// `else return x`; `.None` unless `wrapper` is the node's wrapper role.
+pub fn Index.wrapped_role(x: Index, node: u32, wrapper: Role) -> Option<Role> {
+    let roles = x.roles[node.to_u64()]
+    if roles.wrapper is .Some(w) && w == wrapper { roles.core } else { .None }
+}
+
+pub fn Index.is_comment(x: Index, node: u32) -> bool { x.comments[node.to_u64()] }
+
+/// Whether the node's bytes hold the start of any function.
+pub fn Index.has_function_in(x: Index, t: bp.ts.Tree, node: u32) -> bool { any_offset_in(x.decl_offsets, t, node) }
+
+/// Whether the node's bytes hold the start of any function or role.
+pub fn Index.has_flow_in(x: Index, t: bp.ts.Tree, node: u32) -> bool { any_offset_in(x.flow_offsets, t, node) }
+
+priv fn any_offset_in(offsets: [u32], t: bp.ts.Tree, node: u32) -> bool {
+    let start = t.start_byte(node)
+    let end = t.end_byte(node)
+    if start >= end { return false }
+    let i = lower_bound(offsets, start)
+    i < offsets.len && offsets[i] < end
+}
+
+/// How many of the sorted `offsets` come before `at`.
+pub fn lower_bound(offsets: [u32], at: u32) -> u64 {
+    let lo = 0u64
+    let hi = offsets.len
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if offsets[mid] < at { lo = mid + 1 } else { hi = mid }
+    }
+    lo
+}
+
+priv fn sort_unique(mut offsets: Vec<u32>) {
+    offsets.sort_unstable()
+    offsets.dedup()
+}
+
+/// Where a branching construct makes its choice: its first keyword or operator token, such as
+/// `if`, `except`, `or`, `?`, or `=>`. A node's own start can be an operand instead: a boolean
+/// operator starts at its left operand, so a match ending at `a` in `a or b` would otherwise
+/// count as containing the `or`.
+priv fn branch_marker(t: bp.ts.Tree, node: u32) -> u32 {
+    let child = node + 1
+    let end = t.after(node)
+    while child < end {
+        if !t.is_named(child) { return t.start_byte(child) }
+        child = t.after(child)
+    }
+    t.start_byte(node)
+}
+
+/// The rows a comment covers. Some grammars (Rust's `///` comments) include the trailing
+/// newline, so the node ends at column 0 of a row that holds no comment text.
+priv fn comment_rows(t: bp.ts.Tree, node: u32) -> RowSpan {
+    let r = t.range(node)
+    RowSpan { first: r.start_row, last: if r.end_col == 0 && r.end_row > r.start_row { r.end_row - 1 } else { r.end_row } }
+}
+
+/// How many distinct rows the spans cover. Sorts them.
+pub fn count_rows(mut spans: Vec<RowSpan>) -> u64 {
+    if spans.is_empty() { return 0 }
+    spans.sort_unstable()
+    let total = 0u64
+    let current = spans[0]
+    for span in spans {
+        if span.first <= current.last + 1 {
+            current.last = std.num.max(current.last, span.last)
+        } else {
+            total += (current.last - current.first + 1).to_u64()
+            current = span
+        }
+    }
+    total + (current.last - current.first + 1).to_u64()
+}
+
+/// Whether a match's captured text passes its pattern's predicates, by the rules of Tree-sitter's
+/// Rust binding: a predicate holds for a capture with no nodes.
+priv fn satisfies(predicates: Vec<Predicate>, captures: [u32], t: bp.ts.Tree, source: [u8]) -> bool {
+    for p in predicates {
+        let ok = match p {
+            .EqText { capture, text, positive, every } => {
+                holds(captures, capture, positive, every) { node => std.bytes.eq(t.text(node, source), text) }
+            }
+            .Matches { capture, matcher, positive, every } => {
+                holds(captures, capture, positive, every) { node => regex.is_match_bytes(matcher, t.text(node, source)) }
+            }
+            .AnyOf { capture, texts, positive } => {
+                holds(captures, capture, positive, true) { node => is_any(t.text(node, source), texts) }
+            }
+            .EqCapture { left, right, positive, every } => captures_agree(captures, left, right, positive, every, t, source)
+        }
+        if !ok { return false }
+    }
+    true
+}
+
+/// Tests the nodes of `capture`: every one must answer `positive`, or with `every` off, the
+/// first to do so decides.
+priv fn holds(captures: [u32], capture: u32, positive: bool, every: bool, test_: (u32) -> bool) -> bool {
+    for i in 0..captures.len / 2 {
+        if captures[i * 2] != capture { continue }
+        let same = test_(captures[i * 2 + 1]) == positive
+        if every && !same { return false }
+        if !every && same { return true }
+    }
+    true
+}
+
+priv fn is_any(word: [u8], texts: Vec<str>) -> bool {
+    for text in texts { if std.bytes.eq(word, text) { return true } }
+    false
+}
+
+priv fn captures_agree(
+    captures: [u32], left: u32, right: u32, positive: bool, every: bool, t: bp.ts.Tree, source: [u8],
+) -> bool {
+    let a = next_capture(captures, left, 0)
+    let b = next_capture(captures, right, 0)
+    let len = captures.len / 2
+    while a < len && b < len {
+        let same = std.bytes.eq(t.text(captures[a * 2 + 1], source), t.text(captures[b * 2 + 1], source)) == positive
+        if every && !same { return false }
+        if !every && same { return true }
+        a = next_capture(captures, left, a + 1)
+        b = next_capture(captures, right, b + 1)
+    }
+    a >= len && b >= len
+}
+
+priv fn next_capture(captures: [u32], capture: u32, from: u64) -> u64 {
+    let i = from
+    while i < captures.len / 2 && captures[i * 2] != capture { i += 1 }
+    i
+}
+
+pub fn utf8(bytes: [u8]) -> Option<str> {
+    try { Option.Some(std.bytes.to_str(bytes)?) } catch { std.Malformed { .. } => .None }
+}

@@ -1,0 +1,180 @@
+$ bp explain script
+error: unsupported file script (no registered language matches its extension; pass `--lang <LANG>`)
+[exit 1]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 0,
+    "files": 0,
+    "lines": 0,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": []
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "cyclomatic": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "exits": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "lines": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    }
+  },
+  "functions": []
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 0,
+    "files": 0,
+    "lines": 0,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": []
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "cyclomatic": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "exits": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    },
+    "lines": {
+      "total": 0,
+      "avg": 0.0,
+      "p50": null,
+      "p95": null,
+      "max": "0",
+      "worst_function": null,
+      "worst_file": null,
+      "worst_line": null
+    }
+  },
+  "files": []
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 0,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]

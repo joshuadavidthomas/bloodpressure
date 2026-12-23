@@ -1,0 +1,304 @@
+$ bp explain views.py
+existing_one  views.py:1-9
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  7     +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  9     -    -    0         return  return run_job_one()
+
+existing_two  views.py:12-20
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 9
+
+  line  cog  cyc  depth     role    source
+  18    +1   +1   1 (peak)  if      tenant_id=str(tenant) if tenant else None,
+  20    -    -    0         return  return run_job_two()
+
+unrelated  views.py:23-24
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  24    -    -    0      return  return x + 1
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 24,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 18,
+      "duplication_pct": 75.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 3,
+        "lines": 24,
+        "avg_cognitive": 0.6666666666666666,
+        "max_cognitive": 1,
+        "duplication_pct": 75.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 0.6666666666666666,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.6666666666666666,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 20,
+      "avg": 6.666666666666667,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    }
+  },
+  "functions": [
+    {
+      "name": "existing_one",
+      "file": "views.py",
+      "language": "python",
+      "line": 1,
+      "end_line": 9,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "existing_two",
+      "file": "views.py",
+      "language": "python",
+      "line": 12,
+      "end_line": 20,
+      "lines": 9,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "unrelated",
+      "file": "views.py",
+      "language": "python",
+      "line": 23,
+      "end_line": 24,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 3,
+    "files": 1,
+    "lines": 24,
+    "duplication": {
+      "clusters": 1,
+      "duplicated_lines": 18,
+      "duplication_pct": 75.0
+    },
+    "languages": [
+      {
+        "language": "python",
+        "display_name": "Python",
+        "files": 1,
+        "functions": 3,
+        "lines": 24,
+        "avg_cognitive": 0.6666666666666666,
+        "max_cognitive": 1,
+        "duplication_pct": 75.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 2,
+      "avg": 0.6666666666666666,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "cyclomatic": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.6666666666666666,
+      "p50": "1",
+      "p95": "1",
+      "max": "1",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "exits": {
+      "total": 5,
+      "avg": 1.6666666666666667,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    },
+    "lines": {
+      "total": 20,
+      "avg": 6.666666666666667,
+      "p50": "9",
+      "p95": "9",
+      "max": "9",
+      "worst_function": "existing_one",
+      "worst_file": "views.py",
+      "worst_line": 1
+    }
+  },
+  "files": [
+    {
+      "path": "views.py",
+      "language": "python",
+      "functions": 3,
+      "lines": 24,
+      "code_lines": 18,
+      "comment_lines": 2,
+      "blank_lines": 4,
+      "total_cognitive": 2,
+      "max_cognitive": 1,
+      "max_cyclomatic": 2,
+      "max_nesting": 1,
+      "max_npath": "2",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 18,
+    "duplication_pct": 75.0
+  },
+  "duplicates": [
+    {
+      "language": "python",
+      "language_display": "Python",
+      "tokens": 51,
+      "lines": 9,
+      "duplicated_tokens": 51,
+      "occurrences": [
+        {
+          "file": "views.py",
+          "start_line": 1,
+          "end_line": 9,
+          "function": "existing_one"
+        },
+        {
+          "file": "views.py",
+          "start_line": 12,
+          "end_line": 20,
+          "function": "existing_two"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  51 tokens  9 lines  (Python)
+      | account = getattr(request, 'account', None)
+      | tenant = getattr(account, 'tenant_id', None)
+      | with audit_scope(
+      | ...
+      views.py:1-9  (existing_one)
+      views.py:12-20  (existing_two)
+[exit 0]

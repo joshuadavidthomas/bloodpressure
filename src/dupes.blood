@@ -1,0 +1,725 @@
+/// Duplicate detection: runs of tokens that occur more than once in a language's files.
+namespace bp
+
+pub const DEFAULT_MIN_TOKENS: u64 = 35
+pub const DEFAULT_MIN_LINES: u64 = 4
+
+@derive(Copy)
+pub struct DupeConfig {
+    min_tokens: u64 = DEFAULT_MIN_TOKENS
+    min_lines: u64 = DEFAULT_MIN_LINES
+    min_occurrences: u64 = 2
+    normalization: Normalization = .Exact
+    threads: Option<u64> = .None
+}
+
+/// What `bp duplicates` ranks clusters by.
+@derive(Copy, Eq)
+pub enum DupeSort { Impact, Tokens, Lines, Count }
+
+/// One place a duplicate occurs. Lines count from 1.
+pub struct Occurrence {
+    file: str
+    start_line: u64
+    end_line: u64
+    function: Option<str>
+    /// The duplicate begins partway into its first line, after code that differs between copies.
+    partial_first_line: bool
+}
+
+pub fn Occurrence.lines(o: Occurrence) -> u64 { if o.end_line >= o.start_line { o.end_line - o.start_line + 1 } else { 1 } }
+
+/// Two or more places with the same run of tokens.
+pub struct Cluster {
+    language: str
+    display: str
+    tokens: u64
+    lines: u64
+    /// Tokens beyond the first copy.
+    duplicated_tokens: u64
+    fingerprint: u64
+    occurrences: Vec<Occurrence>
+}
+
+/// Orders clusters largest first by `sort`, with a fixed order between equal ones.
+pub fn Cluster.cmp_desc(a: Cluster, b: Cluster, sort: DupeSort) -> Ordering {
+    let first = match sort {
+        .Impact => b.duplicated_tokens.cmp(a.duplicated_tokens)
+        .Tokens => b.tokens.cmp(a.tokens)
+        .Lines => b.lines.cmp(a.lines)
+        .Count => b.occurrences.len().cmp(a.occurrences.len())
+    }
+    first.then(b.duplicated_tokens.cmp(a.duplicated_tokens))
+        .then(b.tokens.cmp(a.tokens))
+        .then(b.occurrences.len().cmp(a.occurrences.len()))
+        .then(b.lines.cmp(a.lines))
+        .then(a.occurrences[0].file.cmp(b.occurrences[0].file))
+        .then(a.occurrences[0].start_line.cmp(b.occurrences[0].start_line))
+        .then(a.occurrences[0].end_line.cmp(b.occurrences[0].end_line))
+}
+
+pub struct DupeReport {
+    duplicated_lines: u64 = 0
+    duplication_pct: f64 = 0.0
+    clusters: Vec<Cluster> = []
+}
+
+/// How many distinct lines of each file the clusters cover.
+pub fn duplicated_lines_by_file(clusters: Vec<Cluster>) -> Map<str, u64> {
+    let spans: Map<str, Vec<RowSpan>> = Map.new()
+    for cluster in clusters {
+        for o in cluster.occurrences {
+            spans.push_entry(o.file.clone(), RowSpan { first: o.start_line.to_u32(), last: o.end_line.to_u32() })
+        }
+    }
+    let out: Map<str, u64> = Map.new()
+    for (file, rows) in move spans.into_entries() { out.insert(move file, count_rows(mut rows)) }
+    out
+}
+
+/// Finds the duplicates among `files`, which are sorted by path, language by language.
+pub fn detect_duplicates(files: [FileMetrics], total_lines: u64, config: DupeConfig) -> DupeReport needs { std.tasks.Tasks } {
+    let by_path: Vec<u64> = [i for i in 0..files.len if files[i].tokens.len() > 0]
+    by_path.sort_by { a, b => cmp_paths(files[a].path, files[b].path) }
+    let by_language: Map<str, Vec<u32>> = Map.new()
+    for i in by_path { by_language.push_entry(files[i].language.clone(), i.to_u32()) }
+    let groups = by_language.into_entries()
+    groups.sort_by { a, b => a.0.cmp(b.0) }
+    // Each language splits its own work too, so a limit on threads goes to one language at a time.
+    let at_once = if config.threads is .Some(_) { 1 } else { worker_count(.None) }
+    let config = DupeConfig {
+        min_tokens: std.num.max(config.min_tokens, 1)
+        min_lines: std.num.max(config.min_lines, 1)
+        min_occurrences: std.num.max(config.min_occurrences, 2)
+        threads: .Some(worker_count(config.threads))
+        ..config
+    }
+    let found = std.tasks.for_n_bounded(groups.len(), at_once) { i => detect_group(files, groups[i].1, config) }
+    let clusters: Vec<Cluster> = []
+    for list in move found { clusters.append_move(move list) }
+    clusters.sort_by { a, b => a.cmp_desc(b, .Impact) }
+
+    let duplicated = 0u64
+    duplicated_lines_by_file(clusters).for_each { _, lines => duplicated += lines }
+    let duplicated_lines = std.num.min(duplicated, total_lines)
+    let duplication_pct = if total_lines == 0 { 0.0 } else { duplicated_lines.to_f64() * 100.0 / total_lines.to_f64() }
+    DupeReport { duplicated_lines, duplication_pct, clusters }
+}
+
+/// One language's files, by index, and which of their hashes a pass compares.
+pub struct Group { files: [FileMetrics], members: [u32], verbatim: bool }
+
+/// The files' hashes. `file` is a place in `members`.
+@inline
+pub fn Group.hashes(g: Group, file: u32) -> [u64] {
+    let tokens: view TokenStream = g.files[g.members[file.to_u64()].to_u64()].tokens
+    if g.verbatim { tokens.verbatim.view_of() } else { tokens.hashes.view_of() }
+}
+
+@inline
+priv fn Group.file(g: Group, file: u32) -> view FileMetrics { g.files[g.members[file.to_u64()].to_u64()] }
+
+/// Whether the run holds the start of a branching construct.
+priv fn Group.branches_in(g: Group, file: u32, start: u64, len: u64) -> bool {
+    let starts: [u32] = g.file(file).tokens.branch_starts
+    let i = lower_bound(starts, start.to_u32())
+    i < starts.len && starts[i].to_u64() < start + len
+}
+
+/// A run of tokens in one file, from `start` up to `end`.
+@derive(Copy)
+pub struct Run { file: u32, start: u64, end: u64 }
+
+/// How many whole windows fit in the run.
+pub fn Run.windows(r: Run, window: u64) -> u64 { if r.end - r.start >= window { r.end - r.start - window + 1 } else { 0 } }
+
+priv fn detect_group(files: [FileMetrics], members: [u32], config: DupeConfig) -> Vec<Cluster> needs { std.tasks.Tasks } {
+    let out: Vec<Cluster> = []
+    let g = Group { files, members, verbatim: false }
+    let whole: Vec<Run> = []
+    let total = 0u64
+    for i in 0..members.len {
+        let len = files[members[i].to_u64()].tokens.len()
+        whole.push(Run { file: i.to_u32(), start: 0, end: len })
+        total += len
+    }
+    if total / config.min_occurrences < config.min_tokens { return out }
+    let window = Window.new(config.min_tokens)
+    let workers = worker_count(config.threads)
+    let runs = repeated_runs(g, whole, window, workers)
+    let reported: Vec<Run> = []
+    if config.normalization == Normalization.Exact {
+        detect_pass(g, runs, config, false, mut reported, mut out)
+        return out
+    }
+    // First the identical copies, exactly as without `--normalized`. Identical code is identical
+    // once normalized too, so they all lie inside the normalized runs.
+    let exact = Group { files, members, verbatim: true }
+    detect_pass(exact, repeated_runs(exact, runs, window, workers), config, false, mut reported, mut out)
+    // Then copies that differ in names or values, but only those containing a branching
+    // construct: without names, import blocks and tables all look alike, and they would swamp
+    // the logic worth extracting.
+    detect_pass(g, runs_near_branches(g, runs, window), config, true, mut reported, mut out)
+    out
+}
+
+// Finding repeated runs ------------------------------------------------------------------------
+
+const ROLLING_BASE: u64 = 0x9e3779b97f4a7c15
+
+/// A rolling hash over `len` tokens.
+@derive(Copy)
+pub struct Window { len: u64, power: u64 }
+
+@overflow(wrap)
+pub fn Window.new(len: u64) -> Window {
+    let power = 1u64
+    let base = ROLLING_BASE
+    let exp = len - 1
+    while exp > 0 {
+        if exp & 1 == 1 { power *= base }
+        base *= base
+        exp >>= 1
+    }
+    Window { len, power }
+}
+
+/// Moves the window on by one token.
+@overflow(wrap)
+priv fn Window.roll(w: Window, hash: u64, out: u64, in_: u64) -> u64 { (hash - out * w.power) * ROLLING_BASE + in_ }
+
+/// Calls `visit` with each window's offset and hash.
+@inline
+pub fn Window.each(w: Window, hashes: [u64], visit: (u64, u64) -> ()) {
+    if hashes.len < w.len { return }
+    let hash = 0u64
+    for i in 0..w.len { hash = w.roll(hash, 0, hashes[i]) }
+    let last = hashes.len - w.len
+    for i in 0..last + 1 {
+        visit(i, hash)
+        if i < last { hash = w.roll(hash, hashes[i], hashes[i + w.len]) }
+    }
+}
+
+/// A Bloom filter that keeps each hash's three bits in one word, so a probe costs one cache miss.
+/// It never misses a hash it holds; a false hit only lets more tokens through to the next step.
+pub struct Bloom { words: Vec<u64>, mask: u64 }
+
+pub fn Bloom.new(min_bits: u64) -> Bloom {
+    let words = 1u64
+    while words * 64 < min_bits { words *= 2 }
+    Bloom { words: std.Vec.filled(words, 0u64), mask: words - 1 }
+}
+
+@inline
+pub fn bloom_bits(mixed: u64) -> u64 {
+    (1u64 << ((mixed >> 40) & 63)) | (1u64 << ((mixed >> 46) & 63)) | (1u64 << ((mixed >> 52) & 63))
+}
+
+@inline
+pub fn Bloom.contains(b: Bloom, hash: u64) -> bool {
+    let mixed = mix(hash)
+    let bits = bloom_bits(mixed)
+    b.words[mixed & 0xffffffff & b.mask] & bits == bits
+}
+
+/// Adds `hash`, and tells whether it was there already.
+@inline
+pub fn Bloom.insert(mut b: Bloom, hash: u64) -> bool {
+    let mixed = mix(hash)
+    let bits = bloom_bits(mixed)
+    let at = mixed & 0xffffffff & b.mask
+    let before = b.words[at]
+    b.words[at] = before | bits
+    before & bits == bits
+}
+
+/// Every window of tokens that touches a changed line, by language. A file that holds none of them
+/// can't hold a copy of what changed.
+pub struct WindowFilter { window: Window, by_language: Map<str, Bloom> }
+
+pub fn WindowFilter.new(files: Vec<FileMetrics>, changed: Map<str, Vec<RowSpan>>, min_tokens: u64) -> WindowFilter {
+    let window = Window.new(std.num.max(min_tokens, 1))
+    let sizes: Map<str, u64> = Map.new()
+    for file in files {
+        if file.tokens.len() < window.len || !changed.contains(file.path) { continue }
+        sizes.insert(file.language.clone(), (sizes.get_cloned(file.language) ?? 0) + file.tokens.len() + 1 - window.len)
+    }
+    let out = WindowFilter { window, by_language: Map.new() }
+    for file in files {
+        if file.tokens.len() < window.len { continue }
+        let .Some(spans) = changed.get_view(file.path) else { continue }
+        let found: Vec<u64> = []
+        window.each(file.tokens.hashes) { at, hash =>
+            if overlaps(spans, file.tokens.start_lines[at], file.tokens.end_line(at + window.len - 1)) { found.push(hash) }
+        }
+        if found.is_empty() { continue }
+        let at = out.by_language.ensure(file.language.clone(), Bloom.new((sizes.get_cloned(file.language) ?? 1) * 16))
+        out.by_language.with_value_mut(at) { mut bloom =>
+            for hash in found { let _ = bloom.insert(hash) }
+        }
+    }
+    out
+}
+
+/// Whether any of `spans` shares a line with `first..=last`.
+pub fn overlaps(spans: Vec<RowSpan>, first: u32, last: u32) -> bool { spans.any { s => s.first <= last && first <= s.last } }
+
+pub fn WindowFilter.is_empty(f: WindowFilter) -> bool { f.by_language.len() == 0 }
+
+pub fn WindowFilter.wants(f: WindowFilter, language: str) -> bool { f.by_language.contains(language) }
+
+pub fn WindowFilter.hits(f: WindowFilter, file: FileMetrics) -> bool {
+    let .Some(bloom) = f.by_language.get_view(file.language) else { return false }
+    let hit = false
+    f.window.each(file.tokens.hashes) { _, hash => if bloom.contains(hash) { hit = true } }
+    hit
+}
+
+/// How many windows make up for the cost of sharing them out.
+const WORTH_SPLITTING: u64 = 200000
+
+/// The parts of `within` covered by windows that occur more than once. Unique code goes no
+/// further.
+pub fn repeated_runs(g: Group, within: Vec<Run>, w: Window, workers: u64) -> Vec<Run> needs { std.tasks.Tasks } {
+    let windows = 0u64
+    for run in within { windows += run.windows(w.len) }
+    if windows < 2 { return [] }
+    if windows >= WORTH_SPLITTING && workers > 1 { return repeated_runs_split(g, within, windows, w, workers) }
+    let seen = Bloom.new(windows * 8)
+    let repeated = Bloom.new(windows * 8)
+    let any_ = false
+    for run in within {
+        w.each(g.hashes(run.file)[run.start..run.end]) { _, hash =>
+            if seen.insert(hash) {
+                let _ = repeated.insert(hash)
+                any_ = true
+            }
+        }
+    }
+    let out: Vec<Run> = []
+    if any_ { for run in within { push_runs_in(g, run, w, repeated, mut out) } }
+    out
+}
+
+/// Pushes the parts of `run` whose windows are in `keep`, joining those that overlap or touch.
+pub fn push_runs_in(g: Group, run: Run, w: Window, keep: Bloom, mut out: Vec<Run>) {
+    let open = false
+    let start = 0u64
+    let end = 0u64
+    w.each(g.hashes(run.file)[run.start..run.end]) { offset, hash =>
+        if keep.contains(hash) {
+            let at = run.start + offset
+            if !open || at > end {
+                if open { out.push(Run { file: run.file, start, end }) }
+                start = at
+                open = true
+            }
+            end = at + w.len
+        }
+    }
+    if open { out.push(Run { file: run.file, start, end }) }
+}
+
+/// Narrows `runs` to what can hold a copy of a match containing a branch: the runs with a branch,
+/// and the windows elsewhere that also occur in one of those. Tokens inside a macro parse without
+/// branch nodes, so a copy of branching logic can sit in a run that has none.
+priv fn runs_near_branches(g: Group, runs: Vec<Run>, w: Window) -> Vec<Run> {
+    let windows = 0u64
+    for run in runs { if g.branches_in(run.file, run.start, run.end - run.start) { windows += run.windows(w.len) } }
+    if windows == 0 { return [] }
+    let branching = Bloom.new(windows * 8)
+    for run in runs {
+        if g.branches_in(run.file, run.start, run.end - run.start) {
+            w.each(g.hashes(run.file)[run.start..run.end]) { _, hash => let _ = branching.insert(hash) }
+        }
+    }
+    let out: Vec<Run> = []
+    for run in runs {
+        if g.branches_in(run.file, run.start, run.end - run.start) {
+            out.push(run)
+        } else {
+            push_runs_in(g, run, w, branching, mut out)
+        }
+    }
+    out
+}
+
+// Matching runs --------------------------------------------------------------------------------
+
+/// A run's place in the joined stream.
+@derive(Copy)
+pub struct Segment { at: u64, run: Run }
+
+priv fn Segment.len(s: Segment) -> u64 { s.run.end - s.run.start }
+
+/// The candidate runs joined into one stream of small ids, with a unique id after each run so no
+/// match crosses from one to the next.
+pub struct Layout {
+    segments: Vec<Segment>
+    /// Tokens of each file that no reported duplicate covers yet.
+    uncovered: Vec<u64>
+    /// For each stream position, the next one in its run that starts a branching construct.
+    /// Filled only when a pass keeps branching matches alone.
+    next_branch: Vec<u32>
+}
+
+/// The file and token offset at a stream position, unless it is a separator.
+priv fn Layout.locate(l: Layout, pos: u64) -> Option<(u32, u64)> {
+    let lo = 0u64
+    let hi = l.segments.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if l.segments[mid].at <= pos { lo = mid + 1 } else { hi = mid }
+    }
+    if lo == 0 { return .None }
+    let s = l.segments[lo - 1]
+    if pos - s.at >= s.len() { return .None }
+    .Some((s.run.file, s.run.start + (pos - s.at)))
+}
+
+priv fn Layout.find_branches(mut l: Layout, g: Group, stream_len: u64) {
+    l.next_branch = std.Vec.filled(stream_len, EMPTY)
+    for s in l.segments {
+        let starts: [u32] = g.file(s.run.file).tokens.branch_starts
+        let i = lower_bound(starts, s.run.end.to_u32())
+        let next = EMPTY
+        let offset = s.len()
+        while offset > 0 {
+            offset -= 1
+            if i > 0 && starts[i - 1].to_u64() == s.run.start + offset {
+                next = (s.at + offset).to_u32()
+                i -= 1
+            }
+            l.next_branch[s.at + offset] = next
+        }
+    }
+}
+
+/// Which stream positions reported duplicates cover.
+priv struct Coverage {
+    /// One bit per position.
+    covered: Vec<u64>
+    /// A Fenwick tree over the words of `covered`, for counting a range.
+    sums: Vec<u32>
+    /// For each index in the places, the next one still worth checking.
+    next_live: Vec<u32>
+    total: u64
+}
+
+priv fn Coverage.new(n: u64, suffixes: u64) -> Coverage {
+    Coverage {
+        covered: std.Vec.filled(n / 64 + 1, 0u64), sums: std.Vec.filled(n / 64 + 2, 0u32), next_live: [i.to_u32() for i in 0..suffixes + 1], total: 0
+    }
+}
+
+priv fn Coverage.live(mut c: Coverage, from: u64) -> u64 {
+    let root = from
+    while root < c.next_live.len() && c.next_live[root].to_u64() != root { root = c.next_live[root].to_u64() }
+    let at = from
+    while at != root {
+        let next = c.next_live[at].to_u64()
+        c.next_live[at] = root.to_u32()
+        at = next
+    }
+    root
+}
+
+priv fn Coverage.retire(mut c: Coverage, i: u64) { c.next_live[i] = c.live(i + 1).to_u32() }
+
+@overflow(wrap)
+priv fn Coverage.mark(mut c: Coverage, pos: u64, len: u64, mut uncovered: u64) {
+    let at = pos
+    let end = pos + len
+    while at < end {
+        let word = at >> 6
+        let stop = std.num.min((word + 1) << 6, end)
+        let bits = if stop - at == 64 { 0 - 1u64 } else { ((1u64 << (stop - at)) - 1) << (at & 63) }
+        let old = c.covered[word]
+        let new = (bits & (old ^ (0 - 1u64))).popcount()
+        if new > 0 {
+            c.covered[word] = old | bits
+            c.total += new
+            uncovered -= new
+            let i = word + 1
+            while i < c.sums.len() {
+                c.sums[i] += new.to_u32()
+                i += i & (0 - i)
+            }
+        }
+        at = stop
+    }
+}
+
+@overflow(wrap)
+priv fn Coverage.before(c: Coverage, pos: u64) -> u64 {
+    let sum = 0u32
+    let i = pos >> 6
+    // The words before this one, then its own bits before `pos`.
+    let part = if pos & 63 == 0 { 0 } else { (c.covered[i] & ((1u64 << (pos & 63)) - 1)).popcount() }
+    while i > 0 {
+        sum += c.sums[i]
+        i -= i & (0 - i)
+    }
+    sum.to_u64() + part
+}
+
+/// A set of suffixes sharing their first `len` tokens: `lo..=hi` in a list of places.
+@derive(Copy)
+pub struct Candidate {
+    lo: u32
+    hi: u32
+    len: u32
+    /// The earliest stream position among them, which orders ties by place in the code.
+    first: u32
+}
+
+priv fn Candidate.impact(c: Candidate) -> u64 { (c.hi - c.lo).to_u64() * c.len.to_u64() }
+
+/// One copy a candidate keeps.
+@derive(Copy)
+priv struct Kept { pos: u64, file: u32, offset: u64 }
+
+priv fn detect_pass(
+    g: Group, runs: Vec<Run>, config: DupeConfig, branching_only: bool, mut reported: Vec<Run>, mut out: Vec<Cluster>,
+) needs { std.tasks.Tasks } {
+    if runs.is_empty() { return }
+    let layout = Layout { segments: [], uncovered: std.Vec.filled(g.members.len, 0u64), next_branch: [] }
+    let ids: Map<u64, ()> = Map.new()
+    let active = 0u64
+    let size = 0u64
+    for run in runs { size += run.end - run.start + 1 }
+    let stream: Vec<u32> = std.Vec.with_capacity(size + 1)
+    for run in runs {
+        layout.segments.push(Segment { at: stream.len(), run })
+        layout.uncovered[run.file.to_u64()] += run.end - run.start
+        active += run.end - run.start
+        for hash in g.hashes(run.file)[run.start..run.end] { stream.push(ids.ensure(hash, ()).to_u32() + 1) }
+        stream.push(0)
+    }
+    let max_symbol = ids.len().to_u32()
+    for s in layout.segments {
+        max_symbol += 1
+        stream[s.at + s.len()] = max_symbol
+    }
+    let n = stream.len()
+    if branching_only { layout.find_branches(g, n) }
+
+    let repeats = find_repeats(g, layout, stream, Window.new(config.min_tokens), worker_count(config.threads)) ?? {
+        let sa = suffix_array(mut stream, max_symbol)
+        let candidates = find_candidates(stream, sa, config.min_tokens)
+        Repeats { places: sa, candidates }
+    }
+    let Repeats { places, candidates } = move repeats
+    candidates.sort_unstable_by { a, b =>
+        b.impact().cmp(a.impact()).then(b.len.cmp(a.len)).then(a.first.cmp(b.first)).then(a.lo.cmp(b.lo))
+    }
+
+    let coverage = Coverage.new(n, places.len())
+    for run in reported { layout.mark_reported(run, mut coverage) }
+    let found: Vec<Run> = []
+    for c in candidates {
+        if coverage.total >= active { break }
+        let len = c.len.to_u64()
+        let kept = choose_copies(g, c, places, mut layout, mut coverage, config, branching_only, mut len)
+        if kept.is_empty() { continue }
+        for k in kept {
+            coverage.mark(k.pos, len, mut layout.uncovered[k.file.to_u64()])
+            found.push(Run { file: k.file, start: k.offset, end: k.offset + len })
+        }
+        out.push(make_cluster(g, kept, len))
+    }
+    reported.append_copy(found)
+}
+
+/// Marks what an earlier pass reported, so candidates that mostly repeat it stay out.
+priv fn Layout.mark_reported(mut l: Layout, range: Run, mut coverage: Coverage) {
+    let lo = 0u64
+    let hi = l.segments.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        let run = l.segments[mid].run
+        if run.file < range.file || (run.file == range.file && run.end <= range.start) { lo = mid + 1 } else { hi = mid }
+    }
+    while lo < l.segments.len() {
+        let s = l.segments[lo]
+        if s.run.file != range.file || s.run.start >= range.end { return }
+        let from = std.num.max(range.start, s.run.start)
+        let to = std.num.min(range.end, s.run.end)
+        if from < to { coverage.mark(s.at + (from - s.run.start), to - from, mut l.uncovered[s.run.file.to_u64()]) }
+        lo += 1
+    }
+}
+
+/// Every maximal set of at least two suffixes that share `min_tokens` tokens and do not all
+/// follow the same token, which would make them part of a longer match.
+pub fn find_candidates(stream: [u32], sa: [u32], min_tokens: u64) -> Vec<Candidate> {
+    let n = sa.len
+    let shared = shared_prefixes(stream, sa)
+    // How often neighbors in the suffix array follow different tokens, up to each index.
+    let changes: Vec<u32> = std.Vec.filled(n, 0u32)
+    for i in 1..n { changes[i] = changes[i - 1] + if token_before(stream, sa[i]) != token_before(stream, sa[i - 1]) { 1 } else { 0 } }
+
+    let out: Vec<Candidate> = []
+    let open_: Vec<Candidate> = []
+    for i in 1..n + 1 {
+        let len = if i < n { shared[i].to_u64() } else { 0 }
+        let start = (i - 1).to_u32()
+        let first = sa[i - 1]
+        while open_.len() > 0 {
+            let top = open_[open_.len() - 1]
+            if top.len.to_u64() <= len { break }
+            let _ = open_.try_pop()
+            first = std.num.min(first, top.first)
+            let hi = i - 1
+            if top.len.to_u64() >= min_tokens && changes[hi] > changes[top.lo.to_u64()] {
+                out.push(Candidate { lo: top.lo, hi: hi.to_u32(), len: top.len, first })
+            }
+            start = top.lo
+        }
+        let last = open_.len()
+        if len >= min_tokens && (last == 0 || open_[last - 1].len.to_u64() < len) {
+            open_.push(Candidate { lo: start, hi: start, len: len.to_u32(), first })
+        } else if last > 0 {
+            open_[last - 1].first = std.num.min(open_[last - 1].first, first)
+        }
+    }
+    out
+}
+
+@inline
+pub fn token_before(stream: [u32], pos: u32) -> u32 { if pos == 0 { 0 } else { stream[(pos - 1).to_u64()] } }
+
+/// Kasai's algorithm: how many tokens each suffix shares with the one before it.
+priv fn shared_prefixes(stream: [u32], sa: [u32]) -> Vec<u32> {
+    let n = stream.len
+    let rank: Vec<u32> = std.Vec.filled(n, 0u32)
+    for i in 0..n { rank[sa[i].to_u64()] = i.to_u32() }
+    let out: Vec<u32> = std.Vec.filled(n, 0u32)
+    let matched = 0u64
+    for pos in 0..n {
+        let at = rank[pos].to_u64()
+        if at == 0 {
+            matched = 0
+            continue
+        }
+        let other = sa[at - 1].to_u64()
+        while pos + matched < n && other + matched < n && stream[pos + matched] == stream[other + matched] { matched += 1 }
+        out[at] = matched.to_u32()
+        if matched > 0 { matched -= 1 }
+    }
+    out
+}
+
+/// The copies of candidate `c` worth reporting, or none. `len` shrinks when copies overlap.
+priv fn choose_copies(
+    g: Group, c: Candidate, sa: [u32], mut layout: Layout, mut coverage: Coverage, config: DupeConfig, branching_only: bool,
+    mut len: u64,
+) -> Vec<Kept> {
+    if !has_room(c, sa, layout, mut coverage, config.min_tokens) { return [] }
+    let positions: Vec<u32> = []
+    for i in c.lo.to_u64()..c.hi.to_u64() + 1 { positions.push(sa[i]) }
+    if positions.len() < config.min_occurrences { return [] }
+    if branching_only && !positions.any({ p => layout.next_branch[p.to_u64()].to_u64() < p.to_u64() + c.len.to_u64() }) { return [] }
+    positions.sort_unstable()
+    let kept = separate_copies(g, positions, len, layout, config.min_lines)
+    if kept.len() < config.min_occurrences {
+        // The copies overlap, as in a table of alike rows: try a run short enough to fit between.
+        let apart = (positions[positions.len() - 1] - positions[0]).to_u64() / std.num.max(config.min_occurrences - 1, 1)
+        if apart >= config.min_tokens && apart < len {
+            len = apart
+            kept = separate_copies(g, positions, len, layout, config.min_lines)
+        }
+    }
+    if kept.len() < config.min_occurrences { return [] }
+    kept = drop_covered(kept, len, coverage, config)
+    if branching_only && !kept.any({ k => g.branches_in(k.file, k.offset, len) }) { return [] }
+    kept
+}
+
+/// Whether any of the candidate's files still has enough uncovered tokens for a new duplicate.
+priv fn has_room(c: Candidate, sa: [u32], layout: Layout, mut coverage: Coverage, min_tokens: u64) -> bool {
+    let at = coverage.live(c.lo.to_u64())
+    while at <= c.hi.to_u64() {
+        if layout.locate(sa[at].to_u64()) is .Some((file, _)) && layout.uncovered[file.to_u64()] >= min_tokens { return true }
+        coverage.retire(at)
+        at = coverage.live(at)
+    }
+    false
+}
+
+/// The copies at sorted `positions` that do not overlap an earlier one and span enough lines.
+priv fn separate_copies(g: Group, positions: Vec<u32>, len: u64, layout: Layout, min_lines: u64) -> Vec<Kept> {
+    let out: Vec<Kept> = []
+    let next = 0u64
+    for p in positions {
+        let pos = p.to_u64()
+        if pos < next { continue }
+        let .Some((file, offset)) = layout.locate(pos) else { continue }
+        let tokens: view TokenStream = g.file(file).tokens
+        if offset + len > tokens.len() { continue }
+        let first = tokens.start_lines[offset].to_u64()
+        let last = tokens.end_line(offset + len - 1).to_u64()
+        let lines = if last > first { last - first + 1 } else { 1 }
+        if lines < min_lines { continue }
+        out.push(Kept { pos, file, offset })
+        next = pos + len
+    }
+    out
+}
+
+/// Keeps the copies that are mostly new, and enough covered ones to pair them with. Without that
+/// limit, shifted slices of a reported block would echo all its copies back.
+priv fn drop_covered(kept: Vec<Kept>, len: u64, coverage: Coverage, config: DupeConfig) -> Vec<Kept> {
+    let fresh: Vec<Kept> = []
+    let covered: Vec<Kept> = []
+    let fresh_tokens = 0u64
+    for k in kept {
+        let uncovered = len - (coverage.before(k.pos + len) - coverage.before(k.pos))
+        if uncovered * 2 >= len {
+            fresh_tokens += uncovered
+            fresh.push(k)
+        } else {
+            covered.push(k)
+        }
+    }
+    if fresh.is_empty() || fresh_tokens < config.min_tokens { return [] }
+    let wanted = std.num.min(covered.len(), config.min_occurrences - 1)
+    if fresh.len() + wanted < config.min_occurrences { return [] }
+    // Prefer partners from files the new copies are not in.
+    let partners: Vec<Kept> = []
+    for same_file in [false, true] {
+        for k in covered { if fresh.any({ f => f.file == k.file }) == same_file { partners.push(k) } }
+    }
+    partners.truncate(wanted)
+    fresh.append_copy(partners)
+    fresh
+}
+
+priv fn make_cluster(g: Group, kept: Vec<Kept>, len: u64) -> Cluster {
+    let occurrences: Vec<Occurrence> = []
+    for k in kept {
+        let file: view FileMetrics = g.file(k.file)
+        let start = file.tokens.start_lines[k.offset]
+        occurrences.push(Occurrence {
+            file: file.path.clone()
+            start_line: start.to_u64()
+            end_line: file.tokens.end_line(k.offset + len - 1).to_u64()
+            function: .None
+            partial_first_line: k.offset > 0 && file.tokens.end_line(k.offset - 1) == start
+        })
+    }
+    occurrences.sort_by { a, b =>
+        cmp_paths(a.file, b.file).then(a.start_line.cmp(b.start_line)).then(a.end_line.cmp(b.end_line))
+    }
+    let first: view FileMetrics = g.file(0)
+    Cluster {
+        language: first.language.clone()
+        display: first.display.clone()
+        tokens: len
+        lines: occurrences[0].lines()
+        duplicated_tokens: (occurrences.len() - 1) * len
+        fingerprint: fingerprint(g.hashes(kept[0].file)[kept[0].offset..kept[0].offset + len])
+        occurrences
+    }
+}

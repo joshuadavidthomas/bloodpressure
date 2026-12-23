@@ -1,0 +1,16 @@
+[pack]
+name = "scala"
+version = "0.1.0"
+format = 1
+description = "Scala complexity metrics"
+
+[languages.scala]
+name = "Scala"
+extensions = ["scala", "sc"]
+aliases = []
+query = "scala.scm"
+symbol = "tree_sitter_scala"
+
+[languages.scala.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-scala"
+rev = "v0.26.14"

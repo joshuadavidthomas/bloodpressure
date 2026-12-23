@@ -1,0 +1,16 @@
+[pack]
+name = "cpp"
+version = "0.1.0"
+format = 1
+description = "C++ complexity metrics"
+
+[languages.cpp]
+name = "C++"
+extensions = ["cc", "cpp", "cxx", "hh", "hpp", "hxx"]
+aliases = ["c++", "cxx"]
+query = "cpp.scm"
+symbol = "tree_sitter_cpp"
+
+[languages.cpp.grammar]
+repo = "https://github.com/tree-sitter/tree-sitter-cpp"
+rev = "v0.23.4"
