@@ -1,0 +1,26 @@
+name: Set up Blood
+description: Install the Blood compiler that package.lock was written with, and just and uv for the Justfile
+
+runs:
+  using: composite
+  steps:
+    # The installer comes from the v0.0.19 commit, and checks the compiler against the release's checksums.
+    - name: Install Blood
+      shell: bash
+      env:
+        BLOOD_COMMIT: 2d107f137191b2c89b36998034017627a48fbf34
+        BLOOD_VERSION: 0.0.19
+      run: | # zizmor: ignore[github-env] the path is fixed
+        set -euo pipefail
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/install-blood.sh" \
+          "https://raw.githubusercontent.com/anomalyco/blood/$BLOOD_COMMIT/tools/install/install.sh"
+        sh "$RUNNER_TEMP/install-blood.sh" --version "$BLOOD_VERSION"
+        echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+    - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      with:
+        just-version: 1.60.0
+
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false

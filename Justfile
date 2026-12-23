@@ -6,6 +6,7 @@ default:
 # Build ./bp. A failed build would leave the old one in place, so remove it first
 build:
     rm -f bp
+    blood pkg fetch
     blood build bp.main -o ./bp
 
 # Run the type check, the tests, and the comparison with backpressure's output
