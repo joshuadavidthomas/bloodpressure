@@ -1,0 +1,144 @@
+name: build
+
+# Builds `bp` on every release target, packages it, and tests the result. With a `version` (a
+# release tag), it also uploads and attests the archives; without one it only checks that a
+# release would build.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/actions/setup-blood/**
+      - .github/workflows/build.yml
+      - Justfile
+      - langs/**
+      - native/**
+      - package.blood
+      - package.lock
+      - skills/**
+      - src/**
+  pull_request:
+    paths:
+      - .github/actions/setup-blood/**
+      - .github/workflows/build.yml
+      - package.blood
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag (vX.Y.Z-blood) to package; empty builds and checks only
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag (vX.Y.Z-blood) to package; empty builds and checks only
+        required: false
+        type: string
+
+concurrency:
+  group: build-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  binary:
+    name: build (${{ matrix.os }}-${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Blood has no compiler for Intel Macs, and can't build for them from another machine.
+        include:
+          - { runner: ubuntu-24.04, os: linux, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, os: linux, arch: arm64 }
+          - { runner: macos-15, os: darwin, arch: arm64 }
+    env:
+      ARCHIVE: bp_${{ matrix.os }}_${{ matrix.arch }}.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-blood
+
+      # By default Blood builds for recent processors, and lets newer versions of glibc load the
+      # program faster in a way older ones reject.
+      - name: Build for Linux
+        if: matrix.os == 'linux'
+        env:
+          BLOOD_CPU: generic
+          BLOOD_NO_RELR: "1"
+        run: just build
+
+      - name: Build for macOS
+        if: matrix.os == 'darwin'
+        run: just build
+
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          actual="$(./bp --version)"
+          echo "$actual"
+          if [[ -n "$VERSION" && "$actual" != "bp ${VERSION#v} "* ]]; then
+            echo "expected \`bp ${VERSION#v}\` for $VERSION, got \`$actual\`" >&2
+            exit 1
+          fi
+
+      # The archive holds `bp` at its root, where the install command in README.md expects it.
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p stage/licenses
+          cp bp README.md LICENSE stage/
+          cp native/tree-sitter/LICENSE stage/licenses/tree-sitter.txt
+          cp native/tree-sitter/src/unicode/LICENSE stage/licenses/tree-sitter-unicode.txt
+          cp native/mimalloc/LICENSE stage/licenses/mimalloc.txt
+          cp ~/.blood/default/LICENSE stage/licenses/blood.txt
+          cp ~/.blood/default/THIRD-PARTY-NOTICES.md stage/licenses/blood-third-party.md
+          cp ~/.blood/default/UNICODE-LICENSE.txt stage/licenses/blood-unicode.txt
+          tar -C stage -czf "$ARCHIVE" bp README.md LICENSE licenses
+          rm bp
+          tar -xzf "$ARCHIVE" bp
+
+      # The oldest glibc README.md promises is AlmaLinux 9's, 2.34.
+      - name: Test on the oldest supported Linux
+        if: matrix.os == 'linux'
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src \
+            almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047 \
+            sh -c 'dnf install -y -q git gcc python3 && ldd --version | head -1 && python3 tools/golden.py'
+
+      - name: Test on macOS
+        if: matrix.os == 'darwin'
+        run: python3 tools/golden.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.version != ''
+        with:
+          name: binary-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 7
+
+  attest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: binary
+    if: inputs.version != ''
+    permissions:
+      attestations: write # Store the provenance attestation with GitHub.
+      id-token: write # Mint the OIDC token that signs it.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-*
+          merge-multiple: true
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: bp_*

@@ -11,10 +11,10 @@ mkdir -p ~/.local/bin
 curl -fsSL "https://github.com/joshuadavidthomas/bloodpressure/releases/latest/download/bp_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz -C ~/.local/bin bp
 ```
 
-There is no Windows build. On Windows, tell the user, and offer to set up [backpressure](https://raw.githubusercontent.com/joshuadavidthomas/backpressure/main/SETUP.md) instead: it is the original `bp`, with the same commands and output.
+There is no build for Windows or Intel Macs. On either, tell the user, and offer to set up [backpressure](https://raw.githubusercontent.com/joshuadavidthomas/backpressure/main/SETUP.md) instead: it is the original `bp`, with the same commands and output.
 
 - If `bp` is not found afterwards, the directory is missing from `PATH`. Tell the user, and use the full path for the rest of setup.
-- If there is no prebuilt binary for this machine, ask the user whether to build one. That needs Clang 16 or newer and Blood 0.0.19: if `blood` is missing, ask before installing it from [its README](https://github.com/anomalyco/blood#readme), since it changes their system. Then clone https://github.com/joshuadavidthomas/bloodpressure, run `blood pkg fetch` and `blood build bp.main -o ./bp` in it, and move `bp` to `~/.local/bin`.
+- If `bp` doesn't start because the system's glibc is older than 2.34, ask the user whether to build it there. That works with glibc 2.29 or newer. It needs Clang 16 or newer and Blood 0.0.19: if `blood` is missing, ask before installing it from [its README](https://github.com/anomalyco/blood#readme), since it changes their system. Then clone https://github.com/joshuadavidthomas/bloodpressure, run `blood pkg fetch` and `blood build bp.main -o ./bp` in it, and move `bp` to `~/.local/bin`.
 - If `bp` was already installed, it may be backpressure. For bloodpressure, `bp --version` includes `-blood`. If it doesn't, another `bp` comes first on `PATH`: tell the user, and ask which one they want.
 - Step 2 also needs `git` and a C compiler (`cc`, `clang`, `gcc`, or `zig cc`) on `PATH`.
 
