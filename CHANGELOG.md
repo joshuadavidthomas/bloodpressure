@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `bp self check` and `bp self update` look for bloodpressure's releases instead of backpressure's, and can compare their versions. `0.3.0-blood` can't update itself, so install this release by hand.
+
 ## [0.3.0-blood]
 
 ### Added

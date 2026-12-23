@@ -1,11 +1,11 @@
 /// `bp self`: compares this `bp` with GitHub's latest release, and replaces it with that.
 ///
-/// The rules are backpressure's own: only an exact `vX.Y.Z` release counts, only such a build can
-/// replace itself, the archive must match the SHA-256 digest GitHub reports for it, and only the
+/// The rules are backpressure's own, except for how a version is written: only an exact
+/// `vX.Y.Z-blood` or `vX.Y.Z-blood.N` release counts, only such a build can replace itself, the archive must match the SHA-256 digest GitHub reports for it, and only the
 /// `bp` at the archive's root is installed.
 namespace bp
 
-const REPOSITORY: str = "joshuadavidthomas/backpressure"
+const REPOSITORY: str = "joshuadavidthomas/bloodpressure"
 priv const LATEST_URL: str = "https://api.github.com/repos/$REPOSITORY/releases/latest"
 priv const EXECUTABLE: str = "bp"
 priv const MAX_METADATA: u64 = 2097152
@@ -14,27 +14,42 @@ priv const MAX_BINARY: u64 = 268435456
 priv const MAX_EXPANDED: u64 = 536870912
 priv const MAX_REDIRECTS: u64 = 10
 
+/// `X.Y.Z` is the backpressure release that `bp` matches, and `build` counts our later releases of
+/// the same one. The first has no number, and 0 here.
 @derive(Copy, Eq, Ord)
-priv struct Version { major: u64, minor: u64, patch: u64 }
+priv struct Version { major: u64, minor: u64, patch: u64, build: u64 }
 
 impl std.Show for Version {
-    fn show(x: Self, mut s: str) { s.push("${x.major}.${x.minor}.${x.patch}") }
+    fn show(x: Self, mut s: str) {
+        s.push("${x.major}.${x.minor}.${x.patch}-blood")
+        if x.build > 0 { s.push(".${x.build}") }
+    }
 }
 
-/// The version in a tag that is exactly `vX.Y.Z`.
+/// The version in a tag that is exactly `vX.Y.Z-blood` or `vX.Y.Z-blood.N`.
 priv fn parse_tag(tag: str) -> Option<Version> {
     if !tag.starts_with("v") { return .None }
+    let dash = find_text(tag, "-") ?? return .None
+    let suffix = tag[dash..tag.len()].clone()
+    let numbers = tag[1..dash].clone()
+    let numbered = suffix != "-blood"
+    if numbered {
+        if !suffix.starts_with("-blood.") { return .None }
+        numbers.push(suffix[6..suffix.len()])
+    }
     let parts: Vec<u64> = []
-    let numbers = tag[1..tag.len()].clone()
     for part in numbers.split(".") {
         if part.starts_with("+") || part.len() > 1 && part.starts_with("0") { return .None }
         parts.push(try { whole(part)? } catch { Refused { .. } => return .None })
     }
-    if parts.len() == 3 { .Some(Version { major: parts[0], minor: parts[1], patch: parts[2] }) } else { .None }
+    if parts.len() != (if numbered { 4 } else { 3 }) { return .None }
+    let build = if numbered { parts[3] } else { 0 }
+    if numbered && build == 0 { return .None }
+    .Some(Version { major: parts[0], minor: parts[1], patch: parts[2], build })
 }
 
-/// This build's version, unless it is a build of its own.
-priv fn this_version() -> Option<Version> { parse_tag("v$VERSION") }
+/// This build's version, if it was published.
+priv fn this_version() -> Option<Version> { if RELEASED { parse_tag("v$VERSION") } else { .None } }
 
 priv struct Asset { name: str, url: str, size: i64, digest: str }
 
@@ -57,17 +72,17 @@ priv fn read_release(json: [u8]) -> Release fails { Error } {
                 })
             }
         }
-        Release { tag: doc.field("tag_name")?.as_str()?, version: Version { major: 0, minor: 0, patch: 0 }, page: doc.field("html_url")?.as_str()?, assets }
+        Release { tag: doc.field("tag_name")?.as_str()?, version: Version { major: 0, minor: 0, patch: 0, build: 0 }, page: doc.field("html_url")?.as_str()?, assets }
     } catch { e => fail Error { message: "could not read the release metadata from GitHub: ${e.format_in(json)}" } }
     if draft { fail not_stable(release.tag, "is a draft") }
     if early { fail not_stable(release.tag, "is a pre-release") }
-    release.version = parse_tag(release.tag) ?? fail not_stable(release.tag, "is not tagged vX.Y.Z")
+    release.version = parse_tag(release.tag) ?? fail not_stable(release.tag, "is not tagged vX.Y.Z-blood or vX.Y.Z-blood.N")
     check_url(release.page)?
     release
 }
 
 priv fn not_stable(tag: str, why: str) -> Error {
-    Error { message: "the latest release, $tag, $why; only an exact stable vX.Y.Z release can be installed" }
+    Error { message: "the latest release, $tag, $why; only a stable release can be installed" }
 }
 
 priv fn this_asset_name() -> str {
@@ -374,28 +389,36 @@ priv fn asset_json(name: str, size: i64, digest: str) -> str {
 }
 
 test "versions are exact and in order" {
-    for bad in ["1.2.3", "v1.2", "v1.2.3.4", "v1.2.3-rc1", "v01.2.3", "v1.2.+3", "v1..3", "v", "v1.2.99999999999999999999"] { assert parse_tag(bad) is .None }
-    let .Some(old) = parse_tag("v1.9.0") else { fail Error { message: "refused" } }
-    let .Some(new) = parse_tag("v1.10.0") else { fail Error { message: "refused" } }
-    assert old < new
-    assert "$new" == "1.10.0"
+    for bad in [
+        "1.2.3-blood", "v1.2.3", "v1.2-blood", "v1.2-blood.3", "v1.2.3.4-blood", "v1.2.3-rc1", "v1.2.3-blood-rc1", "v1.2.3-bloody"
+        "v01.2.3-blood", "v1.2.+3-blood", "v1..3-blood", "v", "v-blood", "v1.2.99999999999999999999-blood"
+        "v1.2.3-blood.", "v1.2.3-blood.0", "v1.2.3-blood.01", "v1.2.3-blood.1.2"
+    ] { assert parse_tag(bad) is .None }
+    let last: Option<Version> = .None
+    for text in ["1.9.0-blood", "1.9.0-blood.2", "1.9.0-blood.10", "1.9.1-blood", "1.10.0-blood"] {
+        let .Some(version) = parse_tag("v$text") else { fail Error { message: "refused $text" } }
+        assert "$version" == text
+        if last is .Some(before) { assert before < version }
+        last = .Some(version)
+    }
+    assert parse_tag("v$VERSION") is .Some(_)
 }
 
 test "accepts only a sound stable release" {
     let digest = "\"sha256:${std.text.repeat("ab", 32)}\""
     let good = asset_json("bp.tar.gz", 5, digest)
-    let release = read_release(release_json("v1.2.3", ",\"assets\":[$good,${asset_json("two", 5, digest)},${asset_json("two", 5, digest)}]"))?
-    assert "${release.version}" == "1.2.3"
+    let release = read_release(release_json("v1.2.3-blood", ",\"assets\":[$good,${asset_json("two", 5, digest)},${asset_json("two", 5, digest)}]"))?
+    assert "${release.version}" == "1.2.3-blood"
     assert release.asset("bp.tar.gz")?.size == 5
     assert refused_asset(release, "two").ends_with("has no two (it lists the asset more than once)")
-    assert refused_asset(release, "none") == "release v1.2.3 has no none"
+    assert refused_asset(release, "none") == "release v1.2.3-blood has no none"
     for (size, value, why) in [(0i64, digest.clone(), "size: 0"), (MAX_ARCHIVE.to_i64() + 1, digest.clone(), "size: 268435457"), (5, "null", "digest: "), (5, "\"sha256:AB\"", "digest: sha256:AB")] {
-        let r = read_release(release_json("v1.2.3", ",\"assets\":[${asset_json("a", size, value)}]"))?
+        let r = read_release(release_json("v1.2.3-blood", ",\"assets\":[${asset_json("a", size, value)}]"))?
         assert refused_asset(r, "a") == "asset a has an invalid $why"
     }
-    assert refused_release(release_json("v1.2.3", ",\"draft\":true")).starts_with("the latest release, v1.2.3, is a draft;")
-    assert refused_release(release_json("v1.2.3", ",\"prerelease\":true")).starts_with("the latest release, v1.2.3, is a pre-release;")
-    assert refused_release(release_json("nightly", "")).starts_with("the latest release, nightly, is not tagged vX.Y.Z;")
+    assert refused_release(release_json("v1.2.3-blood", ",\"draft\":true")).starts_with("the latest release, v1.2.3-blood, is a draft;")
+    assert refused_release(release_json("v1.2.3-blood", ",\"prerelease\":true")).starts_with("the latest release, v1.2.3-blood, is a pre-release;")
+    assert refused_release(release_json("nightly", "")).starts_with("the latest release, nightly, is not tagged vX.Y.Z-blood or vX.Y.Z-blood.N;")
     assert refused_release(std.bytes.of_str("{}")).starts_with("could not read the release metadata from GitHub: ")
 }
 
