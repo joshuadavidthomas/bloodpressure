@@ -178,6 +178,7 @@ Or build it with Blood 0.0.19 and Clang 16 or newer. Blood is pre-alpha and chan
 ```sh
 git clone https://github.com/joshuadavidthomas/bloodpressure
 cd bloodpressure
+blood pkg fetch
 blood build bp.main -o ./bp
 ```
 

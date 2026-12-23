@@ -1,0 +1,48 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # For a release workflow to rerun this on the tag that triggered it.
+  workflow_call:
+
+concurrency:
+  group: test-${{ github.head_ref || github.ref }}
+  # Runs on main finish so they can save the caches pull requests restore.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every platform Blood has a compiler for, except Windows.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-blood
+
+      # The compiled packs, which take minutes to build. `bp lang add` rebuilds any that are out of date.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        with:
+          path: target/test-langs
+          key: bp-langs-1-${{ matrix.os }}-${{ hashFiles('langs/**') }}
+          restore-keys: |
+            bp-langs-1-${{ matrix.os }}-
+
+      - name: Check, test, and compare with backpressure
+        run: just check
+
+      - name: Check the README's samples and tables
+        run: just cog --check
