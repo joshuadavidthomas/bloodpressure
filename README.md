@@ -69,7 +69,7 @@ Fixed here:
 Different here:
 
 - `bp self update` refuses to run, because it would replace bloodpressure with backpressure. `bp self check` can't compare versions, because `bp --version` says `0.3.0-blood`.
-- There's no Windows build.
+- There's no build for Windows or Intel Macs.
 
 <details>
 <summary>Smaller differences</summary>
@@ -162,14 +162,14 @@ More detail: --by dir, --by file, --by function, --by range, bp duplicates, or b
 
 The agent prompt above follows [SETUP.md](SETUP.md) to install `bp`, install the language packs your repository uses, install the companion agent skill so coding agents know `bp` exists, and offer to add a reminder line to your `AGENTS.md` or `CLAUDE.md`, then shows the five most complex functions in your codebase. [SETUP.md](SETUP.md) also lists every file setup touches and how to undo it.
 
-To install by hand instead, download a prebuilt binary from [GitHub Releases](https://github.com/joshuadavidthomas/bloodpressure/releases/latest) for macOS or Linux, on x86_64 or arm64. This puts `bp` in `~/.local/bin`:
+To install by hand instead, download a prebuilt binary from [GitHub Releases](https://github.com/joshuadavidthomas/bloodpressure/releases/latest) for Apple silicon Macs, or for Linux on x86_64 or arm64. This puts `bp` in `~/.local/bin`:
 
 ```sh
 mkdir -p ~/.local/bin
 curl -fsSL "https://github.com/joshuadavidthomas/bloodpressure/releases/latest/download/bp_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz -C ~/.local/bin bp
 ```
 
-It needs macOS 15 or newer, or Linux with glibc 2.27 or newer. On macOS, an archive downloaded in a browser is quarantined; run `xattr -d com.apple.quarantine bp` on the extracted binary.
+It needs macOS 15 or newer, or Linux with glibc 2.34 or newer, such as Ubuntu 22.04 or Debian 12. On macOS, an archive downloaded in a browser is quarantined; run `xattr -d com.apple.quarantine bp` on the extracted binary.
 
 To update, run the same command again, then `bp lang update`.
 
