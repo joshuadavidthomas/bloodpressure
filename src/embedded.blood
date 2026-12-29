@@ -2,7 +2,7 @@
 namespace bp
 
 /// The commit or release tag of the backpressure repository that official packs come from.
-pub const PACK_REF: str = "2ff7c1fcd8cb07373876836628b494e6b2454675"
+pub const PACK_REF: str = "7bd5fb0758c014dd82be421166f886e5e595f91f"
 
 /// The companion agent skill, from skills/backpressure/SKILL.md.
 pub const SKILL_MD: str = r#"---
@@ -20,7 +20,7 @@ Done when every flagged function or duplicate cluster has been read directly and
 "#
 
 /// Each official pack's name and `pack.toml`, from langs.
-pub const OFFICIAL_PACKS: [(str, str); 43] = [
+pub const OFFICIAL_PACKS: [(str, str); 44] = [
     ("astro", r#"[pack]
 name = "astro"
 version = "0.1.0"
@@ -72,6 +72,23 @@ symbol = "tree_sitter_bash"
 [languages.bash.grammar]
 repo = "https://github.com/tree-sitter/tree-sitter-bash"
 rev = "v0.25.1"
+"#),
+    ("blood", r#"[pack]
+name = "blood"
+version = "0.1.0"
+format = 4
+description = "Blood complexity metrics"
+
+[languages.blood]
+name = "Blood"
+extensions = ["blood"]
+aliases = []
+query = "blood.scm"
+symbol = "tree_sitter_blood"
+
+[languages.blood.grammar]
+repo = "https://github.com/anomalyco/tree-sitter-blood"
+rev = "53868306130cb4039580b2d12bf9d57684f93ab8"
 "#),
     ("c", r#"[pack]
 name = "c"
@@ -584,7 +601,7 @@ rev = "v0.23.1"
     ("rust", r#"[pack]
 name = "rust"
 version = "0.1.0"
-format = 1
+format = 4
 description = "Rust complexity metrics"
 
 [languages.rust]

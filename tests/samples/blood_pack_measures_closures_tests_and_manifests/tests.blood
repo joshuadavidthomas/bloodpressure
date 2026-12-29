@@ -1,0 +1,56 @@
+
+const TOP_PIPE: fn(u64) -> u64 = |x| {
+    if x > 0 { return x }
+    0
+}
+
+const TOP_BRACE: fn(u64) -> u64 = { x =>
+    if x > 0 { return x }
+    0
+}
+
+layer Callbacks: S {
+    let member_pipe = |x: u64| {
+        if x > 0 { return x }
+        0
+    }
+    let member_brace = { x =>
+        if x > 0 { return x }
+        0
+    }
+}
+
+pub fn closures(xs: Vec<u64>) -> u64 {
+    let f = |x: u64| {
+        if x > 0 { return x }
+        0
+    }
+    let g = { x =>
+        if x > 0 { return x }
+        0
+    }
+    retry() {
+        if xs.len() > 0 { return 1 }
+        0
+    }
+}
+
+test "adds things" {
+    if 1 + 1 != 2 { fail Err {} }
+}
+
+prop "commutes" (a: u64, b: u64) where a < 10 {
+    if a + b != b + a { return }
+}
+
+test "a \"quoted\" test" {
+    let _ = 1
+}
+
+test "" {
+    let _ = 1
+}
+
+test "   " {
+    let _ = 1
+}

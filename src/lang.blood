@@ -17,6 +17,8 @@ pub struct Pattern {
     injection_set: bool = false
     /// `(#set! function.scope "outer")`: skip functions inside another function.
     outer_only: bool
+    /// `(#set! role.wrap "true")`: wrap another construct on the same CST node.
+    role_wrap: bool = false
 }
 
 /// A loaded grammar with its compiled query. Both stay loaded until bp exits.
@@ -291,7 +293,7 @@ pub fn compile_language(display: str, grammar: bp.ts.Grammar, source: str) -> Co
 priv struct BadPredicate { why: str }
 
 priv fn read_pattern(steps: Vec<bp.ts.PredicateStep>, names: Vec<str>) -> Pattern fails { BadPredicate } {
-    let out = Pattern { predicates: [], injection: .None, outer_only: false }
+    let out = Pattern { predicates: [], injection: .None, outer_only: false, role_wrap: false }
     let start = 0u64
     for i in 0..steps.len() {
         if !(steps[i] is .Done) { continue }
@@ -362,6 +364,7 @@ priv fn read_predicate(p: [bp.ts.PredicateStep], names: Vec<str>, mut out: Patte
                 if !name.is_empty() { out.injection = .Some(name) }
             }
             if key == "function.scope" && value is .Some(text) && text == "outer" { out.outer_only = true }
+            if key == "role.wrap" && value is .Some(text) && text == "true" { out.role_wrap = true }
         }
         "is?" | "is-not?" => { let _ = read_property(p, op, names)? }
         _ => ()

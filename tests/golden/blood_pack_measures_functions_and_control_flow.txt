@@ -1,0 +1,332 @@
+$ bp explain sample.blood
+loops_and_comps  sample.blood:53-67
+  cog 11 · cyc 8 · nest 2 · npath 54 · exits 2 · lines 15
+
+  line  cog       cyc  depth     role    source
+  54    +1        +1   1         for     for x in xs {
+  55    +2 (1+1)  +1   2 (peak)  if      if x == 0 { break }
+  56    +1        -    1         else    } else {
+  57    -         -    1         return  return []
+  59    +1        +1   1         loop    loop (i: u64 = 0) {
+  60    +2 (1+1)  +1   2 (peak)  if      if i > 3 { break }
+  63    +1        +1   1         while   while xs.len() > 0 {
+  66    +1        +1   1         for     [x * 2 for x in xs if x > 0]
+  66    +2 (1+1)  +1   2 (peak)  if      [x * 2 for x in xs if x > 0]
+
+conditionals  sample.blood:19-28
+  cog 6 · cyc 6 · nest 1 · npath 6 · exits 2 · lines 10
+
+  line  cog  cyc  depth     role     source
+  20    +1   +1   1 (peak)  if       let .Some(v) = x else { return 0 }
+  20    -    -    1         return   let .Some(v) = x else { return 0 }
+  21    +1   +1   1 (peak)  if       if a && b || !a {
+  21    +1   +1   1         ||       if a && b || !a {
+  21    +1   +1   1         &&       if a && b || !a {
+  23    +1   +1   1 (peak)  else if  } else if a {
+  25    +1   -    1         else     } else {
+
+catching  sample.blood:38-51
+  cog 3 · cyc 4 · nest 1 · npath 8 · exits 2 · lines 14
+
+  line  cog  cyc  depth     role   source
+  42    +1   +1   1 (peak)  catch  ErrA {} => 1,
+  47    +1   +1   1 (peak)  catch  ErrA {} => 2,
+  49    +1   +1   1 (peak)  if     if a > 0 { fail ErrB {} }
+  49    -    -    1         fail   if a > 0 { fail ErrB {} }
+
+double  sample.blood:17-17
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  17    +1   +1   1 (peak)  if    pub fn ExprBody.double(x: u64) -> u64 = if x > 0 { x * 2 } else { 0 }
+  17    +1   -    1         else  pub fn ExprBody.double(x: u64) -> u64 = if x > 0 { x * 2 } else { 0 }
+
+matching  sample.blood:30-36
+  cog 1 · cyc 3 · nest 1 · npath 3 · exits 1 · lines 7
+
+  line  cog  cyc  depth     role   source
+  31    +1   -    1 (peak)  match  match x {
+  32    -    +1   1         arm    0 => 1,
+  33    -    +1   1         arm    _ if x > 10 => 2,
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 5,
+    "files": 1,
+    "lines": 67,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 1,
+        "functions": 5,
+        "lines": 67,
+        "avg_cognitive": 4.6,
+        "max_cognitive": 11,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 23,
+      "avg": 4.6,
+      "p50": "3",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "cyclomatic": {
+      "total": 23,
+      "avg": 4.6,
+      "p50": "4",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.2,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "54",
+      "max": "54",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "conditionals",
+      "worst_file": "sample.blood",
+      "worst_line": 19
+    },
+    "lines": {
+      "total": 47,
+      "avg": 9.4,
+      "p50": "10",
+      "p95": "15",
+      "max": "15",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    }
+  },
+  "functions": [
+    {
+      "name": "loops_and_comps",
+      "file": "sample.blood",
+      "language": "blood",
+      "line": 53,
+      "end_line": 67,
+      "lines": 15,
+      "cognitive": 11,
+      "cyclomatic": 8,
+      "nesting": 2,
+      "npath": "54",
+      "exits": 2
+    },
+    {
+      "name": "conditionals",
+      "file": "sample.blood",
+      "language": "blood",
+      "line": 19,
+      "end_line": 28,
+      "lines": 10,
+      "cognitive": 6,
+      "cyclomatic": 6,
+      "nesting": 1,
+      "npath": "6",
+      "exits": 2
+    },
+    {
+      "name": "catching",
+      "file": "sample.blood",
+      "language": "blood",
+      "line": 38,
+      "end_line": 51,
+      "lines": 14,
+      "cognitive": 3,
+      "cyclomatic": 4,
+      "nesting": 1,
+      "npath": "8",
+      "exits": 2
+    },
+    {
+      "name": "double",
+      "file": "sample.blood",
+      "language": "blood",
+      "line": 17,
+      "end_line": 17,
+      "lines": 1,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "matching",
+      "file": "sample.blood",
+      "language": "blood",
+      "line": 30,
+      "end_line": 36,
+      "lines": 7,
+      "cognitive": 1,
+      "cyclomatic": 3,
+      "nesting": 1,
+      "npath": "3",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 5,
+    "files": 1,
+    "lines": 67,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 1,
+        "functions": 5,
+        "lines": 67,
+        "avg_cognitive": 4.6,
+        "max_cognitive": 11,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 23,
+      "avg": 4.6,
+      "p50": "3",
+      "p95": "11",
+      "max": "11",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "cyclomatic": {
+      "total": 23,
+      "avg": 4.6,
+      "p50": "4",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.2,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "6",
+      "p95": "54",
+      "max": "54",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    },
+    "exits": {
+      "total": 8,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "conditionals",
+      "worst_file": "sample.blood",
+      "worst_line": 19
+    },
+    "lines": {
+      "total": 47,
+      "avg": 9.4,
+      "p50": "10",
+      "p95": "15",
+      "max": "15",
+      "worst_function": "loops_and_comps",
+      "worst_file": "sample.blood",
+      "worst_line": 53
+    }
+  },
+  "files": [
+    {
+      "path": "sample.blood",
+      "language": "blood",
+      "functions": 5,
+      "lines": 67,
+      "code_lines": 56,
+      "comment_lines": 2,
+      "blank_lines": 9,
+      "total_cognitive": 23,
+      "max_cognitive": 11,
+      "max_cyclomatic": 8,
+      "max_nesting": 2,
+      "max_npath": "54",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+No duplicate blocks found.
+[exit 0]
