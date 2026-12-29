@@ -6,6 +6,7 @@ namespace bp
 pub struct FlowStep {
     node: u32
     role: Role
+    marker: Option<u32>
     /// Control-flow depth the construct sits at, as `bp explain` shows it.
     depth: u64
     cognitive: u64
@@ -74,7 +75,7 @@ priv fn FlowWalk.walk(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: Fl
     // Nested functions are reported on their own.
     if x.is_function(node) { return }
     if x.role(node) is .Some(role) {
-        w.role(t, x, node, role, s)
+        w.role(t, x, node, role, s, .Outer)
     } else {
         // Any node between two logical operators ends the sequence: in `(a or b).get(k) or c`
         // the call separates two sequences.
@@ -82,15 +83,15 @@ priv fn FlowWalk.walk(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: Fl
     }
 }
 
-priv fn FlowWalk.role(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, s: FlowState) {
+priv fn FlowWalk.role(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, s: FlowState, layer: RoleLayer) {
     match role {
-        .If => w.branch(t, x, node, role, 1 + s.nesting, s)
-        .ElseIf => w.branch(t, x, node, role, 1, s)
-        .Else => w.else_(t, x, node, s)
-        .Switch => w.construct(t, x, node, role, 0, s)
-        .Loop | .Catch | .Ternary => w.construct(t, x, node, role, 1, s)
+        .If => w.branch(t, x, node, role, 1 + s.nesting, s, layer)
+        .ElseIf => w.branch(t, x, node, role, 1, s, layer)
+        .Else => w.else_(t, x, node, s, layer)
+        .Switch => w.construct(t, x, node, role, 0, s, layer)
+        .Loop | .Catch | .Ternary => w.construct(t, x, node, role, 1, s, layer)
         .SwitchArm => {
-            w.score(node, role, s.depth, 0, 1)
+            w.score(x, node, role, s.depth, 0, 1, layer)
             w.children(t, x, node, s.standalone())
         }
         .SwitchDefaultArm => w.children(t, x, node, s.standalone())
@@ -105,27 +106,30 @@ priv fn FlowWalk.role(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role:
         }
         .LogicalAnd | .LogicalOr => {
             let continues = s.logical is .Some(above) && above == role
-            w.score(node, role, s.depth, if continues { 0 } else { 1 }, 1)
-            w.children(t, x, node, FlowState { logical: .Some(role), after_if: false, ..s })
+            w.score(x, node, role, s.depth, if continues { 0 } else { 1 }, 1, layer)
+            w.wrapped(t, x, node, role, FlowState { logical: .Some(role), after_if: false, ..s }, layer)
         }
         .Exit => {
             if !s.in_lambda {
                 w.flow.explicit_exits += 1
-                w.score(node, role, s.depth, 0, 0)
+                w.score(x, node, role, s.depth, 0, 0, layer)
             }
             w.children(t, x, node, s.standalone())
         }
         .LabeledJump => {
-            w.score(node, role, s.depth, 1, 0)
+            w.score(x, node, role, s.depth, 1, 0, layer)
             w.children(t, x, node, s.standalone())
         }
     }
 }
 
-priv fn FlowWalk.score(mut w: FlowWalk, node: u32, role: Role, depth: u64, cognitive: u64, cyclomatic: u64) {
+priv fn FlowWalk.score(mut w: FlowWalk, x: Index, node: u32, role: Role, depth: u64, cognitive: u64, cyclomatic: u64, layer: RoleLayer) {
     w.flow.cognitive += cognitive
     w.flow.cyclomatic += cyclomatic
-    if w.trace { w.flow.steps.push(FlowStep { node, role, depth, cognitive, cyclomatic }) }
+    if w.trace {
+        let marker = x.role_marker(node, layer)
+        w.flow.steps.push(FlowStep { node, role, marker, depth, cognitive, cyclomatic })
+    }
 }
 
 /// Lists a closure before the steps inside it, but only when one sits deeper because of it.
@@ -135,15 +139,19 @@ priv fn FlowWalk.note_closure(mut w: FlowWalk, node: u32, role: Role, depth: u64
     let i = first
     while i < steps && w.flow.steps[i].depth <= depth { i += 1 }
     if i == steps { return }
-    w.flow.steps.push(FlowStep { node, role, depth, cognitive: 0, cyclomatic: 0 })
+    w.flow.steps.push(FlowStep { node, role, marker: .None, depth, cognitive: 0, cyclomatic: 0 })
     for back in 0..steps - first { w.flow.steps.swap(steps - back, steps - back - 1) }
 }
 
-priv fn FlowWalk.branch(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cognitive: u64, s: FlowState) {
+priv fn FlowWalk.branch(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cognitive: u64, s: FlowState, layer: RoleLayer) {
     let depth = s.nesting + 1
     w.flow.nesting = std.num.max(w.flow.nesting, depth)
-    w.score(node, role, depth, cognitive, 1)
-    w.branch_children(t, x, node, s)
+    w.score(x, node, role, depth, cognitive, 1, layer)
+    if layer is .Outer && x.wrapped_role(node, role) is .Some(inner) {
+        w.role(t, x, node, inner, s.nested(depth, depth), .Core)
+    } else {
+        w.branch_children(t, x, node, s)
+    }
 }
 
 priv fn FlowWalk.branch_children(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
@@ -163,28 +171,28 @@ priv fn FlowWalk.branch_children(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node:
     }
 }
 
-priv fn FlowWalk.else_(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState) {
+priv fn FlowWalk.else_(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, s: FlowState, layer: RoleLayer) {
     if holds_else_if(t, x, node) {
         w.children(t, x, node, s.standalone())
         return
     }
     let depth = if s.after_if { s.nesting + 1 } else { s.depth }
-    w.score(node, .Else, depth, 1, 0)
-    w.wrapped(t, x, node, .Else, s.nested(s.nesting + 1, depth))
+    w.score(x, node, .Else, depth, 1, 0, layer)
+    w.wrapped(t, x, node, .Else, s.nested(s.nesting + 1, depth), layer)
 }
 
-priv fn FlowWalk.construct(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cyclomatic: u64, s: FlowState) {
+priv fn FlowWalk.construct(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, role: Role, cyclomatic: u64, s: FlowState, layer: RoleLayer) {
     let depth = s.nesting + 1
     w.flow.nesting = std.num.max(w.flow.nesting, depth)
-    w.score(node, role, depth, 1 + s.nesting, cyclomatic)
-    w.wrapped(t, x, node, role, s.nested(depth, depth))
+    w.score(x, node, role, depth, 1 + s.nesting, cyclomatic, layer)
+    w.wrapped(t, x, node, role, s.nested(depth, depth), layer)
 }
 
 /// Walks the body of a node scored as `wrapper`: the construct it also holds (the `return` in a
-/// braceless `else return x`), or else its children.
-priv fn FlowWalk.wrapped(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, wrapper: Role, s: FlowState) {
-    if x.wrapped_role(node, wrapper) is .Some(inner) {
-        w.role(t, x, node, inner, s)
+/// braceless `else return x`) when at the outer layer, or else its children.
+priv fn FlowWalk.wrapped(mut w: FlowWalk, t: bp.ts.Tree, x: Index, node: u32, wrapper: Role, s: FlowState, layer: RoleLayer) {
+    if layer is .Outer && x.wrapped_role(node, wrapper) is .Some(inner) {
+        w.role(t, x, node, inner, s, .Core)
     } else {
         w.children(t, x, node, s)
     }
@@ -227,8 +235,11 @@ priv fn ends_with_exit(t: bp.ts.Tree, x: Index, function: u32) -> bool {
     let body = last_significant_child(t, x, function)
     if body == NONE { return false }
     if is_exit_statement(t, x, body) { return true }
+    // Do not descend into a control-flow expression body (e.g. `fn f(a: bool) = if a { return }`):
+    // its final child is one conditional branch, not an unconditional tail of the function.
+    if x.role(body) is .Some(_) { return false }
     // Unwrap single-child bodies (Kotlin's `function_body -> block`), but not control flow.
-    while x.role(body) is .None {
+    while true {
         let only = only_significant_child(t, x, body)
         if only == NONE || x.role(only) is .Some(_) { break }
         body = only

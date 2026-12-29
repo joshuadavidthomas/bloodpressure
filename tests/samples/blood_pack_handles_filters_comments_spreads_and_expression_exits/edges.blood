@@ -1,0 +1,38 @@
+
+fn Foo.bar // implementation comment
+(x: u64) -> u64 { return x }
+
+const Foo.callback // callback comment
+: fn(u64) -> u64 = |x| if x > 0 { x } else { 0 }
+
+fn filter_and(xs: Vec<u64>, a: bool, b: bool) -> Vec<u64> {
+    [x for x in xs if a && b]
+}
+
+fn filter_and_paren(xs: Vec<u64>, a: bool, b: bool) -> Vec<u64> {
+    [x for x in xs if (a && b)]
+}
+
+fn filter_or(xs: Vec<u64>, a: bool, b: bool) -> Vec<u64> {
+    [x for x in xs if a || b]
+}
+
+fn filter_if(xs: Vec<u64>, a: bool, b: bool, c: bool) -> Vec<u64> {
+    [x for x in xs if if a { b } else { c }]
+}
+
+fn filter_if_paren(xs: Vec<u64>, a: bool, b: bool, c: bool) -> Vec<u64> {
+    [x for x in xs if (if a { b } else { c })]
+}
+
+fn spread_match(x: u64) -> u64 {
+    match x { 1 => 2, ..$arms }
+}
+
+fn spread_pattern(x: u64) -> u64 {
+    match x { ..5 => 4, _ => 0 }
+}
+
+fn expr_cond_exit(a: bool) = if a { return }
+fn block_cond_exit(a: bool) { if a { return } }
+fn expr_direct_exit() = return

@@ -56,7 +56,7 @@ pub fn count_paths(t: bp.ts.Tree, x: Index, function: u32) -> Paths { children_p
 
 priv fn node_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
     if !x.has_flow_in(t, node) || x.is_function(node) { return .Small(1) }
-    if x.role(node) is .Some(role) { role_paths(t, x, node, role) } else { children_paths(t, x, node) }
+    if x.role(node) is .Some(role) { role_paths(t, x, node, role, .Outer) } else { children_paths(t, x, node) }
 }
 
 priv fn children_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
@@ -70,27 +70,40 @@ priv fn children_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
     product
 }
 
-priv fn role_paths(t: bp.ts.Tree, x: Index, node: u32, role: Role) -> Paths {
+priv fn role_paths(t: bp.ts.Tree, x: Index, node: u32, role: Role, layer: RoleLayer) -> Paths {
     match role {
-        .If | .ElseIf => {
-            let chain = if_chain(t, x, node)
-            if chain.has_else { chain.paths } else { chain.paths.plus(.Small(1)) }
+        .If => {
+            if layer is .Outer && x.wrapped_role(node, .If) is .Some(inner) {
+                role_paths(t, x, node, inner, .Core).plus(.Small(1))
+            } else {
+                if_paths(t, x, node)
+            }
         }
+        .ElseIf => if_paths(t, x, node)
         .Else => else_chain(t, x, node).paths
         .Switch => {
             let arms = arm_paths(t, x, node)
             if arms is .Small(0) { .Small(1) } else { arms }
         }
-        .Loop | .Ternary | .Catch => wrapped_paths(t, x, node, role).plus(.Small(1))
-        .SwitchArm | .SwitchDefaultArm | .Lambda | .Block => children_paths(t, x, node)
-        .LogicalAnd | .LogicalOr | .Exit | .LabeledJump => children_paths(t, x, node)
+        .Loop | .Ternary | .Catch => wrapped_paths(t, x, node, role, layer).plus(.Small(1))
+        .LogicalAnd | .LogicalOr => wrapped_paths(t, x, node, role, layer)
+        .SwitchArm | .SwitchDefaultArm | .Lambda | .Block | .Exit | .LabeledJump => children_paths(t, x, node)
     }
 }
 
+priv fn if_paths(t: bp.ts.Tree, x: Index, node: u32) -> Paths {
+    let chain = if_chain(t, x, node)
+    if chain.has_else { chain.paths } else { chain.paths.plus(.Small(1)) }
+}
+
 /// Paths through the body of a node counted as `wrapper`: the construct it also holds (the `if`
-/// in Zig's `catch if ...`), or else its children.
-priv fn wrapped_paths(t: bp.ts.Tree, x: Index, node: u32, wrapper: Role) -> Paths {
-    if x.wrapped_role(node, wrapper) is .Some(inner) { role_paths(t, x, node, inner) } else { children_paths(t, x, node) }
+/// in Zig's `catch if ...`) when at the outer layer, or else its children.
+priv fn wrapped_paths(t: bp.ts.Tree, x: Index, node: u32, wrapper: Role, layer: RoleLayer) -> Paths {
+    if layer is .Outer && x.wrapped_role(node, wrapper) is .Some(inner) {
+        role_paths(t, x, node, inner, .Core)
+    } else {
+        children_paths(t, x, node)
+    }
 }
 
 /// The paths of an `if` and its alternatives, and whether a final `else` covers the rest.
@@ -149,7 +162,7 @@ priv fn ChainWalk.alternative(mut w: ChainWalk, chain: Chain) {
 priv fn else_chain(t: bp.ts.Tree, x: Index, node: u32) -> Chain {
     // A braceless `else` that is itself a construct (`else return x`) takes its paths.
     if x.wrapped_role(node, .Else) is .Some(inner) {
-        return Chain { paths: role_paths(t, x, node, inner), has_else: true }
+        return Chain { paths: role_paths(t, x, node, inner, .Core), has_else: true }
     }
     let child = t.first_named(node)
     while child != NONE {

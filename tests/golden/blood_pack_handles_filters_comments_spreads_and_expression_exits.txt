@@ -1,0 +1,474 @@
+$ bp explain edges.blood
+filter_if  edges.blood:20-22
+  cog 7 · cyc 4 · nest 3 · npath 4 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  21    +1        +1   1         for   [x for x in xs if if a { b } else { c }]
+  21    +2 (1+1)  +1   2         if    [x for x in xs if if a { b } else { c }]
+  21    +3 (1+2)  +1   3 (peak)  if    [x for x in xs if if a { b } else { c }]
+  21    +1        -    3         else  [x for x in xs if if a { b } else { c }]
+
+filter_if_paren  edges.blood:24-26
+  cog 7 · cyc 4 · nest 3 · npath 4 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  25    +1        +1   1         for   [x for x in xs if (if a { b } else { c })]
+  25    +2 (1+1)  +1   2         if    [x for x in xs if (if a { b } else { c })]
+  25    +3 (1+2)  +1   3 (peak)  if    [x for x in xs if (if a { b } else { c })]
+  25    +1        -    3         else  [x for x in xs if (if a { b } else { c })]
+
+filter_and  edges.blood:8-10
+  cog 4 · cyc 4 · nest 2 · npath 3 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  9     +1        +1   1         for   [x for x in xs if a && b]
+  9     +2 (1+1)  +1   2 (peak)  if    [x for x in xs if a && b]
+  9     +1        +1   2         &&    [x for x in xs if a && b]
+
+filter_and_paren  edges.blood:12-14
+  cog 4 · cyc 4 · nest 2 · npath 3 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  13    +1        +1   1         for   [x for x in xs if (a && b)]
+  13    +2 (1+1)  +1   2 (peak)  if    [x for x in xs if (a && b)]
+  13    +1        +1   2         &&    [x for x in xs if (a && b)]
+
+filter_or  edges.blood:16-18
+  cog 4 · cyc 4 · nest 2 · npath 3 · exits 1 · lines 3
+
+  line  cog       cyc  depth     role  source
+  17    +1        +1   1         for   [x for x in xs if a || b]
+  17    +2 (1+1)  +1   2 (peak)  if    [x for x in xs if a || b]
+  17    +1        +1   2         ||    [x for x in xs if a || b]
+
+callback  edges.blood:6-6
+  cog 2 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 1
+
+  line  cog  cyc  depth     role  source
+  6     +1   +1   1 (peak)  if    : fn(u64) -> u64 = |x| if x > 0 { x } else { 0 }
+  6     +1   -    1         else  : fn(u64) -> u64 = |x| if x > 0 { x } else { 0 }
+
+spread_match  edges.blood:28-30
+  cog 1 · cyc 2 · nest 1 · npath 1 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role   source
+  29    +1   -    1 (peak)  match  match x { 1 => 2, ..$arms }
+  29    -    +1   1         arm    match x { 1 => 2, ..$arms }
+
+spread_pattern  edges.blood:32-34
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 1 · lines 3
+
+  line  cog  cyc  depth     role   source
+  33    +1   -    1 (peak)  match  match x { ..5 => 4, _ => 0 }
+  33    -    +1   1         arm    match x { ..5 => 4, _ => 0 }
+
+expr_cond_exit  edges.blood:36-36
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  36    +1   +1   1 (peak)  if      fn expr_cond_exit(a: bool) = if a { return }
+  36    -    -    1         return  fn expr_cond_exit(a: bool) = if a { return }
+
+block_cond_exit  edges.blood:37-37
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 1
+
+  line  cog  cyc  depth     role    source
+  37    +1   +1   1 (peak)  if      fn block_cond_exit(a: bool) { if a { return } }
+  37    -    -    1         return  fn block_cond_exit(a: bool) { if a { return } }
+
+bar  edges.blood:2-3
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 2
+
+  line  cog  cyc  depth  role    source
+  3     -    -    0      return  (x: u64) -> u64 { return x }
+
+expr_direct_exit  edges.blood:38-38
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 1
+
+  line  cog  cyc  depth  role    source
+  38    -    -    0      return  fn expr_direct_exit() = return
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 12,
+    "files": 1,
+    "lines": 38,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 1,
+        "functions": 12,
+        "lines": 38,
+        "avg_cognitive": 2.6666666666666665,
+        "max_cognitive": 7,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 32,
+      "avg": 2.6666666666666665,
+      "p50": "1",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "cyclomatic": {
+      "total": 32,
+      "avg": 2.6666666666666665,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "filter_and",
+      "worst_file": "edges.blood",
+      "worst_line": 8
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.4166666666666667,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "exits": {
+      "total": 14,
+      "avg": 1.1666666666666667,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "expr_cond_exit",
+      "worst_file": "edges.blood",
+      "worst_line": 36
+    },
+    "lines": {
+      "total": 27,
+      "avg": 2.25,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "filter_and",
+      "worst_file": "edges.blood",
+      "worst_line": 8
+    }
+  },
+  "functions": [
+    {
+      "name": "filter_if",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 20,
+      "end_line": 22,
+      "lines": 3,
+      "cognitive": 7,
+      "cyclomatic": 4,
+      "nesting": 3,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "filter_if_paren",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 24,
+      "end_line": 26,
+      "lines": 3,
+      "cognitive": 7,
+      "cyclomatic": 4,
+      "nesting": 3,
+      "npath": "4",
+      "exits": 1
+    },
+    {
+      "name": "filter_and",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 8,
+      "end_line": 10,
+      "lines": 3,
+      "cognitive": 4,
+      "cyclomatic": 4,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "filter_and_paren",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 12,
+      "end_line": 14,
+      "lines": 3,
+      "cognitive": 4,
+      "cyclomatic": 4,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "filter_or",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 16,
+      "end_line": 18,
+      "lines": 3,
+      "cognitive": 4,
+      "cyclomatic": 4,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "callback",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 6,
+      "end_line": 6,
+      "lines": 1,
+      "cognitive": 2,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "spread_match",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 28,
+      "end_line": 30,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "spread_pattern",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 32,
+      "end_line": 34,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 1
+    },
+    {
+      "name": "expr_cond_exit",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 36,
+      "end_line": 36,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "block_cond_exit",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 37,
+      "end_line": 37,
+      "lines": 1,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "bar",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 2,
+      "end_line": 3,
+      "lines": 2,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "expr_direct_exit",
+      "file": "edges.blood",
+      "language": "blood",
+      "line": 38,
+      "end_line": 38,
+      "lines": 1,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 12,
+    "files": 1,
+    "lines": 38,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 1,
+        "functions": 12,
+        "lines": 38,
+        "avg_cognitive": 2.6666666666666665,
+        "max_cognitive": 7,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 32,
+      "avg": 2.6666666666666665,
+      "p50": "1",
+      "p95": "7",
+      "max": "7",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "cyclomatic": {
+      "total": 32,
+      "avg": 2.6666666666666665,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "filter_and",
+      "worst_file": "edges.blood",
+      "worst_line": 8
+    },
+    "nesting": {
+      "total": null,
+      "avg": 1.4166666666666667,
+      "p50": "1",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "filter_if",
+      "worst_file": "edges.blood",
+      "worst_line": 20
+    },
+    "exits": {
+      "total": 14,
+      "avg": 1.1666666666666667,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "expr_cond_exit",
+      "worst_file": "edges.blood",
+      "worst_line": 36
+    },
+    "lines": {
+      "total": 27,
+      "avg": 2.25,
+      "p50": "3",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "filter_and",
+      "worst_file": "edges.blood",
+      "worst_line": 8
+    }
+  },
+  "files": [
+    {
+      "path": "edges.blood",
+      "language": "blood",
+      "functions": 12,
+      "lines": 38,
+      "code_lines": 26,
+      "comment_lines": 2,
+      "blank_lines": 10,
+      "total_cognitive": 32,
+      "max_cognitive": 7,
+      "max_cyclomatic": 4,
+      "max_nesting": 3,
+      "max_npath": "4",
+      "max_exits": 2
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 1,
+  "duplication": {
+    "clusters": 0,
+    "duplicated_lines": 0,
+    "duplication_pct": 0.0
+  },
+  "duplicates": []
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  3x  32 tokens  4 lines  (Blood)
+      | fn filter_and(xs: Vec<u64>, a: bool, b: bool) -> Vec<u64> {
+      |     [x for x in xs if a && b]
+      edges.blood:6-9  (callback)
+      edges.blood:10-13  (filter_and)
+      edges.blood:14-17  (filter_and_paren)
+
+  2x  37 tokens  5 lines  (Blood)
+      | }
+      | fn filter_if(xs: Vec<u64>, a: bool, b: bool, c: bool) -> Vec<u64> {
+      |     [x for x in xs if if a { b } else { c }]
+      edges.blood:17-21  (filter_or)
+      edges.blood:21-25  (filter_if)
+[exit 0]

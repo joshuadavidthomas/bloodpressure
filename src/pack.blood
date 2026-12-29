@@ -6,7 +6,7 @@ pub const PACK_MANIFEST: str = "pack.toml"
 pub const PACK_RECEIPT: str = "installed.toml"
 /// The newest manifest format this bp reads. It covers the manifest's layout and the query
 /// captures, so raise it only for a change an older bp would misread.
-pub const PACK_FORMAT: u64 = 3
+pub const PACK_FORMAT: u64 = 4
 pub const RECEIPT_SCHEMA: u64 = 1
 
 /// Where a pack's grammar comes from.

@@ -1,0 +1,32 @@
+
+fn demo(xs: Vec<u64>, a: bool, b: bool) -> Vec<u64> fails { ErrB } {
+    let _ = try {
+        risky()?
+    } catch {
+        ErrA {} => {
+            if a { fail ErrB {} }
+            0
+        }
+        _ => ?,
+    }
+    let _ = { x =>
+        if x > 0 { return x }
+        0
+    }
+    [x for x in xs if a && b]
+}
+
+fn multiline_comp(xs: Vec<u64>, guard: bool, b: bool) = [
+    x: x
+    for x in xs
+    if
+        guard
+        && b
+]
+
+fn multiline_nested_if(xs: Vec<u64>, a: bool, b: bool, c: bool) = [
+    x
+    for x in xs
+    if
+        if a { b } else { c }
+]

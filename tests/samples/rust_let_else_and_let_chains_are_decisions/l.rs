@@ -17,3 +17,21 @@ fn plain(a: bool, b: bool, c: bool) -> i32 {
     }
     0
 }
+
+fn chain_if(a: Option<bool>, b: bool, c: bool) {
+    if let Some(x) = a
+        && b
+        && if c { x } else { !x }
+    {
+        work();
+    }
+}
+
+fn chain_if_paren(a: Option<bool>, b: bool, c: bool) {
+    if let Some(x) = a
+        && b
+        && (if c { x } else { !x })
+    {
+        work();
+    }
+}

@@ -1,0 +1,67 @@
+
+// Header comment
+/// Doc comment
+
+pub trait Show {
+    fn show(x: Self, mut s: str);
+}
+
+pub service Clock {
+    fn now() -> u64
+}
+
+pub layer IntrinsicClock: Clock {
+    fn now() -> u64 = @intrinsic("clock_now");
+}
+
+pub fn ExprBody.double(x: u64) -> u64 = if x > 0 { x * 2 } else { 0 }
+
+pub fn std.demo.conditionals(a: bool, b: bool, x: Option<u64>) -> u64 {
+    let .Some(v) = x else { return 0 }
+    if a && b || !a {
+        v
+    } else if a {
+        v ?? 0
+    } else {
+        0
+    }
+}
+
+pub fn matching(x: u64) -> u64 {
+    match x {
+        0 => 1,
+        _ if x > 10 => 2,
+        _ => 3,
+    }
+}
+
+pub fn catching(x: u64) -> u64 fails { ErrB } {
+    let a = try {
+        risky(x)?
+    } catch {
+        ErrA {} => 1,
+        _ => ?,
+    }
+    let _b = try risky(x)
+    let c = risky(x) catch {
+        ErrA {} => 2,
+    }
+    if a > 0 { fail ErrB {} }
+    a + c
+}
+
+pub fn loops_and_comps(xs: Vec<u64>) -> Vec<u64> {
+    for x in xs {
+        if x == 0 { break }
+    } else {
+        return []
+    }
+    loop (i: u64 = 0) {
+        if i > 3 { break }
+        continue(i + 1)
+    }
+    while xs.len() > 0 {
+        break
+    }
+    [x * 2 for x in xs if x > 0]
+}

@@ -282,13 +282,14 @@ cog.outl()
 cog.outl("</details>")
 ]]] -->
 <details>
-<summary>All 43 official packs</summary>
+<summary>All 44 official packs</summary>
 
 | Pack | Extensions |
 | --- | --- |
 | [`astro`](langs/astro/) | `.astro` |
 | [`baml`](langs/baml/) | `.baml` |
 | [`bash`](langs/bash/) | `.sh`, `.bash` |
+| [`blood`](langs/blood/) | `.blood` |
 | [`c`](langs/c/) | `.c`, `.h` |
 | [`cpp`](langs/cpp/) | `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` |
 | [`csharp`](langs/csharp/) | `.cs` |

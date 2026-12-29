@@ -1,0 +1,467 @@
+$ bp explain package.blood
+No functions found in package.blood.
+[exit 0]
+
+$ bp explain tests.blood
+closures  tests.blood:23-36
+  cog 6 · cyc 4 · nest 2 · npath 8 · exits 1 · lines 14
+
+  line  cog       cyc  depth     role     source
+  24    -         -    1         closure  let f = |x: u64| {
+  25    +2 (1+1)  +1   2 (peak)  if       if x > 0 { return x }
+  28    -         -    1         closure  let g = { x =>
+  29    +2 (1+1)  +1   2 (peak)  if       if x > 0 { return x }
+  32    -         -    1         closure  retry() {
+  33    +2 (1+1)  +1   2 (peak)  if       if xs.len() > 0 { return 1 }
+
+TOP_PIPE  tests.blood:2-5
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  3     +1   +1   1 (peak)  if      if x > 0 { return x }
+  3     -    -    1         return  if x > 0 { return x }
+
+TOP_BRACE  tests.blood:7-10
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  8     +1   +1   1 (peak)  if      if x > 0 { return x }
+  8     -    -    1         return  if x > 0 { return x }
+
+member_pipe  tests.blood:13-16
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  14    +1   +1   1 (peak)  if      if x > 0 { return x }
+  14    -    -    1         return  if x > 0 { return x }
+
+member_brace  tests.blood:17-20
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 4
+
+  line  cog  cyc  depth     role    source
+  18    +1   +1   1 (peak)  if      if x > 0 { return x }
+  18    -    -    1         return  if x > 0 { return x }
+
+adds things  tests.blood:38-40
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role  source
+  39    +1   +1   1 (peak)  if    if 1 + 1 != 2 { fail Err {} }
+  39    -    -    1         fail  if 1 + 1 != 2 { fail Err {} }
+
+commutes  tests.blood:42-44
+  cog 1 · cyc 2 · nest 1 · npath 2 · exits 2 · lines 3
+
+  line  cog  cyc  depth     role    source
+  43    +1   +1   1 (peak)  if      if a + b != b + a { return }
+  43    -    -    1         return  if a + b != b + a { return }
+
+"a \"quoted\" test"  tests.blood:46-48
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+
+<anonymous>  tests.blood:50-52
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+
+<anonymous>  tests.blood:54-56
+  cog 0 · cyc 1 · nest 0 · npath 1 · exits 1 · lines 3
+  (no control-flow contributors)
+[exit 0]
+
+$ bp report --json --by function
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 10,
+    "files": 2,
+    "lines": 57,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 2,
+        "functions": 10,
+        "lines": 57,
+        "avg_cognitive": 1.2,
+        "max_cognitive": 6,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 12,
+      "avg": 1.2,
+      "p50": "1",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "cyclomatic": {
+      "total": 19,
+      "avg": 1.9,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.8,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 16,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "TOP_PIPE",
+      "worst_file": "tests.blood",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 45,
+      "avg": 4.5,
+      "p50": "3",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    }
+  },
+  "functions": [
+    {
+      "name": "closures",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 23,
+      "end_line": 36,
+      "lines": 14,
+      "cognitive": 6,
+      "cyclomatic": 4,
+      "nesting": 2,
+      "npath": "8",
+      "exits": 1
+    },
+    {
+      "name": "TOP_PIPE",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 2,
+      "end_line": 5,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "TOP_BRACE",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 7,
+      "end_line": 10,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "member_pipe",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 13,
+      "end_line": 16,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "member_brace",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 17,
+      "end_line": 20,
+      "lines": 4,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "adds things",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 38,
+      "end_line": 40,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "commutes",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 42,
+      "end_line": 44,
+      "lines": 3,
+      "cognitive": 1,
+      "cyclomatic": 2,
+      "nesting": 1,
+      "npath": "2",
+      "exits": 2
+    },
+    {
+      "name": "\"a \\\"quoted\\\" test\"",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 46,
+      "end_line": 48,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "<anonymous>",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 50,
+      "end_line": 52,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    },
+    {
+      "name": "<anonymous>",
+      "file": "tests.blood",
+      "language": "blood",
+      "line": 54,
+      "end_line": 56,
+      "lines": 3,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "nesting": 0,
+      "npath": "1",
+      "exits": 1
+    }
+  ]
+}
+[exit 0]
+
+$ bp report --json --by file
+{
+  "schema_version": 2,
+  "overview": {
+    "functions": 10,
+    "files": 2,
+    "lines": 57,
+    "duplication": {
+      "clusters": 0,
+      "duplicated_lines": 0,
+      "duplication_pct": 0.0
+    },
+    "languages": [
+      {
+        "language": "blood",
+        "display_name": "Blood",
+        "files": 2,
+        "functions": 10,
+        "lines": 57,
+        "avg_cognitive": 1.2,
+        "max_cognitive": 6,
+        "duplication_pct": 0.0
+      }
+    ]
+  },
+  "complexity": {
+    "cognitive": {
+      "total": 12,
+      "avg": 1.2,
+      "p50": "1",
+      "p95": "6",
+      "max": "6",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "cyclomatic": {
+      "total": 19,
+      "avg": 1.9,
+      "p50": "2",
+      "p95": "4",
+      "max": "4",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "nesting": {
+      "total": null,
+      "avg": 0.8,
+      "p50": "1",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "npath": {
+      "total": null,
+      "avg": null,
+      "p50": "2",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    },
+    "exits": {
+      "total": 16,
+      "avg": 1.6,
+      "p50": "2",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "TOP_PIPE",
+      "worst_file": "tests.blood",
+      "worst_line": 2
+    },
+    "lines": {
+      "total": 45,
+      "avg": 4.5,
+      "p50": "3",
+      "p95": "14",
+      "max": "14",
+      "worst_function": "closures",
+      "worst_file": "tests.blood",
+      "worst_line": 23
+    }
+  },
+  "files": [
+    {
+      "path": "tests.blood",
+      "language": "blood",
+      "functions": 10,
+      "lines": 56,
+      "code_lines": 47,
+      "comment_lines": 0,
+      "blank_lines": 9,
+      "total_cognitive": 12,
+      "max_cognitive": 6,
+      "max_cyclomatic": 4,
+      "max_nesting": 2,
+      "max_npath": "8",
+      "max_exits": 2
+    },
+    {
+      "path": "package.blood",
+      "language": "blood",
+      "functions": 0,
+      "lines": 1,
+      "code_lines": 1,
+      "comment_lines": 0,
+      "blank_lines": 0,
+      "total_cognitive": 0,
+      "max_cognitive": 0,
+      "max_cyclomatic": 0,
+      "max_nesting": 0,
+      "max_npath": "0",
+      "max_exits": 0
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --json --min-tokens 15 --min-lines 3
+{
+  "schema_version": 1,
+  "files": 2,
+  "duplication": {
+    "clusters": 1,
+    "duplicated_lines": 10,
+    "duplication_pct": 17.54385964912281
+  },
+  "duplicates": [
+    {
+      "language": "blood",
+      "language_display": "Blood",
+      "tokens": 18,
+      "lines": 5,
+      "duplicated_tokens": 18,
+      "occurrences": [
+        {
+          "file": "tests.blood",
+          "start_line": 13,
+          "end_line": 17,
+          "function": "member_pipe"
+        },
+        {
+          "file": "tests.blood",
+          "start_line": 24,
+          "end_line": 28,
+          "function": "closures"
+        }
+      ]
+    }
+  ]
+}
+[exit 0]
+
+$ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
+  2x  36 tokens  9 lines  (Blood)
+      | let member_pipe = |x: u64| {
+      |     if x > 0 { return x }
+      |     0
+      | ...
+      tests.blood:12-20
+      tests.blood:23-31  (closures)
+
+  2x  18 tokens  5 lines  (Blood)
+      |     if x > 0 { return x }
+      |     0
+      | }
+      | ...
+      tests.blood:13-17  (member_pipe)
+      tests.blood:24-28  (closures)
+[exit 0]

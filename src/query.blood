@@ -54,24 +54,48 @@ priv fn Role.overrides(r: Role) -> bool {
 /// so it replaces `@branch.else` on the same node instead of nesting inside it.
 priv fn Role.replaces_else(r: Role) -> bool { r is .ElseIf | .SwitchDefaultArm }
 
-/// The roles captured on one node: an optional `else`/`catch` wrapper and at most one core
-/// construct. Core roles exclude each other: `@branch.arm.default` beats `@branch.arm`,
-/// `@branch.elif` beats `@branch.if`, both beat `@branch.else`, and anything beats `@block`.
+/// Which role slot on a CST node a role or `@role.marker` belongs to.
+@derive(Copy, Eq)
+pub enum RoleLayer {
+    /// Outermost role on the node (its wrapper when it has one, otherwise its core construct).
+    Outer,
+    /// Unwrapped core construct sitting inside a wrapper on the same CST node.
+    Core,
+}
+
+/// Internal storage slot inside `NodeRoles`, used to key optional `@role.marker` overrides.
+@derive(Copy, Eq)
+pub enum RoleSlot { Wrapper, Core }
+
+priv fn marker_key(node: u32, slot: RoleSlot) -> u64 {
+    node.to_u64() * 2 + if slot is .Wrapper { 1 } else { 0 }
+}
+
+/// The roles captured on one node: an optional wrapper (implicit `else`/`catch` or explicit
+/// `(#set! role.wrap "true")`) and at most one core construct. Core roles exclude each other:
+/// `@branch.arm.default` beats `@branch.arm`, `@branch.elif` beats `@branch.if`, both beat
+/// `@branch.else`, and anything beats `@block`.
 @derive(Copy, Eq)
 pub struct NodeRoles { wrapper: Option<Role> = .None, core: Option<Role> = .None }
 
 pub fn NodeRoles.is_empty(n: NodeRoles) -> bool { n.wrapper is .None && n.core is .None }
 
-pub fn NodeRoles.record(mut n: NodeRoles, role: Role) {
-    if role.wraps() {
+pub fn NodeRoles.record(mut n: NodeRoles, role: Role, wrap: bool) -> Option<RoleSlot> {
+    if role.wraps() || wrap {
         let replaced = role is .Else && (n.core is .Some(core) && core.replaces_else())
-        if !replaced && n.wrapper is .None { n.wrapper = .Some(role) }
-        return
+        if !replaced && n.wrapper is .None {
+            n.wrapper = .Some(role)
+            return .Some(.Wrapper)
+        }
+        return .None
     }
     if role.replaces_else() && n.wrapper is .Some(.Else) { n.wrapper = .None }
-    if n.core is .Some(core) && !(core is .Block) && !role.overrides() { return }
-    if role is .Block && n.core is .Some(_) { return }
-    n.core = .Some(role)
+    if role is .Block && n.core is .Some(_) { return .None }
+    if n.core is .None || n.core is .Some(.Block) || role.overrides() {
+        n.core = .Some(role)
+        return .Some(.Core)
+    }
+    .None
 }
 
 /// What one of a query's capture names means to bp.
@@ -80,6 +104,7 @@ pub enum CaptureKind {
     Function,
     FunctionName,
     Role(Role),
+    RoleMarker,
     Comment,
     InjectionContent,
     InjectionLanguage,
@@ -93,6 +118,7 @@ pub fn CaptureKind.from_name(name: str) -> Option<CaptureKind> {
     let role: Role = match name {
         "function" => return .Some(CaptureKind.Function)
         "function.name" => return .Some(CaptureKind.FunctionName)
+        "role.marker" => return .Some(CaptureKind.RoleMarker)
         "comment" => return .Some(CaptureKind.Comment)
         "injection.content" => return .Some(CaptureKind.InjectionContent)
         "injection.language" => return .Some(CaptureKind.InjectionLanguage)
@@ -129,6 +155,8 @@ pub struct Index {
     functions: Vec<u32>
     names: Vec<str>
     roles: Vec<NodeRoles>
+    /// Explicit `@role.marker` node indices keyed by `marker_key(node, slot)`.
+    role_markers: Map<u64, u32>
     /// Comments the grammar does not mark `extra`; `extra` ones are known from the tree.
     comments: Vec<bool>
     /// Sorted start bytes of functions, of functions and roles, and of branching constructs.
@@ -156,6 +184,7 @@ pub fn Index.build(lang: Compiled, t: bp.ts.Tree, source: [u8], scope_: IndexSco
         functions: if all_ { std.Vec.filled(nodes, 0u32) } else { [] }
         names: []
         roles: if all_ { std.Vec.filled(nodes, NodeRoles {}) } else { [] }
+        role_markers: Map.new()
         comments: std.Vec.filled(nodes, false)
         decl_offsets: [], flow_offsets: [], branch_offsets: [], comment_rows: [], injections: []
     }
@@ -183,28 +212,51 @@ pub fn Index.build(lang: Compiled, t: bp.ts.Tree, source: [u8], scope_: IndexSco
     x
 }
 
+priv fn find_marker(lang: Compiled, captures: [u32]) -> Option<u32> {
+    for i in 0..captures.len / 2 {
+        if lang.captures[captures[i * 2].to_u64()] is .RoleMarker { return .Some(captures[i * 2 + 1]) }
+    }
+    .None
+}
+
+priv fn branch_offset(t: bp.ts.Tree, node: u32, marker: Option<u32>) -> u32 {
+    if marker is .Some(m) { t.start_byte(m) } else { branch_marker(t, node) }
+}
+
+priv fn Index.record_role(mut x: Index, t: bp.ts.Tree, node: u32, role: Role, wrap: bool, marker: Option<u32>) {
+    if role.branches() { x.branch_offsets.push(branch_offset(t, node, marker)) }
+    let at = node.to_u64()
+    if x.roles[at].is_empty() { x.flow_offsets.push(t.start_byte(node)) }
+    let .Some(slot) = x.roles[at].record(role, wrap) else { return }
+    let key = marker_key(node, slot)
+    if marker is .Some(m) {
+        x.role_markers.insert(key, m)
+    } else if !x.role_markers.is_empty() {
+        let _ = x.role_markers.remove(key)
+    }
+}
+
 priv fn Index.record(mut x: Index, lang: Compiled, pattern: Pattern, captures: [u32], t: bp.ts.Tree, source: [u8]) {
     let function: Option<u32> = .None
     let name: Option<str> = .None
+    let marker = find_marker(lang, captures)
     for i in 0..captures.len / 2 {
         let node = captures[i * 2 + 1]
         match lang.captures[captures[i * 2].to_u64()] {
             .Function => function = .Some(node)
             // Some generated lexers (BAML's) start a name token where the keyword before it
-            // ended, so its span includes the separating whitespace.
-            .FunctionName => if utf8(t.text(node, source)) is .Some(text) { name = .Some(text.trim()) }
+            // ended, so its span includes the separating whitespace. Ignore whitespace-only
+            // captures so `<anonymous>` fallback applies.
+            .FunctionName => if utf8(t.text(node, source)) is .Some(text) {
+                let trimmed = text.trim()
+                if !trimmed.is_empty() { name = .Some(trimmed) }
+            }
             .Comment => {
                 if !t.is_extra(node) { x.comments[node.to_u64()] = true }
                 x.comment_rows.push(comment_rows(t, node))
             }
-            .Role(role) => {
-                let start = t.start_byte(node)
-                if role.branches() { x.branch_offsets.push(branch_marker(t, node)) }
-                let at = node.to_u64()
-                if x.roles[at].is_empty() { x.flow_offsets.push(start) }
-                x.roles[at].record(role)
-            }
-            .InjectionContent | .InjectionLanguage | .Ignored => ()
+            .Role(role) => x.record_role(t, node, role, pattern.role_wrap, marker)
+            .RoleMarker | .InjectionContent | .InjectionLanguage | .Ignored => ()
         }
     }
     let .Some(node) = function else { return }
@@ -221,11 +273,12 @@ priv fn Index.record(mut x: Index, lang: Compiled, pattern: Pattern, captures: [
 }
 
 priv fn Index.record_for_tokens(mut x: Index, lang: Compiled, captures: [u32], t: bp.ts.Tree) {
+    let marker = find_marker(lang, captures)
     for i in 0..captures.len / 2 {
         let node = captures[i * 2 + 1]
         match lang.captures[captures[i * 2].to_u64()] {
             .Comment => if !t.is_extra(node) { x.comments[node.to_u64()] = true }
-            .Role(role) => if role.branches() { x.branch_offsets.push(branch_marker(t, node)) }
+            .Role(role) => if role.branches() { x.branch_offsets.push(branch_offset(t, node, marker)) }
             _ => ()
         }
     }
@@ -262,7 +315,10 @@ priv fn Index.record_injections(
 /// Removes the closure role from nodes that are also functions, which count as functions alone.
 priv fn Index.drop_closure_roles(mut x: Index) {
     for i in 0..x.functions.len() {
-        if x.functions[i] != 0 && x.roles[i].core is .Some(.Lambda | .Block) { x.roles[i].core = .None }
+        if x.functions[i] != 0 && x.roles[i].core is .Some(.Lambda | .Block) {
+            x.roles[i].core = .None
+            if !x.role_markers.is_empty() { let _ = x.role_markers.remove(marker_key(i.to_u32(), .Core)) }
+        }
     }
 }
 
@@ -291,6 +347,17 @@ pub fn Index.role(x: Index, node: u32) -> Option<Role> {
 pub fn Index.wrapped_role(x: Index, node: u32, wrapper: Role) -> Option<Role> {
     let roles = x.roles[node.to_u64()]
     if roles.wrapper is .Some(w) && w == wrapper { roles.core } else { .None }
+}
+
+/// Explicit `@role.marker` node attached to `node` at `layer`, when the query named one.
+pub fn Index.role_marker(x: Index, node: u32, layer: RoleLayer) -> Option<u32> {
+    if x.role_markers.is_empty() { return .None }
+    let roles = x.roles[node.to_u64()]
+    let slot: RoleSlot = match layer {
+        .Outer => if roles.wrapper is .Some(_) { .Wrapper } else { .Core }
+        .Core => .Core
+    }
+    x.role_markers.get_cloned(marker_key(node, slot))
 }
 
 pub fn Index.is_comment(x: Index, node: u32) -> bool { x.comments[node.to_u64()] }
@@ -425,4 +492,26 @@ priv fn next_capture(captures: [u32], capture: u32, from: u64) -> u64 {
 
 pub fn utf8(bytes: [u8]) -> Option<str> {
     try { Option.Some(std.bytes.to_str(bytes)?) } catch { std.Malformed { .. } => .None }
+}
+
+priv fn record_roles(roles: [(Role, bool)]) -> (Option<Role>, Option<Role>) {
+    let node = NodeRoles {}
+    for (role, wrap) in roles { let _ = node.record(role, wrap) }
+    (node.wrapper, node.core)
+}
+
+test "role wrap composes in either order while plain if deduplicates" {
+    assert record_roles([(.If, true), (.LogicalAnd, false)]) == (.Some(.If), .Some(.LogicalAnd))
+    assert record_roles([(.LogicalAnd, false), (.If, true)]) == (.Some(.If), .Some(.LogicalAnd))
+    assert record_roles([(.If, true), (.If, false)]) == (.Some(.If), .Some(.If))
+    assert record_roles([(.If, false), (.If, true)]) == (.Some(.If), .Some(.If))
+
+    assert record_roles([(.LogicalAnd, true), (.If, false)]) == (.Some(.LogicalAnd), .Some(.If))
+    assert record_roles([(.If, false), (.LogicalAnd, true)]) == (.Some(.LogicalAnd), .Some(.If))
+
+    assert record_roles([(.If, false), (.If, false)]) == (.None, .Some(.If))
+    assert record_roles([(.Else, false), (.ElseIf, false)]) == (.None, .Some(.ElseIf))
+    assert record_roles([(.ElseIf, false), (.Else, false)]) == (.None, .Some(.ElseIf))
+    assert record_roles([(.Block, false), (.If, false)]) == (.None, .Some(.If))
+    assert record_roles([(.If, false), (.Block, false)]) == (.None, .Some(.If))
 }

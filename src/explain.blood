@@ -138,13 +138,24 @@ priv fn explain_function(t: bp.ts.Tree, x: Index, node: u32, source: [u8]) -> Ex
 
 priv fn contributor(t: bp.ts.Tree, step: FlowStep, source: [u8]) -> Contributor {
     let at = step.node
-    if step.role.is_logical() && operator_of(t, step.node) is .Some(op) { at = op }
+    if step.marker is .Some(marker) {
+        at = marker
+    } else if step.role.is_logical() && operator_of(t, step.node) is .Some(op) {
+        at = op
+    }
     let row = t.start_row[at.to_u64()].to_u64()
+    let text: Option<str> = if step.marker is .Some(marker) { marker_text(t, marker, source) } else { .None }
     Contributor {
-        line: row + 1, kind: kind_name(step), label: label(t, step, source), depth: step.depth, cognitive: step.cognitive, cyclomatic: step.cyclomatic
+        line: row + 1, kind: kind_name(step), label: text ?? label(t, step, source), depth: step.depth, cognitive: step.cognitive, cyclomatic: step.cyclomatic
         nests: step.role is .If | .ElseIf | .Switch | .Ternary | .Catch | .Loop
         snippet: snippet_at(source, t.start_byte(at).to_u64())
     }
+}
+
+priv fn marker_text(t: bp.ts.Tree, marker: u32, source: [u8]) -> Option<str> {
+    let .Some(text) = utf8(t.text(marker, source)) else { return .None }
+    let trimmed: str = text.trim().clone()
+    if trimmed.is_empty() { .None } else { .Some(trimmed) }
 }
 
 /// The construct's name in JSON.

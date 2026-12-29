@@ -1,11 +1,31 @@
 $ bp explain l.rs
+chain_if  l.rs:21-28
+  cog 5 · cyc 5 · nest 2 · npath 3 · exits 1 · lines 8
+
+  line  cog       cyc  depth     role  source
+  22    +1        +1   1         if    if let Some(x) = a
+  23    +1        +1   1         &&    && b
+  24    -         +1   1         &&    && if c { x } else { !x }
+  24    +2 (1+1)  +1   2 (peak)  if    && if c { x } else { !x }
+  24    +1        -    2         else  && if c { x } else { !x }
+
+chain_if_paren  l.rs:30-37
+  cog 5 · cyc 5 · nest 2 · npath 3 · exits 1 · lines 8
+
+  line  cog       cyc  depth     role  source
+  31    +1        +1   1         if    if let Some(x) = a
+  32    +1        +1   1         &&    && b
+  33    -         +1   1         &&    && (if c { x } else { !x })
+  33    +2 (1+1)  +1   2 (peak)  if    && (if c { x } else { !x })
+  33    +1        -    2         else  && (if c { x } else { !x })
+
 chain  l.rs:7-12
   cog 2 · cyc 4 · nest 1 · npath 2 · exits 2 · lines 6
 
   line  cog  cyc  depth     role    source
   8     +1   +1   1 (peak)  if      if let Some(x) = v && x > 0 && let Some(y) = w {
   8     +1   +1   1         &&      if let Some(x) = v && x > 0 && let Some(y) = w {
-  8     -    +1   1         let     if let Some(x) = v && x > 0 && let Some(y) = w {
+  8     -    +1   1         &&      if let Some(x) = v && x > 0 && let Some(y) = w {
   9     -    -    1         return  return x + y;
 
 plain  l.rs:14-19
@@ -29,9 +49,9 @@ $ bp report --json --by function
 {
   "schema_version": 2,
   "overview": {
-    "functions": 3,
+    "functions": 5,
     "files": 1,
-    "lines": 19,
+    "lines": 37,
     "duplication": {
       "clusters": 0,
       "duplicated_lines": 0,
@@ -42,58 +62,58 @@ $ bp report --json --by function
         "language": "rust",
         "display_name": "Rust",
         "files": 1,
-        "functions": 3,
-        "lines": 19,
-        "avg_cognitive": 1.6666666666666667,
-        "max_cognitive": 2,
+        "functions": 5,
+        "lines": 37,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 5,
         "duplication_pct": 0.0
       }
     ]
   },
   "complexity": {
     "cognitive": {
-      "total": 5,
-      "avg": 1.6666666666666667,
+      "total": 15,
+      "avg": 3.0,
       "p50": "2",
-      "p95": "2",
-      "max": "2",
-      "worst_function": "chain",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     },
     "cyclomatic": {
-      "total": 10,
-      "avg": 3.3333333333333335,
+      "total": 20,
+      "avg": 4.0,
       "p50": "4",
-      "p95": "4",
-      "max": "4",
-      "worst_function": "chain",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     },
     "nesting": {
       "total": null,
-      "avg": 1.0,
+      "avg": 1.4,
       "p50": "1",
-      "p95": "1",
-      "max": "1",
-      "worst_function": "let_else",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 2
+      "worst_line": 21
     },
     "npath": {
       "total": null,
       "avg": null,
       "p50": "2",
-      "p95": "2",
-      "max": "2",
-      "worst_function": "let_else",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 2
+      "worst_line": 21
     },
     "exits": {
-      "total": 6,
-      "avg": 2.0,
+      "total": 8,
+      "avg": 1.6,
       "p50": "2",
       "p95": "2",
       "max": "2",
@@ -102,17 +122,43 @@ $ bp report --json --by function
       "worst_line": 2
     },
     "lines": {
-      "total": 16,
-      "avg": 5.333333333333333,
+      "total": 32,
+      "avg": 6.4,
       "p50": "6",
-      "p95": "6",
-      "max": "6",
-      "worst_function": "chain",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     }
   },
   "functions": [
+    {
+      "name": "chain_if",
+      "file": "l.rs",
+      "language": "rust",
+      "line": 21,
+      "end_line": 28,
+      "lines": 8,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
+    {
+      "name": "chain_if_paren",
+      "file": "l.rs",
+      "language": "rust",
+      "line": 30,
+      "end_line": 37,
+      "lines": 8,
+      "cognitive": 5,
+      "cyclomatic": 5,
+      "nesting": 2,
+      "npath": "3",
+      "exits": 1
+    },
     {
       "name": "chain",
       "file": "l.rs",
@@ -160,9 +206,9 @@ $ bp report --json --by file
 {
   "schema_version": 2,
   "overview": {
-    "functions": 3,
+    "functions": 5,
     "files": 1,
-    "lines": 19,
+    "lines": 37,
     "duplication": {
       "clusters": 0,
       "duplicated_lines": 0,
@@ -173,58 +219,58 @@ $ bp report --json --by file
         "language": "rust",
         "display_name": "Rust",
         "files": 1,
-        "functions": 3,
-        "lines": 19,
-        "avg_cognitive": 1.6666666666666667,
-        "max_cognitive": 2,
+        "functions": 5,
+        "lines": 37,
+        "avg_cognitive": 3.0,
+        "max_cognitive": 5,
         "duplication_pct": 0.0
       }
     ]
   },
   "complexity": {
     "cognitive": {
-      "total": 5,
-      "avg": 1.6666666666666667,
+      "total": 15,
+      "avg": 3.0,
       "p50": "2",
-      "p95": "2",
-      "max": "2",
-      "worst_function": "chain",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     },
     "cyclomatic": {
-      "total": 10,
-      "avg": 3.3333333333333335,
+      "total": 20,
+      "avg": 4.0,
       "p50": "4",
-      "p95": "4",
-      "max": "4",
-      "worst_function": "chain",
+      "p95": "5",
+      "max": "5",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     },
     "nesting": {
       "total": null,
-      "avg": 1.0,
+      "avg": 1.4,
       "p50": "1",
-      "p95": "1",
-      "max": "1",
-      "worst_function": "let_else",
+      "p95": "2",
+      "max": "2",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 2
+      "worst_line": 21
     },
     "npath": {
       "total": null,
       "avg": null,
       "p50": "2",
-      "p95": "2",
-      "max": "2",
-      "worst_function": "let_else",
+      "p95": "3",
+      "max": "3",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 2
+      "worst_line": 21
     },
     "exits": {
-      "total": 6,
-      "avg": 2.0,
+      "total": 8,
+      "avg": 1.6,
       "p50": "2",
       "p95": "2",
       "max": "2",
@@ -233,30 +279,30 @@ $ bp report --json --by file
       "worst_line": 2
     },
     "lines": {
-      "total": 16,
-      "avg": 5.333333333333333,
+      "total": 32,
+      "avg": 6.4,
       "p50": "6",
-      "p95": "6",
-      "max": "6",
-      "worst_function": "chain",
+      "p95": "8",
+      "max": "8",
+      "worst_function": "chain_if",
       "worst_file": "l.rs",
-      "worst_line": 7
+      "worst_line": 21
     }
   },
   "files": [
     {
       "path": "l.rs",
       "language": "rust",
-      "functions": 3,
-      "lines": 19,
-      "code_lines": 16,
+      "functions": 5,
+      "lines": 37,
+      "code_lines": 32,
       "comment_lines": 0,
-      "blank_lines": 3,
-      "total_cognitive": 5,
-      "max_cognitive": 2,
-      "max_cyclomatic": 4,
-      "max_nesting": 1,
-      "max_npath": "2",
+      "blank_lines": 5,
+      "total_cognitive": 15,
+      "max_cognitive": 5,
+      "max_cyclomatic": 5,
+      "max_nesting": 2,
+      "max_npath": "3",
       "max_exits": 2
     }
   ]
@@ -268,14 +314,41 @@ $ bp duplicates --json --min-tokens 15 --min-lines 3
   "schema_version": 1,
   "files": 1,
   "duplication": {
-    "clusters": 0,
-    "duplicated_lines": 0,
-    "duplication_pct": 0.0
+    "clusters": 1,
+    "duplicated_lines": 8,
+    "duplication_pct": 21.62162162162162
   },
-  "duplicates": []
+  "duplicates": [
+    {
+      "language": "rust",
+      "language_display": "Rust",
+      "tokens": 28,
+      "lines": 4,
+      "duplicated_tokens": 28,
+      "occurrences": [
+        {
+          "file": "l.rs",
+          "start_line": 21,
+          "end_line": 24,
+          "function": "chain_if"
+        },
+        {
+          "file": "l.rs",
+          "start_line": 30,
+          "end_line": 33,
+          "function": "chain_if_paren"
+        }
+      ]
+    }
+  ]
 }
 [exit 0]
 
 $ bp duplicates --normalized --snippet --min-tokens 15 --min-lines 3
-No duplicate blocks found.
+  2x  28 tokens  4 lines  (Rust)
+      | if let Some(x) = a
+      |     && b
+      |     && if c { x } else { !x }
+      l.rs:21-24  (chain_if)
+      l.rs:30-33  (chain_if_paren)
 [exit 0]

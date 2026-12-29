@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added language pack for Blood (`blood`).
+- Added `@role.marker` and `(#set! role.wrap "true")` (pack format `4`) so queries can wrap a role around another construct on the same CST node and pin its keyword/operator marker for `bp explain` and duplication.
+
+### Fixed
+
+- Fixed expression-bodied functions whose body is a control-flow construct (such as `fn f(a) = if a { return }`) dropping their implicit fall-through exit.
+- Fixed Rust `let` chains whose trailing operand is an `if` expression losing its branch or mislabeling the `&&` contributor, and whitespace-only `@function.name` captures producing blank function names.
+
 ## [0.3.0-blood.1]
 
 ### Fixed
